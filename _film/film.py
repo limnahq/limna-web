@@ -9,8 +9,9 @@ from live import *
 import parts as pt
 from parts import PARTS, hexc
 from loose import path, prepare
+from leaf import turn
 FPS = 24; BEAT = .8
-START = dict(torkan=0., appen=7.2, pond=12., sensorn=16.8, groda=21.6, veckan=26.4, beslut=33.6, slutet=40.8); END = 49.8; MIXT = .28                       # seconds; three beats of .8 s to the bar, every shot begins on a bar
+START = dict(torkan=0., appen=7.2, pond=12., sensorn=16.8, groda=21.6, veckan=26.4, beslut=33.6, slutet=40.8); END = 49.8; LIFT, LAND = .80, .50                       # seconds; three beats of .8 s to the bar, every shot begins on a bar; the leaf is lifted before it and has landed after it
 NAMES = list(START); LEN = {n: (list(START.values()) + [END])[i + 1] - START[n] for i, n in enumerate(NAMES)}
 def layer(name, k, blur=0.): return Piece(np.load(os.path.join(CACHE, name + ".npy")), 0, 0, k, blur)
 class Bits(dict):
@@ -20,7 +21,7 @@ class Bits(dict):
         for n in Z.files:
             if not n.endswith("@") and (only is None or n in only): s[n] = Piece(Z[n], *map(int, Z[n + "@"]), k, f(n))
 def lines(job, k): Z = np.load(path(job)); return [Line([Z["%s%d" % (c, i)] if c in "cit" else int(Z["%s%d" % (c, i)]) for c in "citxy"], k) for i in range(sum(n[0] == "n" for n in Z.files))]
-def glide(t, T): x = clamp(t / T, -.05, 1.05); return x - .35 * math.sin(2 * math.pi * x) / (2 * math.pi)     # slow in, slow out, never quite still
+def glide(t, T): x = clamp(t / T, -.25, 1.25); return x - .35 * math.sin(2 * math.pi * x) / (2 * math.pi)     # slow in, slow out, never quite still
 
 class Shot:
     def __init__(s, k): s.k = k; s.T = LEN[type(s).__name__.lower()]; s.P = PARTS[s.part]; s.v = s.P.view; s.low = sunlow(k, s.P.sun); s.load()
@@ -206,18 +207,13 @@ def shot(n, k):
         for o in [q for q in _S if q[0] not in (NAMES[max(NAMES.index(n) - 1, 0)], NAMES[min(NAMES.index(n) + 1, 7)])]: del _S[o]
         _S[n, k] = SHOTS[n](k)
     return _S[n, k]
-_W = {}
 def picture(n, k):
-    """Frame n of the film, 0..1. Between two shots the next one is brushed in over the last, stroke by stroke."""
-    t = n / FPS; i = max(j for j, q in enumerate(NAMES) if START[q] <= t + 1e-6); a = NAMES[i]; A = None; e = 0.
-    if i + 1 < len(NAMES) and START[NAMES[i + 1]] - t < MIXT: a, b = NAMES[i], NAMES[i + 1]
-    elif i and t - START[a] < MIXT: a, b = NAMES[i - 1], NAMES[i]
-    else: b = None
+    """Frame n of the film, 0..1. From one shot to the next the leaf is turned, with both pictures alive."""
+    t = n / FPS; i = max(j for j, q in enumerate(NAMES) if START[q] <= t + 1e-6); a, b = NAMES[i], None
+    if i + 1 < len(NAMES) and START[NAMES[i + 1]] - t < LIFT: b = NAMES[i + 1]
+    elif i and t - START[a] < LAND: a, b = NAMES[i - 1], a
     A = shot(a, k).draw(t - START[a], n)
-    if b:
-        e = clamp((t - START[b] + MIXT) / (2 * MIXT)); B = shot(b, k).draw(t - START[b], n)
-        if k not in _W: h, w = A.shape[:2]; x = np.arange(w)[None] / w; _W[k] = (.55 * cv2.resize(fbm((540, 960), 70, 77, 3, (4.5, .45)), (w, h)) + .45 * x).astype(np.float32)
-        m = np.clip((e * 1.16 - _W[k]) / .16, 0, 1)[..., None]; A = A * (1 - m) + B * m
+    if b: A = turn(A, shot(b, k).draw(t - START[b], n), (t - START[b] + LIFT) / (LIFT + LAND))
     return A * ease(t, -.05, .45) + (1 - ease(t, -.05, .45)) * hexc("#F4F1E9") if t < .5 else A
 def segment(a):
     i, n0, n1, k, out_ = a; cv2.setNumThreads(1); w, h = int(W * k), int(H * k); t = time.time(); p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-qp", "0", "-pix_fmt", "yuv444p", out_ + ".part.mkv"], stdin=subprocess.PIPE)

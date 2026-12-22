@@ -20,6 +20,8 @@
 
 Varje rad står kvar färdigskriven i minst 2,5 sekunder.
 
+**Övergångarna** är blad som vänds i en bok (`leaf.py`): nedre högra hörnet lyfts 0,8 s före taktslaget och bladet har landat 0,5 s efter. Båda bilderna lever under tiden.
+
 **Musiken** går i tretakt, 75 slag i minuten, och varje bild börjar på en takt. Tummen trycker vid 34,4 s, vattnet når marken vid 36,0 s och där öppnar pianot upp. Källor och licenser för ljudet: `audio/CREDITS.md`.
 
 Mobilens skärm visar bara bilder: fältet som ska få vatten först, tre droppar av fem, och kväll i stället för mitt på dagen.

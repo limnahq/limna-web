@@ -22,7 +22,13 @@ Edit: first 9 seconds of each note, faded out. The notes are named as in the lib
 Taken from https://github.com/funcoder/omarchy-ambient, whose `CREDITS.md` lists all five as CC0 from Freesound. The start times count from that collection's files.
 **To check once by hand:** open the five links and see that each page says "Creative Commons 0". Freesound could not be reached from where the film was made.
 
+## The turning leaf: `leaf.ogg`
+
+"Flipping Pages 5" from the Retail Therapy Sample Pack by Ben Burnes (Abstraction), abstractionmusic.com. Licence: CC0, stated in the pack's own readme.
+Taken from https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds, by way of https://github.com/Robj1925/free-sfx-library.
+
 ## Made in `sound.py`
 
 - The music: an own piece in three-four, 75 beats a minute, written for this film.
+- The air and the soft landing of the turning leaf.
 - Drops, the tap on the phone, the small notes on the screen, the dog's sniffs, the click and spurt of the irrigation gun, the lapping and the bubbles.
