@@ -177,7 +177,7 @@ class World:
     def thread_pose(s, i, a, b, up, t, w=.021, grow=1.):
         """Readings on their way to the app: short dabs of light along an arc from a to b."""
         me = s.thr[i].data; n = len(me.polygons); c = (np.arange(n) + (t * 1.1) % 1) / n; h = .27 / n; f = lambda u: V3(*a) + (V3(*b) - V3(*a)) * u[:, None] + np.c_[u * 0, u * 0, up * np.sin(u * math.pi)]
-        P = [f(np.clip(c + h * k, 0, 1)) for k in (-1, -.35, .55, 1)]; d = unit(P[3] - P[0]); v = P[1] - np.array(s.cam.matrix_world.translation); side = unit(np.cross(d, v)) * (w * np.linalg.norm(v, axis=1) / 9 * np.sin(np.clip(c, .08, .92) * math.pi) ** .35 * (c < grow))[:, None]
+        P = [f(np.clip(c + h * k, 0, 1)) for k in (-1, -.35, .55, 1)]; d = unit(P[3] - P[0]); v = P[1] - np.array(s.cam.matrix_world.translation); side = unit(np.cross(d, v)) * (w * np.linalg.norm(v, axis=1) / 9 * np.sin(np.clip(c, .08, .92) * math.pi) ** .35 * (c < min(grow, .93)))[:, None]
         if grow < 1: P = [np.where((c < grow)[:, None], p, P[0]) for p in P]
         me.vertices.foreach_set("co", np.stack([P[0], P[1] - side * .8, P[2] - side, P[3], P[2] + side, P[1] + side * .8], 1).astype(np.float32).ravel()); me.update()
     def ring_pose(s, c, rad, wid):
@@ -242,11 +242,11 @@ class World:
             cm = s.cam.matrix_world; s.phone.t.e.matrix_world = cm @ Matrix.Translation((.166, -.040, -.60)) @ Matrix.Rotation(-.22, 4, "Y") @ Matrix.Rotation(-.10, 4, "X") @ Matrix.Rotation(-.07, 4, "Z") @ Matrix.Scale(1.42, 4)
         g = (-1.2, 10.4); s.gun.at((*g, ground(*g)), (0, 0, -.16)); on = shot == "beslutet"; s.gun.show(on); s.jet_ob.hide_render = not on
         if on: s.jet_pose(np.array([*g, ground(*g)]), -.16, t, reach=8.6)
-        b = (36.15, 11.3); bob = .012 * math.sin(t * 1.9); s.buoy.t.at((b[0], b[1], WATER + .10 + bob), (.03 * math.sin(t * 1.3), -.03, .45)); s.ring_pose(b, (.78, 1.30, 1.90), (.016, .019, .022)); s.reader.pose((31.2, 21.6, ground(31.2, 21.6)), math.pi - .35, -.34, 0.); s.reader.t.show(shot == "bojen")
+        b = (36.15, 11.3); bob = .012 * math.sin(t * 1.9); s.buoy.t.at((b[0], b[1], WATER + .035 + bob), (.03 * math.sin(t * 1.3), -.03, .45)); s.ring_pose(b, (.78, 1.30, 1.90), (.016, .019, .022)); s.reader.pose((31.2, 21.6, ground(31.2, 21.6)), math.pi - .35, -.34, 0.); s.reader.t.show(shot == "bojen")
         sx, sy = 35.3, 21.5; s.sensor.at((sx, sy, ground(sx, sy)), (0, .05, 0), 1.9); end = np.array(s.reader.t.e.matrix_world @ Vector((0, .34, 1.36)))
         for o in (*s.thr, s.spark): o.hide_render = shot != "bojen"
         s.spark.location = end
-        s.thread_pose(0, (b[0], b[1], WATER + 1.22), end, 1.9, t); s.thread_pose(1, (sx, sy, ground(sx, sy) + 1.25), end, .8, t)
+        s.thread_pose(0, (b[0], b[1], WATER + 1.16), end, 1.9, t); s.thread_pose(1, (sx, sy, ground(sx, sy) + 1.25), end, .8, t)
     def look(s, p, q, lens, foc, ap):
         c = s.cam; d = Vector(q) - Vector(p); c.location = p; c.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); c.data.lens = lens; c.data.dof.focus_distance = foc; c.data.dof.aperture_fstop = lens / 1000 / ap; bpy.context.view_layer.update()
 
