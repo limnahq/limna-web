@@ -12,8 +12,8 @@ def load(path):
 class Tone:
     """Colours of light for one shot (display values that multiply the paint)."""
     def __init__(s, shade=(.40, .47, .52), half=(.80, .74, .66), light=(1.24, 1.10, .92), top="#FFF0BE", bounce=(.02, .05, .05), cuts=(.10, .46, .80), soft=.035): s.shade, s.half, s.light, s.top, s.bounce, s.cuts, s.soft = np.array(shade), np.array(half), np.array(light), hexc(top), np.array(bounce), cuts, soft
-def paint_figure(exr, sun, cam, f, hor, size=(1920, 1080), tone=None, ink=2.6, water=None, seed=0, stroke=1., fog=None):
-    """Returns a premultiplied RGBA picture the size of the frame."""
+def paint_figure(exr, sun, cam, f, hor, size=(1920, 1080), tone=None, ink=2.6, water=None, seed=0, stroke=1., fog=None, decal=None):
+    """Returns a premultiplied RGBA picture the size of the frame. decal = (part number, picture the size of the frame) lies on that part, in its light."""
     tone = tone or Tone(); D = load(exr); Z = np.load(exr.replace(".exr", ".npz")); H, W = D["a"].shape; ys, xs = np.where(D["a"] > .01); y0, y1, x0, x1 = max(ys.min() - 12, 0), min(ys.max() + 13, H), max(xs.min() - 12, 0), min(xs.max() + 13, W); D = {k: v[y0:y1, x0:x1] for k, v in D.items()}; h, w = D["a"].shape; rng = np.random.default_rng(seed); a = D["a"]; cam = np.asarray(cam, float)
     A = np.stack([SUNCOL, ENVCOL], 1); s, e = np.moveaxis(np.clip(np.einsum("ij,hwj->hwi", np.linalg.pinv(A), D["light"]), 0, None), -1, 0); s = cv2.medianBlur((s / 1.02).astype(np.float32), 3); e = cv2.GaussianBlur(e.astype(np.float32), (0, 0), 2.0); s = np.clip(s, 0, 1.2); idx = np.where(a > .5, np.round(D["idx"]), 0).astype(int); full = np.abs(D["idx"] - idx) < .02
     # spread every part a little past its edge so that nothing thin or grey creeps in from the background
@@ -33,6 +33,7 @@ def paint_figure(exr, sun, cam, f, hor, size=(1920, 1080), tone=None, ink=2.6, w
             Hv = unitv(L + unitv(cam - P[j2])); sp = np.clip((Nn[j2] * Hv).sum(1), 0, 1) ** 26 * (s[iy[j2], ix[j2]] > .1); k = (sp > .30) & (sd[j2] * 71 % 1 < .30)
             if k.any(): S.dabs(px[j2][k], py[j2][k], ang[k], bw[o][k] * 2.6 * fs[k], bw[o][k] * .75 * sp[k] ** .5, tone.top, .40 * gloss ** .5 * sp[k] ** .5, tv=.05, jit=.01, mask=mask)
     S.c[..., :3] = np.clip(S.c[..., :3], 0, 1); C = S.c[..., :3]
+    if decal is not None: m = cv2.GaussianBlur((id2 == decal[0]).astype(np.float32), (0, 0), .7)[..., None]; C = C * (1 - m) + decal[1][y0:y1, x0:x1] * (.66 + .36 * sm(cv2.GaussianBlur(s.astype(np.float32), (0, 0), 3), .05, .6))[..., None] * m
     # the pen: where one part ends and another begins, where the form turns sharply, round the silhouette
     aa = np.where(a > .5, id2, 0); jump = np.zeros((h, w), bool); crease = np.zeros((h, w), bool)
     for ax in (0, 1): df = np.diff(aa, axis=ax) != 0; dn = (np.take(N, range(1, N.shape[ax]), ax) * np.take(N, range(0, N.shape[ax] - 1), ax)).sum(-1) < .55; dp = np.abs(np.diff(np.linalg.norm(pos - cam, axis=-1), axis=ax)) > .03; sl = tuple(slice(0, -1) if i == ax else slice(None) for i in range(2)); sg = np.take(group, range(1, group.shape[ax]), ax); sg = (sg > 0) & (sg == np.take(group, range(0, group.shape[ax] - 1), ax)) & (np.take(aa, range(1, aa.shape[ax]), ax) > 0) & (np.take(aa, range(0, aa.shape[ax] - 1), ax) > 0); dp |= df & sg; dn &= ~sg; df &= ~sg; jump[sl] |= df; crease[sl] |= (dn | dp) & ~df

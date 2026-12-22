@@ -74,3 +74,40 @@ def robin():
     f.add(loft([(.040, 0, .054), (.072, 0, .046), (.108, 0, .040)], [(.012, .007), (.013, .0045), (.0125, .003)], 14, (0, 0, 1)), br * .70, flow=(0, 0, 1), size=.007)
     for s in (-1, 1): f.add(loft([(-.002, s * .010, .036), (.001, s * .009, .018), (-.003, s * .005, .002)], [.0027, .0021, .0021], 8), srgb("#7A4A30"), size=.003, ink=.6)
     return f
+
+# ---------------------------------------------------------------- the hand and the phone
+def fuse(parts, voxel=.0016, smooth=6):
+    """Several closed forms grown together into one skin."""
+    V, F, n = [], [], 0
+    for v, f in parts: V.append(np.asarray(v, float)); F += [tuple(int(i) + n for i in q) for q in f]; n += len(v)
+    me = bpy.data.meshes.new("fuse"); me.from_pydata(np.vstack(V).tolist(), [], F); me.update(); ob = bpy.data.objects.new("fuse", me); bpy.context.scene.collection.objects.link(ob); a = ob.modifiers.new("r", "REMESH"); a.mode = "VOXEL"; a.voxel_size = voxel; b = ob.modifiers.new("s", "SMOOTH"); b.iterations = smooth; b.factor = .5
+    bpy.context.view_layer.update(); e = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); m = e.to_mesh(); o = np.empty(len(m.vertices) * 3); m.vertices.foreach_get("co", o); out = o.reshape(-1, 3).copy(), [tuple(p.vertices) for p in m.polygons]; e.to_mesh_clear(); bpy.data.objects.remove(ob); return out
+def rounded(w, h, r, y0, y1, n=8):
+    """A slab with round corners in the x-z plane, from depth y0 to y1."""
+    P = [(sx * (w / 2 - r) + r * math.cos(t), sz * (h / 2 - r) + r * math.sin(t)) for sx, sz, a in ((1, 1, 0), (-1, 1, 1), (-1, -1, 2), (1, -1, 3)) for t in np.linspace(a * math.pi / 2, (a + 1) * math.pi / 2, n)]; m = len(P); V = np.array([(x, y0, z) for x, z in P] + [(x, y1, z) for x, z in P]); return V, outward(V, [tuple(range(m)), tuple(range(2 * m - 1, m - 1, -1))] + [(i, m + i, m + (i + 1) % m, (i + 1) % m) for i in range(m)])
+PW, PH = .076, .158                                                  # the phone, metres
+SCREEN = [(-PW / 2 + .0035, PH / 2 - .0035), (PW / 2 - .0035, PH / 2 - .0035), (PW / 2 - .0035, -PH / 2 + .0035), (-PW / 2 + .0035, -PH / 2 + .0035)]
+def phone():
+    """A plain phone, front towards -y. .screen = number of the part that shows the app."""
+    f = Figure("phone"); f.add(rounded(PW, PH, .0125, 0, .0085), srgb("#23302F"), size=.006, smooth=False, flat=True, gloss=.4); f.add(rounded(PW - .007, PH - .007, .0095, -.0006, .001), srgb("#F2EBDA"), size=.01, smooth=False, flat=True, ink=.5); f.screen = Figure.n; f.add(box(PW / 2 - .0004, .0022, .022, PW / 2 + .0014, .0062, .038), srgb("#3A4846"), size=.004, smooth=False, ink=.6); return f
+def hand(tap=0., parent=None):
+    """A farmer's right hand round the phone: palm behind it, thumb free to tap the glass, sleeve rolled up. tap 0..1 brings the thumb down."""
+    f = Figure("hand", parent); sk, dk, lt = srgb("#D08C60"), srgb("#B4663F"), srgb("#EBB286"); T = np.array([.0190 - .001 * tap, -.0215 + .0105 * tap, -.0590 - .003 * tap])
+    fingers = []; tips = []
+    for z, l, r in ((.0330, .0040, .0100), (.0105, .0075, .0106), (-.0125, .0060, .0102), (-.0345, .0010, .0092)):
+        P = [(.030, .030, z * .72 - .012), (.004, .0330, z * .92 - .004), (-.030, .0250, z), (-.0500, .0120, z + .001), (-.0470 + (.0075 - l) * .5, -.0035, z + .0015), (-.0345 + (.0075 - l) * .4, -.0095, z + .0015)]; fingers.append(blob(P, [(r * 1.12,) * 2, (r * 1.1,) * 2, (r * 1.04,) * 2, (r * 1.02,) * 2, (r * .96,) * 2, (r * .86,) * 2], 20, 5)); tips.append((P[-1], P[-2], r))
+    palm = blob([(.050, .036, -.128), (.043, .037, -.098), (.030, .036, -.060), (.018, .034, -.018), (.010, .032, .026)], [(.027, .021), (.034, .021), (.043, .019), (.043, .016), (.036, .012)], 30, 7); ball_ = blob([(.049, .030, -.112), (.054, .020, -.090), (.0545, .010, -.066)], [(.017, .017), (.020, .018), (.0145, .0135)], 22, 6)
+    A, B, C_ = np.array([.055, .012, -.080]), np.array([.0565, -.0040, -.0520 - .004 * tap]), np.array([.0415, -.0150 + .004 * tap, -.0465 - .006 * tap]); thumb = blob([A, B, C_, T], [(.0142, .0138), (.0122, .0118), (.0118, .0112), (.0096, .0084)], 22, 7); arm = blob([(.048, .037, -.116), (.058, .043, -.170), (.076, .052, -.235), (.100, .064, -.310)], [(.0262, .0205), (.0255, .0225), (.0320, .0300), (.0400, .0370)], 30, 7)
+    cr = np.array([t[1] for t in tips] + [np.array(B)])
+    def skin(V):
+        c = np.tile(sk, (len(V), 1)); k = np.exp(-(np.linalg.norm(V[:, None] - cr[None], axis=2).min(1) / .011) ** 2)[:, None]; tp = np.exp(-(np.linalg.norm(V[:, None] - np.array([t[0] for t in tips] + [T])[None], axis=2).min(1) / .010) ** 2)[:, None]; n = (.5 + .5 * np.sin(V[:, 0] * 160 + V[:, 2] * 90) * np.sin(V[:, 2] * 130 - V[:, 1] * 200))[:, None]; c = c * (1 - .20 * n) + lt * .20 * n; c = c * (1 - .42 * k) + dk * .42 * k; return c * (1 - .30 * tp) + srgb("#D97C58") * .30 * tp
+    f.add(fuse([palm, ball_, thumb, arm] + fingers), skin, flow=(.25, 0, 1), size=.0072, gloss=.15)
+    d = T - C_; d /= np.linalg.norm(d); up = np.array([.10, -1., .22]); up -= d * (up @ d); up /= np.linalg.norm(up); sd = np.cross(d, up); u = np.linspace(-1, 1, 11); g = np.array([(a, b) for a in u for b in u]); keep = lambda a, b: T + d * (.0010 + .0078 * a) + sd * (.0064 * b * (1 - .16 * max(a, 0) ** 2) * math.sqrt(max(1 - .30 * a * a, 0))) + up * (.0088 - .0030 * b * b - .0016 * max(a, 0) ** 2 - .0010 * (a < -.8)); NV = np.array([keep(a * math.sqrt(1 - b * b / 2.6), b * math.sqrt(1 - a * a / 2.6)) for a, b in g]); NF = [(i * 11 + j, i * 11 + j + 1, (i + 1) * 11 + j + 1, (i + 1) * 11 + j) for i in range(10) for j in range(10)]; n0 = np.cross(NV[1] - NV[0], NV[11] - NV[0]); NF = NF if n0 @ up > 0 else [q[::-1] for q in NF]; f.add((NV, NF), srgb("#E9BC9C"), size=.004, ink=.8, gloss=.3)
+    ar = np.array([(.084, .056, -.262), (.100, .064, -.310), (.128, .078, -.39)]); f.add(loft(ar, [.0475, .0520, .0600], 40), srgb("#E4D3AE"), flow=(.3, 0, 1), size=.012); f.add(blob([(.0795, .0535, -.249), (.0845, .0560, -.263)], [(.046, .044), (.047, .045)], 40, 4, .12), srgb("#EADBB8"), flow=(.3, 0, 1), size=.010); return f
+
+def sensor():
+    """The soil sensor, in the same family as the buoy: dark teal head, gold ring, pale stake with three steel pins. Origin at the soil line."""
+    f = Figure("sensor"); teal, dk = srgb("#25554F"), srgb("#1A4340"); a = np.linspace(0, math.pi / 2, 12); f.add(lathe([(.030, .072), (.0345, .076)] + [(.0345 * math.cos(t) ** .7 + .0003, .098 + .026 * math.sin(t)) for t in a], 48), teal, size=.0072, gloss=.5); f.add(torus(.0315, .0042, .0715, 48, 12), srgb("#E9BE4E"), size=.0035, gloss=1.)
+    f.add(lathe([(.013, .069), (.0125, -.060), (.0125, -.128), (.0095, -.134)], 28), srgb("#D3C5A2"), size=.0055, wear=.2); f.add(lathe([(.0131, -.058), (.0131, -.066)], 28), dk, size=.003); f.add(lathe([(.0036, .123), (.0030, .158), (.0044, .160), (.0044, .167), (.001, .170)], 14), srgb("#4A443A"), size=.003, ink=.6)
+    for x in (-.0075, 0, .0075): f.add(lathe([(.0021, -.132), (.0021, -.176), (.0003, -.186)], 10) if x == 0 else (lambda V, F: (V + (x, 0, 0), F))(*lathe([(.0021, -.132), (.0021, -.176), (.0003, -.186)], 10)), srgb("#BFB79E"), size=.0025, ink=.7, gloss=.8)
+    return f

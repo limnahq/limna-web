@@ -114,15 +114,31 @@ def cottage(S, x, y, k, hz=.0, hcol=None, sun=-1):
 def smoke(S, x, y, h, col, a=.30, drift=1.):
     r = S.rng; n = 46; t = np.linspace(0, 1, n); px = x + drift * (t ** 1.5 * h * .55 + 16 * np.sin(t * 7)); py = y - t * h; S.dabs(px + PAD + r.normal(0, 3 + 20 * t), py + PAD, -math.pi / 2 + .6 * t + r.normal(0, .5, n), 26 + 120 * t, 12 + 50 * t, col, a * (1 - t) ** .7, bend=r.normal(0, .5, n), tv=.03, jit=.01)
 
-# ---------------------------------------------------------------- figures in the middle distance
+# ---------------------------------------------------------------- figures
+MIRROR = [1.]
 def shape(S, P, cols, size, ang, sun=(-.7, -.7), ink=2., closed=True, k=8, split=.12, wob=.3, dens=2.):
     """A rounded form in two or three hard tones, lit from sun, with a pen outline."""
-    P = spline(at(P), k, True) if closed else at(P); m = S.frisket(P, wob); S.fill(m, cols[0]); c = P.mean(0); e = np.ptp(P, 0) / 2 + 1e-3; s = np.array(sun) / np.hypot(*sun); S.cover(m, lambda x, y: (lambda v: np.where((v > split + .42)[:, None], cols[2], np.where((v > split)[:, None], cols[1], cols[0])))(((x - c[0]) / e[0] * s[0] + (y - c[1]) / e[1] * s[1]) + S.rng.normal(0, .07, len(x))), size, ang, .95, dens, 2.4, .25, tv=.05, jit=.03, hue=.010)
-    if ink: S.ink(np.vstack([P[::4], P[:1]]), ink, wob=.35, taper=.35, a=.85)
+    P = spline(at(P), k, True) if closed else at(P); m = S.frisket(P, wob); S.fill(m, cols[0]); c = P.mean(0); e = np.ptp(P, 0) / 2 + 1e-3; s = np.array((sun[0] * MIRROR[0], sun[1])) / np.hypot(*sun); S.cover(m, lambda x, y: (lambda v: np.where((v > split + .42)[:, None], cols[2], np.where((v > split)[:, None], cols[1], cols[0])))(((x - c[0]) / e[0] * s[0] + (y - c[1]) / e[1] * s[1]) + S.rng.normal(0, .07, len(x))), size, ang, .95, dens, 2.4, .25, tv=.05, jit=.03, hue=.010)
+    if ink: S.ink(np.vstack([P[::max(1, k // 2)], P[:1]]), ink, wob=.35, taper=.35, a=.85)
     return m
-def inset(S, fn, x, y, k, box, ss=2.5, **kw):
-    """Paint a small thing large and shrink it, so that the brush stays finer than the thing. box = left, top, right, bottom in metres round (x, y)."""
-    l, t, r, b = (v * k for v in box); w, h = int(r + l), int(t + b); T = Sheet(w * ss, h * ss, int(S.rng.integers(1e6))); fn(T, l * ss - PAD, t * ss - PAD, k * ss, **kw); q = cv2.resize(T.c, (w, h), interpolation=cv2.INTER_AREA); U = Sheet(w, h); U.c = q; x0, y0 = int(round(x + PAD - l)), int(round(y + PAD - t)); return S.over(U, x0, y0)
+def inset(S, fn, x, y, k, box, ss=2.5, flip=False, **kw):
+    """Paint a small thing large and shrink it, so that the brush stays finer than the thing. box = left, top, right, bottom in metres round (x, y).
+    flip turns it to face the other way, still lit from the same side."""
+    MIRROR[0] = -1. if flip else 1.
+    l, t, r, b = (v * k for v in box); w, h = int(r + l), int(t + b); T = Sheet(w * ss, h * ss, int(S.rng.integers(1e6))); fn(T, l * ss - PAD, t * ss - PAD, k * ss, **kw); MIRROR[0] = 1.; q = cv2.resize(T.c, (w, h), interpolation=cv2.INTER_AREA); q = q[:, ::-1].copy() if flip else q; l = r if flip else l; U = Sheet(w, h); U.c = q; x0, y0 = int(round(x + PAD - l)), int(round(y + PAD - t)); return S.over(U, x0, y0)
+FARMER = dict(shirt=[hexc("#A08A68"), hexc("#E0CDA4"), hexc("#FFF0CC")], skin=[hexc("#A8643F"), hexc("#D8966A"), hexc("#F3BE8E")], cap=[hexc("#123230"), hexc("#23595A"), hexc("#5B8C82")], beard=[hexc("#6B5138"), hexc("#A58A66"), hexc("#D9C39A")], boots=[hexc("#2A1C14"), hexc("#5A3A26"), hexc("#94663F")], trousers=[C["navyD"], C["navy"], hexc("#56757A")])
+def farmer_head(S, q, k, eye="down"):
+    """Neck, face, beard and cap in profile, looking right. q places head coordinates on the sheet."""
+    z = k * .034; iw = max(1.4, k * .0095); sh, sk, cap, bd = FARMER["shirt"], FARMER["skin"], FARMER["cap"], FARMER["beard"]; far = lambda c: [v * .78 for v in c]
+    P = lambda pts, col, ang=1.2, sz=1., split=.12, ink=1., k_=8: shape(S, q(pts), col, z * sz, ang, (-.75, -.62), iw * ink, True, k_, split, .25, 2.4)
+    P([(-.02, .52), (-.035, .66), (.10, .68), (.10, .53)], far(sk), 1.4, .8); P([(-.06, .55), (-.045, .60), (.06, .585), (.115, .535), (.07, .515), (-.03, .52)], sh, .2, .7)      # neck, collar
+    P([(-.055, .68), (-.05, .80), (.03, .86), (.14, .85), (.183, .80), (.187, .755), (.225, .705), (.222, .686), (.186, .672), (.178, .62), (.12, .575), (.02, .59), (-.035, .63)], sk, 1.2, .8, -.05); P([(-.075, .74), (-.055, .80), (-.01, .79), (.0, .70), (-.03, .645), (-.065, .67)], bd, 1.3, .6, .0, .6)        # head, hair at the back
+    P([(-.005, .69), (.02, .675), (.06, .655), (.115, .672), (.150, .690), (.196, .676), (.205, .650), (.192, .600), (.150, .555), (.085, .545), (.025, .575), (-.005, .63)], bd, 1.35, .55, .0, .8); S.ink(at(q([(.130, .647), (.165, .640), (.194, .646)])), iw * 1.0, hexc("#7A3A26"), .9); P([(.118, .690), (.150, .700), (.196, .688), (.216, .664), (.180, .660), (.140, .664)], [bd[0] * .92, mix(bd[0], bd[1], .75), bd[1] * 1.08], .2, .42, .15, .45)     # beard, mouth, moustache
+    P([(-.012, .745), (.018, .765), (.034, .735), (.022, .70), (.0, .69)], sk, 1.4, .5, .0, .9); S.ink(at(q([(.004, .74), (.018, .73), (.012, .71)])), iw * .6, a=.7); 
+    if eye == "down": S.ink(at(q([(.122, .752), (.142, .742), (.162, .750)])), iw * 1.25, a=1.)
+    else: P([(.122, .750), (.142, .764), (.166, .756), (.160, .738), (.138, .735)], [hexc("#E9DCC0"), hexc("#FFF8E6"), hexc("#FFFFFF")], .1, .3, -.5, .8); e = at(q([(.150, .750)]))[0]; S.dabs([e[0]], [e[1]], 0, k * .024, k * .022, hexc("#2E2A22"), 1., tv=0); S.ink(at(q([(.118, .757), (.142, .770), (.170, .759)])), iw * 1.1, a=1.)
+    S.ink(at(q([(.112, .782), (.140, .790), (.168, .778)])), iw * 1.7, bd[0], .95); S.dabs(*[[v] for v in at(q([(.085, .705)]))[0]], .3, k * .05, k * .032, hexc("#E08B62"), .55)
+    P([(-.082, .775), (-.092, .86), (-.03, .925), (.07, .945), (.155, .905), (.198, .835), (.17, .805), (.05, .80), (-.03, .775)], cap, .2, .8, .05); P([(.12, .845), (.215, .825), (.275, .785), (.268, .770), (.19, .782), (.11, .805)], [c * .9 for c in cap], .3, .5, .0, .9); S.ink(at(q([(-.06, .80), (.04, .825), (.15, .83)])), iw * .8, a=.6)
 def farmer_seated(S, x, y, k, bare=False):
     """An older farmer on the edge of the jetty, phone in hand, legs hanging. Looks right. (x, y) = seat, k = px per m."""
     q = lambda P: [(x + a * k, y - b * k) for a, b in P]; z = k * .034; iw = max(1.4, k * .0095); sh = [hexc("#A08A68"), hexc("#E0CDA4"), hexc("#FFF0CC")]; tr = [C["navyD"], C["navy"], hexc("#56757A")]; sk = [hexc("#A8643F"), hexc("#D8966A"), hexc("#F3BE8E")]; bt = [hexc("#2A1C14"), hexc("#5A3A26"), hexc("#94663F")]; cap = [hexc("#123230"), hexc("#23595A"), hexc("#5B8C82")]; bd = [hexc("#6B5138"), hexc("#A58A66"), hexc("#D9C39A")]; far = lambda c: [v * .78 for v in c]
@@ -137,17 +153,18 @@ def farmer_seated(S, x, y, k, bare=False):
     if not bare: leg(0, 0, tr, sk)
     P([(-.15, .01), (-.205, .18), (-.20, .38), (-.125, .525), (.0, .575), (.095, .54), (.145, .42), (.155, .25), (.14, .10), (.13, .0)], sh, 1.3, 1., .0); [S.ink(at(q(l)), iw * .8, a=.45) for l in ([(-.17, .10), (-.08, .13), (.01, .10)], [(-.18, .20), (-.10, .24)], [(.11, .20), (.05, .16)])]
     b1 = [(-.105, .02), (-.115, .25), (-.075, .46), (-.02, .57)]; S.ink(at(q(b1)), k * .040, hexc("#4E2917"), 1., .05, .2); S.ink(at(q([(a - .004, b + .004) for a, b in b1])), k * .020, hexc("#A65F36"), .95, .2, .2)
-    P([(-.02, .52), (-.035, .66), (.10, .68), (.10, .53)], far(sk), 1.4, .8); P([(-.06, .55), (-.045, .60), (.06, .585), (.115, .535), (.07, .515), (-.03, .52)], sh, .2, .7)      # neck, collar
-    P([(-.055, .68), (-.05, .80), (.03, .86), (.14, .85), (.183, .80), (.187, .755), (.225, .705), (.222, .686), (.186, .672), (.178, .62), (.12, .575), (.02, .59), (-.035, .63)], sk, 1.2, .8, -.05); P([(-.075, .74), (-.055, .80), (-.01, .79), (.0, .70), (-.03, .645), (-.065, .67)], bd, 1.3, .6, .0, .6)        # head, hair at the back
-    P([(-.005, .69), (.02, .675), (.06, .655), (.115, .672), (.150, .690), (.196, .676), (.205, .650), (.192, .600), (.150, .555), (.085, .545), (.025, .575), (-.005, .63)], bd, 1.35, .55, .0, .8); S.ink(at(q([(.130, .647), (.165, .640), (.194, .646)])), iw * 1.0, hexc("#7A3A26"), .9); P([(.118, .690), (.150, .700), (.196, .688), (.216, .664), (.180, .660), (.140, .664)], bd, .2, .5, -.3, .7)     # beard, mouth, moustache
-    P([(-.012, .745), (.018, .765), (.034, .735), (.022, .70), (.0, .69)], sk, 1.4, .5, .0, .9); S.ink(at(q([(.004, .74), (.018, .73), (.012, .71)])), iw * .6, a=.7); S.ink(at(q([(.122, .752), (.142, .742), (.162, .750)])), iw * 1.25, a=1.); S.ink(at(q([(.112, .782), (.140, .790), (.168, .778)])), iw * 1.7, bd[0], .95); S.dabs(*[[v] for v in at(q([(.085, .705)]))[0]], .3, k * .05, k * .032, hexc("#E08B62"), .55)
-    P([(-.082, .775), (-.092, .86), (-.03, .925), (.07, .945), (.155, .905), (.198, .835), (.17, .805), (.05, .80), (-.03, .775)], cap, .2, .8, .05); P([(.12, .845), (.215, .825), (.275, .785), (.268, .770), (.19, .782), (.11, .805)], [c * .9 for c in cap], .3, .5, .0, .9); S.ink(at(q([(-.06, .80), (.04, .825), (.15, .83)])), iw * .8, a=.6)
+    farmer_head(S, q, k)
     f = q([(.292, .285), (.352, .445), (.378, .436), (.318, .276)]); m = S.frisket(at(f), 0); S.fill(m, hexc("#151B1C")); S.ink(at(q([(.2905, .288), (.349, .443)])), iw * 2.1, hexc("#FFF2CF"), 1., .05, .05); [S.ink([at(f)[a], at(f)[(a + 1) % 4]], iw * .8, wob=.2) for a in range(1, 4)]
     P([(-.095, .45), (-.115, .33), (-.075, .20), (.0, .145), (.075, .165), (.085, .235), (.035, .30), (.02, .42), (-.03, .51)], sh, 1.2, 1., -.02); P([(.03, .15), (.045, .235), (.15, .285), (.255, .335), (.30, .315), (.285, .27), (.18, .205), (.09, .15)], sk, .4, .9, .02); P([(.055, .15), (.03, .24), (.075, .262), (.11, .17)], [c * .96 for c in sh], 1.3, .6, .0, .9)
     P([(.262, .325), (.292, .365), (.336, .358), (.352, .325), (.335, .285), (.292, .272), (.262, .29)], sk, .5, .6, .0); [S.ink(at(q([(.312, .278 + d), (.35, .295 + d)])), iw * .7, a=.75) for d in (.018, .036, .054)]
 def boots(S, x, y, k):
     """A pair of worn boots, stood side by side."""
     for dx, m in ((.07, .75), (0, 1.)): c = [hexc(v) * m for v in ("#2A1C14", "#6A4630", "#A8784C")]; shape(S, [(x + (a + dx) * k, y - b * k) for a, b in [(-.06, .0), (-.065, .10), (-.055, .22), (.045, .225), (.05, .12), (.12, .085), (.185, .045), (.18, .0)]], c, k * .03, 1.2, (-.8, -.5), max(1.4, k * .009)); S.ink(at([(x + (a + dx) * k, y - .012 * k) for a in (-.06, .05, .18)]), k * .016, hexc("#1A110C"), .9, .2)
+def farmer_bench(S, x, y, k):
+    """The farmer and the dog on a plain bench, coffee between them. (x, y) = the ground under the middle of the bench."""
+    w = [hexc("#33261A"), hexc("#7A5A3A"), hexc("#C59C68")]; q = lambda a, b: (x + a * k, y - b * k)
+    for a in (-.92, .36): panel(S, [q(a, .46), q(a + .09, .46), q(a + .09, 0), q(a, 0)], w, k * .03, math.pi / 2, ink=max(1.2, k * .008))
+    inset(S, dog_sitting, x - .62 * k, y - .50 * k, k * .95, (.5, .8, .5, .15), 1.5); thermos(S, x - .22 * k, y - .50 * k, k); farmer_seated(S, x + .12 * k, y - .555 * k, k); panel(S, [q(-1.02, .52), q(.40, .52), q(.40, .455), q(-1.02, .455)], w, k * .03, 0., ink=max(1.2, k * .008))
 def dog_sitting(S, x, y, k):
     """A Danish-Swedish farm dog: white, tan patches, one ear up. Looks right."""
     q = lambda P: [(x + a * k, y - b * k) for a, b in P]; z = k * .035; wh = [hexc("#9C937C"), hexc("#E9DDC0"), hexc("#FFF7DF")]; tan = [hexc("#5C3820"), hexc("#A8683A"), hexc("#D99A58")]
@@ -166,3 +183,73 @@ def bicycle(S, x, y, k, lean=0.):
 
 def birds(S, P, k=1.):
     for x, y, s in P: s *= k; S.ink(at([(x - s, y - s * .30), (x - s * .45, y - s * .52), (x, y)]), s * .20, hexc("#3A342C"), .8); S.ink(at([(x, y), (x + s * .5, y - s * .46), (x + s * 1.05, y - s * .12)]), s * .18, hexc("#3A342C"), .8)
+
+def turn(P, pivot, to, deg):
+    """Points turned round a joint and moved so that the joint lands at to."""
+    c, n = math.cos(math.radians(deg)), math.sin(math.radians(deg)); return [(to[0] + (a - pivot[0]) * c - (b - pivot[1]) * n, to[1] + (a - pivot[0]) * n + (b - pivot[1]) * c) for a, b in P]
+def farmer_kneeling(S, x, y, k, nod=-13.):
+    """On one knee, giving a small plant the last water from the red cup. Looks right. (x, y) = the ground under his hip."""
+    q = lambda P: [(x + a * k, y - b * k) for a, b in P]; z = k * .034; iw = max(1.4, k * .0085); sh, sk, tr, bt = FARMER["shirt"], FARMER["skin"], FARMER["trousers"], FARMER["boots"]; far = lambda c: [v * .76 for v in c]
+    P = lambda pts, col, ang=1.2, sz=1., split=.12, ink=1., k_=8: shape(S, q(pts), col, z * sz, ang, (-.75, -.62), iw * ink, True, k_, split, .25, 2.4)
+    P([(.34, .15), (.48, .15), (.52, .09), (.63, .055), (.67, .015), (.62, -.005), (.35, .0), (.33, .06)], far(bt), .1, .8); P([(.02, .50), (.20, .565), (.40, .575), (.505, .49), (.505, .30), (.49, .125), (.345, .12), (.345, .30), (.32, .395), (.20, .37), (.04, .32)], far(tr), 1.2, 1., .05)
+    P([(.16, .93), (.27, .81), (.40, .655), (.445, .59), (.40, .545), (.31, .585), (.18, .71), (.10, .84)], far(sh), .9); P([(.40, .615), (.455, .605), (.505, .565), (.50, .53), (.44, .515), (.385, .545)], far(sk), .3, .6)
+    P([(-.31, .0), (-.325, .13), (-.40, .165), (-.49, .135), (-.545, .04), (-.52, -.005)], bt, 1.3, .8); P([(-.15, .49), (.02, .56), (.15, .46), (.245, .24), (.265, .07), (.18, .0), (.04, .0), (-.16, .0), (-.335, .0), (-.35, .115), (-.20, .155), (-.03, .165), (-.05, .26), (-.16, .37)], tr, 1.0, 1., .15); [S.ink(at(q(l)), iw * .9, a=.5) for l in ([(-.03, .165), (.06, .175), (.13, .14)], [(.10, .40), (.16, .33)], [(.13, .32), (.18, .25)])]
+    P([(-.155, .44), (-.205, .58), (-.165, .78), (-.05, .945), (.09, 1.02), (.20, .985), (.25, .87), (.225, .70), (.165, .54), (.10, .455), (-.02, .43)], sh, 1.0, 1., -.02); [S.ink(at(q(l)), iw * .9, a=.45) for l in ([(-.16, .55), (-.06, .56), (.04, .52)], [(-.14, .66), (-.05, .68)], [(.19, .72), (.12, .67)])]
+    b1 = [(-.125, .455), (-.13, .64), (-.05, .85), (.07, 1.005)]; S.ink(at(q(b1)), k * .040, hexc("#4E2917"), 1., .05, .2); S.ink(at(q([(a - .004, b + .004) for a, b in b1])), k * .020, hexc("#A65F36"), .95, .2, .2)
+    farmer_head(S, lambda pts: q(turn(pts, (.03, .545), (.135, 1.0), nod)), k)
+    c = q(turn([(-.040, -.048), (.040, -.048), (.047, .048), (-.047, .048)], (0, 0), (.690, .770), -108)); m = panel(S, c, [hexc("#8E2A1C"), C["poppy"], hexc("#F48A5A")], k * .018, 0., light=lambda a, b: .5 - (b - c[0][1]) / (k * .12), ink=iw * 1.1); a_, b_ = at(c)[2], at(c)[3]; S.ink([a_, (a_ + b_) / 2, b_], iw * 1.6, hexc("#FFD9B0"), .8, .3, .1)
+    P([(.555, .775), (.590, .812), (.650, .806), (.682, .770), (.670, .725), (.610, .700), (.560, .720)], sk, .5, .6, .0); [S.ink(at(q([(.628, .722 + d), (.676, .738 + d)])), iw * .8, a=.7) for d in (.020, .040)]; P([(.29, .635), (.29, .72), (.43, .765), (.56, .79), (.60, .755), (.585, .712), (.46, .675)], sk, .3, .9, .02)
+    P([(-.005, .945), (-.03, .84), (.09, .715), (.22, .615), (.325, .61), (.36, .69), (.26, .79), (.18, .925), (.09, .985)], sh, .8, 1., .0); P([(.265, .60), (.235, .695), (.305, .755), (.365, .665)], [c * .97 for c in sh], 1.0, .6, .0, .9)
+def drop(S, x, y, R, lean=0.):
+    """A drop of water as a painter sees it: dark rim, light through the belly, one bright touch."""
+    cx, cy = x + PAD, y + PAD; P = [(x + lean * R * 1.6, y - R * 2.1), (x + R * .62, y - R * .35), (x + R * .72, y + R * .35), (x, y + R * .95), (x - R * .72, y + R * .35), (x - R * .62, y - R * .35)]; shape(S, P, [hexc("#7FB0B0"), hexc("#CDE6DA"), hexc("#FFFBE6")], max(R * .5, 2), 1.4, (.5, .8), max(1.1, R * .14), split=-.3); S.dabs([cx - R * .26], [cy - R * .05], 1.3, R * .75, R * .30, hexc("#FFFFFF"), 1., tv=0)
+def drops(S, x, y, ang, L, R, light=None, dark=None, a=.95):
+    """Many flying drops: a tapering body with a dark underside, a lit belly and one bright touch. x, y = the head, ang = where it is going."""
+    from brush import _line; D, B, T = (np.zeros((S.h, S.w), np.float32) for _ in range(3)); u = np.array([1., .72, .40, .0]); wd = np.array([.12, .55, .95, .85]); c, s = np.cos(ang), np.sin(ang)
+    for i in range(len(x)):
+        P = np.column_stack([x[i] + PAD - c[i] * L[i] * u, y[i] + PAD - s[i] * L[i] * u]); w = 2 * R[i] * wd; _line(D, P + (R[i] * .24, R[i] * .34), w * 1.10 + .5); _line(B, P, w)
+        if R[i] > 2.2: h = P[2:] + (-R[i] * .22, -R[i] * .28); _line(T, np.array([h[0], h[0] * .4 + h[1] * .6]), np.array([.35, .62]) * R[i])
+    S.fill(D * .80, hexc("#35666C") if dark is None else dark); S.fill(B * a, hexc("#D9ECE2") if light is None else light); S.fill(T, hexc("#FFFFFF")); return S
+def seedling(S, x, y, k):
+    """A small cornflower that has bent its neck."""
+    r = S.rng; q = lambda a, b: (x + a * k, y - b * k); lf = [hexc("#33472A"), hexc("#6E8A3C"), hexc("#B6C25A")]
+    for a, b, w in ((-.115, .075, .030), (.12, .085, .030), (-.075, .145, .024), (.085, .155, .022), (-.02, .06, .02)): n = (-(b), a); L = math.hypot(a, b); u = (n[0] / L, n[1] / L); shape(S, [q(0, .0), q(a * .45 + u[0] * w, b * .62 + u[1] * w), q(a, b), q(a * .55 - u[0] * w * .5, b * .45 - u[1] * w * .5)], lf, k * .018, math.atan2(-b, a), (-.6, -.8), max(1.2, k * .006), split=-.1)
+    P = at([q(0, 0), q(.006, .13), q(.018, .235), q(.055, .285), q(.092, .262)]); S.ink(P, k * .016, INK, 1., .2, .2); S.ink(P, k * .010, hexc("#7F9A46"), 1., .2, .2); cx, cy = q(.100, .245); cornflower(S, cx, cy, k * .062)
+def wheat(S, x, y, h, w, lean=.05, k=1., cols=None, ink=5):
+    """Ripe stalks with heavy ears."""
+    r = S.rng; n = len(x); cols = cols or (hexc("#7A5A2C"), hexc("#C2923F"), hexc("#EBCB7C")); P = stems(S, x, y, h, w, r.normal(lean, .07, n), cols[0], cols[1], 9, .28); ink_stems(S, P, ink, 1.5 * k, .55)
+    for i in range(n):
+        p = P[i]; d = p[-1, :2] - p[-3, :2]; d /= np.hypot(*d) + 1e-6; m = 7; L = h[i] * .17; t = np.linspace(-.5, .9, m); sd = np.where(np.arange(m) % 2, 1, -1); nx = np.array([-d[1], d[0]]); c = p[-1, :2] + d * (t * L)[:, None] + nx * (sd * L * .085)[:, None]; an = math.atan2(d[1], d[0]); lit = r.random() < .55; S.dabs(c[:, 0], c[:, 1], an + sd * .42, L * .36, L * .15, cols[2] if lit else cols[1], 1., tv=.08, jit=.06); q = p[-1, :2] + d * L * .8; [S.ink([q - d * L * .5 + nx * s * L * .1, q + d * L * .55 + nx * s * L * .32], 1. * k, cols[2], .7) for s in (-1, 0, 1)] if h[i] > 90 else None
+def birch_trunk(S, P, w, ink=2.6):
+    """White bark with dark lenticels, shade on the right."""
+    m = trunk(S, P, w, [hexc("#8B8573"), hexc("#D6CDB4"), hexc("#FBF1D8")], -1, ink=ink); r = S.rng; Q = spline(at(P), 14); wd = np.interp(np.linspace(0, 1, len(Q)), np.linspace(0, 1, len(w)), w); n = int(len(Q) * .9); i = r.integers(0, len(Q), n); v = r.uniform(-.5, .5, n); S.dabs(Q[i, 0] + v * wd[i], Q[i, 1], r.normal(0, .12, n), wd[i] * r.uniform(.15, .55, n), np.clip(wd[i] * .07, 2, 9) * r.uniform(.6, 1.6, n), hexc("#2F2822"), .9, mask=m)
+def bale(S, x, y, k):
+    """A round straw bale, lit from the left, wound straw on the end."""
+    R = .62 * k; a = np.linspace(0, 2 * math.pi, 16, endpoint=False); c = [hexc("#6A4C28"), hexc("#B4843C"), hexc("#E9C678")]; S.dabs([x + PAD + R * q for q in (.6, 1.5, 2.3)], [y + PAD + 1] * 3, 0., R * 1.8, R * .34, hexc("#5B4427"), .7, tv=.03)
+    shape(S, [(x + math.cos(b) * R * .5 + R * 1.0, y - R + math.sin(b) * R) for b in a], [c[0] * .9, c[0], c[1]], R * .16, 0., ink=1.4, split=.2); panel(S, [(x, y - 2 * R), (x + R * 1.0, y - 2 * R), (x + R * 1.0, y), (x, y)], c, R * .14, 0., light=lambda p, q: .95 - (q - PAD * 0 - y + 2 * R) / (2 * R) * 1.2, ink=0); S.ink(at([(x, y - 2 * R), (x + R, y - 2 * R)]), 1.4); S.ink(at([(x, y), (x + R, y)]), 1.4)
+    shape(S, [(x + math.cos(b) * R * .5, y - R + math.sin(b) * R) for b in a], [c[1], hexc("#D9AE5C"), hexc("#F3D898")], R * .14, 1.4, ink=1.4, split=-.5); [S.ink([at((x + math.cos(b) * R * .5 * q, y - R + math.sin(b) * R * q)) for b in np.linspace(o, o + 4.6, 12)], 1.2, c[0], .55) for q, o in ((.82, .4), (.6, 2.), (.38, 3.6), (.18, 5.))]
+def soil_cracks(S, V, X, zr, shade=None, seed=0, size=.30, drop_far=0., cols=("#9C7A50", "#C9A26C", "#EBCB98"), dark="#3A281B"):
+    """Dried earth: every plate painted on its own, dark gaps between, a sunlit rim. V = the view, X = (left, right) and zr = (near, far) in metres."""
+    from scipy.spatial import Voronoi
+    r = np.random.default_rng(seed); nx, nz = int((X[1] - X[0]) / size), int((zr[1] - zr[0]) / size); g = np.array([(X[0] + (i + .5 + .5 * (j % 2) + r.uniform(-.42, .42)) * size, zr[0] + (j + .5 + r.uniform(-.42, .42)) * size) for i in range(nx) for j in range(nz)]); vo = Voronoi(g); c0 = [hexc(c) for c in cols]; dk = hexc(dark); order = np.argsort(-g[:, 1])
+    for i in order:
+        reg = vo.regions[vo.point_region[i]]
+        if -1 in reg or len(reg) < 3 or r.random() < drop_far * sm(g[i][1], zr[1] * .6, zr[1]): continue
+        Q = vo.vertices[reg]
+        if np.abs(Q - g[i]).max() > size * 1.6 or Q[:, 1].min() < .5: continue
+        gap = r.uniform(.03, .14); Q = Q + (g[i] - Q) * gap; Q = Q[np.argsort(np.arctan2(Q[:, 1] - g[i][1], Q[:, 0] - g[i][0]))]; Q = wobble(Q, size * .035, r, size * .16); p = np.array([V.px(a, 0, b) for a, b in Q]); h = V.ppm(g[i][1]) * .022; s = 0. if shade is None else float(np.clip(shade(*V.px(*[g[i][0], 0, g[i][1]])), 0, 1)); f = (1 - .52 * s) * r.uniform(.90, 1.08); tint = lambda c: mix(c * f, hexc("#3E4450") * (.55 + .6 * c), .38 * s)
+        if not (-PAD - 60 < p[:, 0].mean() < W + PAD + 60 and p[:, 1].max() > 0): continue
+        w = max(3., V.ppm(g[i][1]) * .045); o = np.floor(p.min(0)).astype(int) - 8 + PAD; e = np.ceil(p.max(0) + (0, h)).astype(int) + 8 + PAD; o = np.maximum(o, 0); e = np.minimum(e, (S.w, S.h))
+        if (e - o).min() < 6: continue
+        T = Sheet(*(e - o), int(r.integers(1 << 30))); u = p + PAD - o; T.fill(T.frisket(u + (0, h), .5), tint(dk)); m = T.frisket(u, .8); T.fill(m, tint(c0[1])); T.cover(m, lambda a, b: np.where((r.random(len(a)) < .24)[:, None], tint(c0[0]), np.where((r.random(len(a)) < .25)[:, None], tint(c0[2]), tint(c0[1]))), w, r.uniform(-.25, .25), .8, 1.3, 2.6, .3, tv=.05, jit=.03)
+        for a in range(len(u)): A, B = u[a], u[(a + 1) % len(u)]; up = (B[0] - A[0]) > 0; r.random() < .75 and T.ink([A, B], max(1., V.ppm(g[i][1]) * (.0045 if not up else .007)), tint(c0[2]) if not up else tint(dk), .5 if not up else .7, .2, .4)
+        if r.random() < .55: a_, b_ = u[r.integers(len(u))], u.mean(0); c_ = b_ + (b_ - a_) * r.uniform(-.2, .8); T.ink([a_, (a_ + b_) / 2 + r.normal(0, w * .5, 2), c_], max(1., V.ppm(g[i][1]) * .006), tint(dk), .7, .8, .6, mask=m)
+        S.over(T, *o)
+    return S
+class View:
+    """Where the camera stands: horizon (px from the top), height over the ground (m), focal length (px), depth in focus (m), lens softness."""
+    def __init__(s, hor, h, focus, soft, F=1800.): s.hor, s.h, s.focus, s.soft, s.F = hor, h, focus, soft, F
+    def y(s, z, Y=0.): return s.hor + (s.h - Y) * s.F / z
+    def ppm(s, z): return s.F / z
+    def px(s, X, Y, z): return W / 2 + s.F * X / z, s.y(z, Y)
+    def blur(s, z): return s.soft * abs(1 / s.focus - 1 / z)
