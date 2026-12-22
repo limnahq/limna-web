@@ -24,4 +24,4 @@ The brush texture is deliberately stronger than in the references (the brief ask
 The buoy and the robin are 3D models lit in Blender/Cycles (`models.py`).
 Type: Fraunces Italic, softest setting, SIL Open Font License (`assets/Fraunces-OFL.txt`).
 The hand with the phone and the soil sensor are 3D as well (`blend.py`); the farmer, the dog and the fields are painted (`parts.py`, `still.py`).
-`film.py` and `paint.py` are the earlier version and will be replaced when the film is put together.
+In the film (`film.py`) every loose thing is a sheet of its own (`loose.py`), bent by wind, water and hands for each frame (`live.py`): the camera moves on every frame, figures on every second.

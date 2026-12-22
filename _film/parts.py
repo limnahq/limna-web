@@ -32,11 +32,13 @@ def dry_land():
     cs = np.column_stack([r.uniform(-PAD, W + PAD, 60), 1 / r.uniform(1 / 7.5, 1 / 2.75, 60)]); i = r.integers(0, 60, 900); z = np.clip(cs[i, 1] + r.normal(0, .05, 900), 2.5, 9); x = cs[i, 0] + r.normal(0, .10, 900) * 1800 / z; y = DV.y(z); ok = ~((x > 880) & (x < 1700) & (y > 720)); x, y, z = x[ok], y[ok], z[ok]; o = np.argsort(y); x, y, z = x[o], y[o], z[o]; k = DV.ppm(z); n = len(x); s = dry_shade(x, y); P = stems(S, x, y, k * r.uniform(.06, .22, n), np.maximum(k * .012, 2.), r.normal(.06, .30, n), DRY[0] * .8, mix(np.where((r.random(n) < .4)[:, None], DRY[3], DRY[2]), hexc("#5A5A34"), .75 * s)); ink_stems(S, P, 7, 1.3, .55)
     for x, z in ((1.2, 25.), (-2.6, 21.), (4.9, 32.), (-9.5, 42.)): a, b = DV.px(x, 0, z); inset(S, bale, a, b, DV.ppm(z) * 1.15, (1., 1.7, 2.9, .4), 2.5)
     return S
-def dry_people():
+def dry_people(still=True, **pose):
     S = sheet(34); k = DV.ppm(FZ); y = DV.y(FZ); r = S.rng
     for a, l, w in ((FX + 10, 520, 34), (1748, 190, 26)): S.dabs(a + PAD + r.uniform(-.5, .5, 30) * l, y + PAD + 2 + r.normal(0, w * .16, 30), 0., l * .22, w * .4, hexc("#4C3728"), .62, tv=.05)
-    inset(S, dog_sitting, 1752, y + 4, k * .98, (.5, .8, .5, .15), 2., flip=True); inset(S, farmer_kneeling, FX, y, k, (.62, 1.42, .92, .1), 2., flip=True)
-    cx = FX - .748 * k; inset(S, seedling, FX - .80 * k, y + 4, k * 1.05, (.25, .4, .25, .06), 2.5); S.dabs(cx + PAD + r.normal(-10, 30, 26), y + PAD + 7 + r.normal(0, 5, 26), 0., 34, 9, hexc("#5A3B25"), .8, tv=.05); [drop(S, cx + d, y - h * k, R) for h, R, d in ((.60, 10, 1), (.465, 13, 0), (.32, 11, -2))]
+    inset(S, dog_sitting, 1752, y + 4, k * .98, (.5, .8, .5, .15), 2., flip=True); inset(S, farmer_kneeling, FX, y, k, (.62, 1.42, .92, .1), 2., flip=True, **pose)
+    cx = FX - .748 * k; inset(S, seedling, FX - .80 * k, y + 4, k * 1.05, (.25, .4, .25, .06), 2.5); S.dabs(cx + PAD + r.normal(-10, 30, 26), y + PAD + 7 + r.normal(0, 5, 26), 0., 34, 9, hexc("#5A3B25"), .8, tv=.05)
+    if not still: return S
+    [drop(S, cx + d, y - h * k, R) for h, R, d in ((.60, 10, 1), (.465, 13, 0), (.32, 11, -2))]
     for a, s in ((-15, -1), (14, 1), (3, -1)): S.ink(at([(cx + a, y - 4), (cx + a + s * 7, y - 20), (cx + a + s * 15, y - 23)]), 3.2, hexc("#F4FAEE"), .95, .6)
     return S
 def dry_front():
@@ -98,31 +100,32 @@ def app_front():
     for x0, x1, n, h0, h1, le in ((-130, 130, 80, 80, 250, .12), (1640, 2050, 150, 120, 380, -.10), (100, 1700, 110, 40, 120, 0.)): x = r.uniform(x0, x1, n); P = stems(S, x, 1140 + r.uniform(-10, 40, n), r.uniform(h0, h1, n), r.uniform(8, 15, n), r.normal(le, .17, n), dk, np.where((r.random(n) < .25)[:, None], C["grassG"], np.where((r.random(n) < .5)[:, None], C["leafL"], md)), 11, .5); ink_stems(S, P, 4, 2.4)
     for t, x, y, R, bx in (("p", 1828, 850, 52, 1850), ("p", 1712, 962, 42, 1730), ("c", 1888, 968, 32, 1890), ("d", 1770, 1030, 26, 1775), ("p", 44, 1010, 38, 40), ("c", 108, 1046, 26, 104)): S.ink(at([(bx, 1190), ((bx + x) / 2 + 8, (1190 + y) / 2), (x, y)]), 6., mix(C["leafM"], dk, .3), 1., .1, .5); poppy(S, x, y, R, r.normal(0, .25)) if t == "p" else cornflower(S, x, y, R) if t == "c" else daisy(S, x, y, R)
     return S
-def app_screen(w=540, h=1180):
+def app_screen(w=540, h=1180, var=1, much=3, when=1, press=0):
     """What Limna shows: which field first, how much water, and when. Pictures only, no small print."""
     T = Sheet(w + 2 * PAD, h + 2 * PAD, 48, hexc("#F6EFDD")); r = T.rng; S = T; teal, gold = hexc("#1F5451"), hexc("#E9BE4E"); full = np.ones((S.h, S.w), np.float32); S.cover(full, hexc("#F5EDDA"), 46, .1, .7, 1.4, 3., .5, tv=.03, jit=.012)
     ic = cv2.imread(os.path.join(HERE, "..", "img", "limna-ikon.png"), cv2.IMREAD_UNCHANGED); n = 78; ic = cv2.resize(ic, (n, n), interpolation=cv2.INTER_AREA).astype(np.float32) / 255; a = ic[..., 3:] if ic.shape[2] == 4 else np.ones((n, n, 1), np.float32); q = S.c[PAD + 40:PAD + 40 + n, PAD + w // 2 - n // 2:PAD + w // 2 - n // 2 + n]; q[..., :3] = q[..., :3] * (1 - a) + hexc("#1D4743") * a
     fld = [([(34, 156), (232, 148), (250, 300), (150, 372), (34, 352)], ("#8E8A4C", "#B5AC62", "#D3C77E")), ([(246, 148), (506, 160), (506, 316), (330, 352), (264, 298)], ("#4E6B3A", "#7E9650", "#B3BE72")), ([(34, 368), (148, 386), (188, 560), (34, 584)], ("#4E6B3A", "#7E9650", "#A9B767")), ([(164, 380), (258, 312), (330, 366), (506, 332), (506, 560), (330, 612), (204, 566)], ("#D39A2C", "#EDC04C", "#FBE08C")), ([(34, 600), (196, 576), (326, 626), (506, 576), (506, 660), (34, 660)], ("#8E8A4C", "#C0AF66", "#DCCB86"))]
-    for P, c in fld: shape(S, P, [hexc(v) for v in c], 20, .5, (-.6, -.7), 3.2, k=2, split=.02)
-    cx, cy = 352, 470; shape(S, [(cx, cy - 104), (cx + 26, cy - 52), (cx + 40, cy - 8), (cx + 26, cy + 26), (cx, cy + 36), (cx - 26, cy + 26), (cx - 40, cy - 8), (cx - 26, cy - 52)], [teal * .8, teal, hexc("#5B9C95")], 14, 1.2, (-.6, -.5), 4.5, split=.35); S.ink(at([(cx - 17, cy - 2), (cx - 11, cy + 12), (cx - 1, cy + 18)]), 6, hexc("#EAF4E6"), .95, .5)
+    for i, (P, c) in enumerate(fld): shape(S, P, [hexc(v) for v in (c if var or i != 3 else ("#8E8A4C", "#B0A862", "#CFC47E"))], 20, .5, (-.6, -.7), 3.2, k=2, split=.02)
+    hold = S.c.copy(); cx, cy = 352, 470; shape(S, [(cx, cy - 104), (cx + 26, cy - 52), (cx + 40, cy - 8), (cx + 26, cy + 26), (cx, cy + 36), (cx - 26, cy + 26), (cx - 40, cy - 8), (cx - 26, cy - 52)], [teal * .8, teal, hexc("#5B9C95")], 14, 1.2, (-.6, -.5), 4.5, split=.35); S.ink(at([(cx - 17, cy - 2), (cx - 11, cy + 12), (cx - 1, cy + 18)]), 6, hexc("#EAF4E6"), .95, .5)
+    if not var: S.c = hold
     card = lambda y0, y1: panel(S, [(34, y0), (w - 34, y0), (w - 34, y1), (34, y1)], [hexc("#E3D9BE"), hexc("#FBF6E8"), hexc("#FFFDF4")], 24, .0, light=lambda a, b: np.full(len(a), .62), ink=2.6)
     card(690, 822)                                                   # how much: three drops of five
-    for i in range(5): x, y = 100 + i * 85, 764; p = [(x, y - 48), (x + 16, y - 18), (x + 25, y + 8), (x + 15, y + 28), (x, y + 33), (x - 15, y + 28), (x - 25, y + 8), (x - 16, y - 18)]; shape(S, p, [teal * .8, teal, hexc("#5B9C95")] if i < 3 else [hexc("#D8D3BC"), hexc("#E6E1CB"), hexc("#F2EEDC")], 12, 1.2, (-.6, -.5), 3.4 if i < 3 else 2.4, split=.3)
+    for i in range(5): x, y = 100 + i * 85, 764; p = [(x, y - 48), (x + 16, y - 18), (x + 25, y + 8), (x + 15, y + 28), (x, y + 33), (x - 15, y + 28), (x - 25, y + 8), (x - 16, y - 18)]; shape(S, p, [teal * .8, teal, hexc("#5B9C95")] if i < much else [hexc("#D8D3BC"), hexc("#E6E1CB"), hexc("#F2EEDC")], 12, 1.2, (-.6, -.5), 3.4 if i < much else 2.4, split=.3)
     card(840, 972)                                                   # when: this evening, not under the midday sun; rain later
     x, y = 112, 908; shape(S, [(x + math.cos(a) * 25, y + math.sin(a) * 25) for a in np.linspace(0, 6.28, 10, endpoint=False)], [gold * .85, gold, hexc("#FBE9A8")], 11, .3, (-.6, -.6), 3.2, split=-.1); [S.ink(at([(x + math.cos(a) * 34, y + math.sin(a) * 34), (x + math.cos(a) * 45, y + math.sin(a) * 45)]), 5.5, gold * .9, 1., .2) for a in np.arange(0, 6.2, .785)]
-    a = np.linspace(-1.9, 1.35, 9); mx, my = 262, 906; b = a[::-1]; shape(S, [(mx + math.cos(q + .35) * 37, my + math.sin(q + .35) * 37) for q in a] + [(mx - 15 + math.cos(q * .80 + .35) * 31, my - 7 + math.sin(q * .80 + .35) * 33) for q in b], [teal * .8, teal, hexc("#5B9C95")], 11, 1., (-.6, -.5), 3.2, k=3, split=.2); S.ink(at([(206, 956), (262, 960), (318, 955)]), 8, gold, 1., .4)
+    a = np.linspace(-1.9, 1.35, 9); mx, my = 262, 906; b = a[::-1]; shape(S, [(mx + math.cos(q + .35) * 37, my + math.sin(q + .35) * 37) for q in a] + [(mx - 15 + math.cos(q * .80 + .35) * 31, my - 7 + math.sin(q * .80 + .35) * 33) for q in b], [teal * .8, teal, hexc("#5B9C95")] if when else [hexc("#D8D3BC"), hexc("#E6E1CB"), hexc("#F2EEDC")], 11, 1., (-.6, -.5), 3.2 if when else 2.4, k=3, split=.2); S.ink(at([(206, 956), (262, 960), (318, 955)]), 8, gold, 1. if when else 0., .4)
     x, y = 424, 896; shape(S, [(x - 48, y + 20), (x - 44, y - 6), (x - 20, y - 12), (x - 4, y - 32), (x + 24, y - 22), (x + 32, y - 4), (x + 50, y + 4), (x + 46, y + 20)], [hexc("#8FA39C"), hexc("#B9C6B9"), hexc("#E2E6D4")], 12, .2, (-.6, -.7), 3.2, split=.1); [S.ink(at([(x + d, y + 30), (x + d - 7, y + 48)]), 5.5, teal, .9, .2) for d in (-22, 4, 30)]
-    P = [(64, 1000), (w - 64, 1000), (w - 36, 1028), (w - 36, 1082), (w - 64, 1110), (64, 1110), (36, 1082), (36, 1028)]; shape(S, P, [teal * .8, teal, hexc("#3E7F79")], 26, .0, (-.4, -.8), 3.4, k=3, split=.3); S.ink(at([(218, 1056), (254, 1086), (322, 1024)]), 15, hexc("#FFF6DC"), 1., .15, .2); return S.c[PAD:-PAD, PAD:-PAD, :3]
+    P = [(64, 1000), (w - 64, 1000), (w - 36, 1028), (w - 36, 1082), (w - 64, 1110), (64, 1110), (36, 1082), (36, 1028)]; shape(S, P, [teal, hexc("#3E8A80"), hexc("#7FC0AE")] if press else [teal * .8, teal, hexc("#3E7F79")], 26, .0, (-.4, -.8), 3.4, k=3, split=.3); S.ink(at([(218, 1056), (254, 1086), (322, 1024)]), 19 if press else 15, hexc("#FFF6DC"), 1., .15, .2); return S.c[PAD:-PAD, PAD:-PAD, :3]
 def blend_pass(which):
     """Light and form from Blender for a 3D figure, kept until --fresh."""
     p = os.path.join(HERE, "cache", which + ".exr")
     if not os.path.exists(p.replace(".exr", ".npz")): subprocess.run([sys.executable, os.path.join(HERE, "blend.py"), which, p], check=True, stdout=subprocess.DEVNULL)
     return p
-def app_hand():
+def app_hand(p=None, **state):
     """The farmer's hand and phone, the app laid on the glass."""
     from figure import paint_figure, Tone
     from blend import HAND as h
-    p = blend_pass("hand"); u = app_screen(); q = np.load(p.replace(".exr", "-quad.npy")).astype(np.float32) * 2; s = np.float32([(0, 0), (u.shape[1], 0), (u.shape[1], u.shape[0]), (0, u.shape[0])]); d = cv2.warpPerspective(u, cv2.getPerspectiveTransform(s, q), (3840, 2160), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE); F_ = paint_figure(p, h["sun"], h["cam"], h["f"] * 2, h["hor"] * 2, (3840, 2160), ink=5., decal=(2, d), tone=Tone(shade=(.46, .44, .48), light=(1.18, 1.08, .92))); return cv2.copyMakeBorder(cv2.resize(F_, (W, H), interpolation=cv2.INTER_AREA), PAD, PAD, PAD, PAD, cv2.BORDER_REPLICATE)
+    p = p or blend_pass("hand"); u = app_screen(**state); q = np.load(p.replace(".exr", "-quad.npy")).astype(np.float32) * 2; s = np.float32([(0, 0), (u.shape[1], 0), (u.shape[1], u.shape[0]), (0, u.shape[0])]); d = cv2.warpPerspective(u, cv2.getPerspectiveTransform(s, q), (3840, 2160), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE); F_ = paint_figure(p, h["sun"], h["cam"], h["f"] * 2, h["hor"] * 2, (3840, 2160), ink=5., decal=(2, d), tone=Tone(shade=(.46, .44, .48), light=(1.18, 1.08, .92))); return cv2.copyMakeBorder(cv2.resize(F_, (W, H), interpolation=cv2.INTER_AREA), PAD, PAD, PAD, PAD, cv2.BORDER_REPLICATE)
 def oak_leaves(P0, seed, pal=("#1D2917", "#3D4F22", "#8D9A35", "#E0CB5C")):
     """A spray of leaves hanging into the picture, right at the lens."""
     S = sheet(seed); r = S.rng; c = [hexc(v) for v in pal]
@@ -159,6 +162,7 @@ def root(S, x, y, ang, L, w, col, depth=0, r=None):
     """A root that feels its way down, with finer ones off it."""
     r = r or S.rng; n = 9; a = ang + np.cumsum(r.normal(0, .16, n)); a = a + (math.pi / 2 - a) * .10 * np.arange(n) / n; P = np.vstack([[x, y], np.column_stack([x + np.cumsum(np.cos(a)) * L / n, y + np.cumsum(np.sin(a)) * L / n])]); S.ink(at(P + (1.2, 1.6)), w * 1.25, hexc("#1D130D"), .7, .8, .3); S.ink(at(P), w, col, .95, .8, .3)
     if depth < 2: [root(S, *P[j], a[min(j, n - 1)] + r.choice([-1, 1]) * r.uniform(.5, 1.1), L * r.uniform(.28, .5), w * .5, col, depth + 1, r) for j in r.choice(np.arange(2, n), 4 - depth, False)]
+    return P
 def crack(S, a, y0, k=1.):
     """A dry crack: wide at the top, running out downwards."""
     r = S.rng; L = r.uniform(34, 104) * k; t = np.linspace(0, 1, 9); u = np.column_stack([a + np.cumsum(np.r_[0, r.normal(0, 5.5 * k, 8)]) + r.normal(0, 14) * t, y0 - 1 + L * t]); wd = r.uniform(12, 24) * k * (1 - t) ** 1.25 + .8; B = np.zeros((S.h, S.w), np.float32); from_line(B, at(u) + (2.5, 1), wd); S.fill(B * .55, hexc("#C99A66")); B[:] = 0; from_line(B, at(u), wd); S.fill(B * .95, hexc("#1B110B")); j = int(r.integers(2, 6)); S.ink(at([u[j], u[j] + (r.choice([-1, 1]) * r.uniform(12, 26), r.uniform(10, 24))]), 3.6, hexc("#1B110B"), .9, .9)
@@ -207,9 +211,11 @@ SENSORN = Part(SV, [("sky", sens_sky, 1e6, 1.), ("far", sens_far, 60., 1.), ("fi
 GV = View(300, .16, .857, 4.4); PX = 1240
 def gro_y(x): x = np.asarray(x, float); return 512 + 8 * np.sin(x * .0055 + 1.) + 4 * np.sin(x * .019)
 def bed(i, x): x = np.asarray(x, float); return gro_y(x) + (112 + 14 * sm(x, 600., 1200.), 176 + 146 * sm(x, 560., 1180.))[i] + (9 * np.sin(x * .0062 + 2.4 * i) + 6 * np.sin(x * .017 + i))
+@loose
 def rain(S, x0, x1, y0, y1, n, slant=-.22, a=.5, w=2.2):
     """A slanting veil of rain, long thin strokes, some catching the sun."""
     r = S.rng; y = r.uniform(0, 1, n); x = r.uniform(x0, x1, n) + slant * (y - .5) * (y1 - y0); k = np.clip(np.minimum((x - x0) / 90, (x1 - x) / 90) + .35, 0, 1); S.dabs(x + PAD, y0 + (y1 - y0) * y + PAD, math.pi / 2 - slant, r.uniform(38, 96, n), w * r.uniform(.7, 1.5, n), np.where((r.random(n) < .35)[:, None], hexc("#F0EAD0"), np.where((r.random(n) < .5)[:, None], hexc("#5F8488"), hexc("#A9C2BE"))), a * k, tv=.03)
+@loose
 def cloud(S, P, pal, size=34):
     """A heavy cloud: soft round masses laid with a broad brush, dark belly, sunlit shoulders on the left. P = [(x, y, radius)] from the back to the front."""
     r = S.rng; c = [hexc(v) for v in pal]; y0, y1 = min(p[1] - p[2] for p in P), max(p[1] + p[2] * .7 for p in P); order = sorted(P, key=lambda p: p[1])
@@ -289,12 +295,12 @@ def vk_far():
     for a in np.r_[np.arange(-100, 430, 66), np.arange(870, 2060, 70)]: R = r.uniform(24, 42); crown(S, [(a + r.normal(0, R * .4), 258 - R * r.uniform(.3, 1.3), R * r.uniform(.7, 1.)) for _ in range(4)], dk, 12, (-.75, -.6), rim=.4)
     inset(S, cottage, 520, 260, 22, (4.4, 7.4, 10.6, 1.2), 1.8, hz=.06, hcol=HA); smoke(S, 520 + 22 * 1.82, 260 - 22 * 6.38, 100, hexc("#C9C4B2"), .45, 1.3); crown(S, [(a, 260, r.uniform(9, 18)) for a in np.linspace(-110, 2030, 54)], dk, 7, (-.7, -.6)); return S
 def vk_field(): return rows(sheet(83), 256, 456, 250)
-def vk_soil():
+def vk_soil(level=level, wet_=None, cracks=1.):
     """Below the line the soil still holds water, above it is dry. The line sinks day by day until the rain comes."""
     S = sheet(84); r = S.rng; nz = G(85, 120, 4, (2., .8)); dry = [hexc(c) for c in ("#6B4529", "#94683F", "#BE8F5C")]; wet = [hexc(c) for c in ("#14292D", "#1F3D42", "#32595C")]
     def col(a, b): n = len(a); x, y = a - PAD, b - PAD; q = nz[np.clip(b, 0, S.h - 1).astype(int), np.clip(a, 0, S.w - 1).astype(int)] + r.normal(0, .09, n); t = np.where(q < .43, 0, np.where(q < .60, 1, 2)); k = sm(y + r.normal(0, 5, n), level(x) - 6, level(x) + 10); d = np.array(dry)[t] * (1.08 - .25 * np.clip((y - vk_y(x)) / 300, 0, 1))[:, None]; return mix(d, np.array(wet)[t] * (1 - .30 * np.clip((y - 760) / 320, 0, 1))[:, None], k)
-    cut(S, vk_y, col, crumbs=2400); n = 420; a = r.uniform(-PAD, W + PAD, n); u = r.uniform(0, 1, n) ** 1.5; b = level(a) + 16 + u * 300; ok = (b < 1080) & ~((a < 1120) & (b > 720)); a, b, u = a[ok], b[ok], u[ok]; n = len(a); R = r.uniform(1.5, 4.2, n); drops(S, a, b, np.full(n, math.pi / 2), R * 2.6, R, light=hexc("#8FC4C4"), dark=hexc("#0E2226"), a=.75)
-    for a, k in ((760, .5), (900, .55), (1040, .8), (1110, .9), (1190, 1.1), (1262, 1.2), (1330, 1.35), (1400, 1.3), (1462, 1.2), (1530, .8)): crack(S, a + r.normal(0, 12), float(vk_y(a)), k)
+    cut(S, vk_y, col, crumbs=2400); n = 420 if wet_ is None else 800 * wet_; a = r.uniform(-PAD, W + PAD, n); u = r.uniform(0, 1, n) ** 1.5; b = level(a) + 16 + u * (300 if wet_ is None else 460); ok = (b < 1080) & ~((a < 1120) & (b > 720)); a, b, u = a[ok], b[ok], u[ok]; n = len(a); R = r.uniform(1.5, 4.2, n); drops(S, a, b, np.full(n, math.pi / 2), R * 2.6, R, light=hexc("#8FC4C4"), dark=hexc("#0E2226"), a=.75)
+    for a, k in () if wet_ or not cracks else ((760, .5), (900, .55), (1040, .8), (1110, .9), (1190, 1.1), (1262, 1.2), (1330, 1.35), (1400, 1.3), (1462, 1.2), (1530, .8)): crack(S, a + r.normal(0, 12), float(vk_y(a)), k)
     for a, b, R in ((1240, 640, 24), (1020, 590, 16), (1700, 820, 40), (1480, 930, 34), (1860, 940, 46), (1300, 1000, 30), (1120, 900, 20)): stone(S, a, b, R, .35)
     crust(S, vk_y); return S
 def vk_line():
@@ -305,11 +311,11 @@ def vk_line():
     c = at((NOWX, float(level(NOWX)))); shape(S, [(c[0] - PAD + math.cos(q) * 17, c[1] - PAD + math.sin(q) * 17) for q in np.linspace(0, 6.28, 12, endpoint=False)], [gold, hexc("#F4D06A"), lt], 9, .4, ink=3.2, split=-.2); cx, cy = RINGX, float(level(RINGX))
     for i, R in enumerate((30, 54, 82)): th = np.linspace(0, 2 * math.pi, 160); dip = .11 * np.exp(-((((th - 2.6 + math.pi) % (2 * math.pi)) - math.pi) / .2) ** 4) if i == 1 else 0; B[:] = 0; from_line(B, np.column_stack([cx + np.cos(th) * R * (1 - dip) + PAD, cy + np.sin(th) * R * (1 - dip) * .96 + PAD]), 6. * (.65 + .35 * np.sin(th * 2.5 + i * 2) ** 2)); S.fill(cv2.GaussianBlur(B, (0, 0), 9) * .6, gold); S.fill(B * (.98 - .20 * i), hexc("#F9DD8C"))
     drop(S, cx, cy + 3, 17); return S
-def vk_life():
+def vk_life(q=1.):
     """The same crop day after day: fresh, still fresh where the ring is, hanging when nobody watered, fresh again after the rain."""
     S = sheet(88); r = S.rng; rc = hexc("#D2B090")
     for p, k, d in ((96, 172, .0), (300, 168, .04), (520, 174, .08), (740, 170, .12), (958, 172, .20), (1176, 156, 1.35), (1384, 142, 1.75), (1600, 158, .7), (1814, 172, .06)):
-        y0 = float(vk_y(p)); inset(S, beet, p, y0 + 3, k, (1.4, 1.4, 1.4, .25), 1.6, droop=d, seed=p); shape(S, [(p - 15, y0 - 4), (p + 15, y0 - 4), (p + 19, y0 + 22), (p + 11, y0 + 48), (p + 1, y0 + 74), (p - 11, y0 + 48), (p - 18, y0 + 22)], [hexc("#5A1E26"), hexc("#97404A"), hexc("#D08A84")], 10, 1.4, (-.8, -.5), 2.2, split=.0); [root(S, p + e, y0 + 38 + f, math.pi / 2 + g, 118 * h, 3.6, rc) for e, f, g, h in ((0, 30, .0, .95), (-11, 0, .8, .7), (11, 0, -.8, .7))]
+        y0 = float(vk_y(p)); inset(S, beet, p, y0 + 3, k, (1.4, 1.4, 1.4, .25), 1.6, droop=d * q, seed=p); shape(S, [(p - 15, y0 - 4), (p + 15, y0 - 4), (p + 19, y0 + 22), (p + 11, y0 + 48), (p + 1, y0 + 74), (p - 11, y0 + 48), (p - 18, y0 + 22)], [hexc("#5A1E26"), hexc("#97404A"), hexc("#D08A84")], 10, 1.4, (-.8, -.5), 2.2, split=.0); [root(S, p + e, y0 + 38 + f, math.pi / 2 + g, 118 * h, 3.6, rc) for e, f, g, h in ((0, 30, .0, .95), (-11, 0, .8, .7), (11, 0, -.8, .7))]
     x = np.r_[r.uniform(-PAD, 1040, 120), r.uniform(1040, W + PAD, 80)]; n = len(x); P = stems(S, x, vk_y(x) + 4, r.uniform(12, 40, n), r.uniform(2.6, 5, n), r.normal(.06, .30, n), DRY[0], np.where((r.random(n) < np.where(x > 1040, .7, .25))[:, None], DRY[3], hexc("#7F9A46"))); ink_stems(S, P, 6, 1.3, .55); rain(S, 1530, 2080, 150, 440, 560, a=.55, w=2.6); a = r.uniform(1540, 2030, 46); y = vk_y(a); drops(S, a, y - r.uniform(4, 18, 46), np.full(46, -math.pi / 2) + r.normal(0, .8, 46), np.full(46, 6.), r.uniform(1.4, 2.6, 46)); return S
 VECKAN = Part(VV, [("sky", vk_sky, 1e6, .7), ("far", vk_far, 60., .8), ("field", vk_field, 3., .9), ("soil", vk_soil, .857, 1.), ("life", vk_life, .857, 1.), ("line", vk_line, .857, 1.), ("text",)], (236, 118, .7), [[("Och ser törsten\ninnan den syns.", 128, 868, 128, CREAM)]])
 

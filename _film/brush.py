@@ -76,20 +76,30 @@ def _blades(C, P, col, n):
                     C[yy, xx, 3] = C[yy, xx, 3] * f + c
 
 NOMASK = np.ones((1, 1), np.float32)
+class Tape:
+    """Remembers where the dice stood before every stroke, so that a figure can be painted again in another pose with the same brushwork."""
+    def __init__(s): s.s, s.i, s.play = [], 0, False
+    def again(s): s.i, s.play = 0, True; return s
+    def tick(s, rng):
+        if not s.play: s.s.append(rng.bit_generator.state)
+        elif s.i < len(s.s): rng.bit_generator.state = s.s[s.i]; s.i += 1
 class Sheet:
     """A see-through sheet to paint on."""
+    tape = None
+    def _tick(s):
+        if Sheet.tape is not None: Sheet.tape.tick(s.rng)
     def __init__(s, w, h, seed=0, fill=None):
         s.w, s.h = int(w), int(h); s.c = np.zeros((s.h, s.w, 4), np.float32); s.rng = np.random.default_rng(seed)
         if fill is not None: s.c[..., :3] = fill; s.c[..., 3] = 1
     def dabs(s, x, y, ang, L, w, col, a=.95, bend=0., tv=.07, jit=.03, hue=.02, col2=None, mask=None):
         """Strokes at x, y. col: (3,) or (n,3). jit = light/dark variation, hue = colour variation, tv = bristle contrast."""
-        x = np.atleast_1d(np.asarray(x, np.float32)); n = len(x); r = s.rng; B = lambda v: np.broadcast_to(np.asarray(v, np.float32), (n,)); col = np.broadcast_to(np.asarray(col, np.float32), (n, 3)); c = np.clip(col * (1 + r.normal(0, jit * 1.6, (n, 1))) + r.normal(0, jit * .35, (n, 1)) + r.normal(0, hue, (n, 3)) * (1, .7, 1), 0, 1); c2 = c * (1 + r.normal(0, .05, (n, 1))) if col2 is None else np.broadcast_to(np.asarray(col2, np.float32), (n, 3))
+        s._tick(); x = np.atleast_1d(np.asarray(x, np.float32)); n = len(x); r = s.rng; B = lambda v: np.broadcast_to(np.asarray(v, np.float32), (n,)); col = np.broadcast_to(np.asarray(col, np.float32), (n, 3)); c = np.clip(col * (1 + r.normal(0, jit * 1.6, (n, 1))) + r.normal(0, jit * .35, (n, 1)) + r.normal(0, hue, (n, 3)) * (1, .7, 1), 0, 1); c2 = c * (1 + r.normal(0, .05, (n, 1))) if col2 is None else np.broadcast_to(np.asarray(col2, np.float32), (n, 3))
         P = np.column_stack([x, B(y), B(ang), np.maximum(B(L), 1.5), np.maximum(B(w), 1.2), B(bend), c, B(a), B(tv), r.integers(0, len(SA), n), np.clip(c2, 0, 1)]).astype(np.float64); _dabs(s.c, P, SA, ST, NOMASK if mask is None else mask.astype(np.float32)); return s
     def blades(s, P, root, tip, a=1., edge=0.):
         n = len(P); B = lambda v, k: np.broadcast_to(np.asarray(v, np.float64), (n, k)); _blades(s.c, np.ascontiguousarray(P, np.float64), np.column_stack([B(root, 3), B(tip, 3), np.broadcast_to(np.asarray(a, float), (n,)), np.broadcast_to(np.asarray(edge, float), (n,))]).astype(np.float64), P.shape[1]); return s
     def ink(s, pts, w=2.4, col=None, a=.85, taper=.7, wob=.5, mask=None, dry=.25):
         """One drawn line: swells in the middle, trembles a little, skips where the pen runs dry."""
-        P = spline(pts, 10) if len(pts) > 2 else np.linspace(pts[0], pts[1], 14); n = len(P); r = s.rng; t = np.linspace(0, 1, n); nz = lambda k, amp: np.interp(t, np.linspace(0, 1, k), r.normal(0, amp, k)); L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
+        s._tick(); P = spline(pts, 10) if len(pts) > 2 else np.linspace(pts[0], pts[1], 14); n = len(P); r = s.rng; t = np.linspace(0, 1, n); nz = lambda k, amp: np.interp(t, np.linspace(0, 1, k), r.normal(0, amp, k)); L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
         P = P + np.column_stack([nz(max(4, int(L / 45)), wob), nz(max(4, int(L / 45)), wob)]); wd = w * (1 - taper + taper * np.sin(np.clip(t * .94 + .03, 0, 1) * math.pi) ** .6) * (1 + nz(max(4, int(L / 30)), dry)); x0, y0 = np.floor(P.min(0) - w - 3).astype(int); x1, y1 = np.ceil(P.max(0) + w + 3).astype(int); x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, s.w), min(y1, s.h)
         if x1 <= x0 or y1 <= y0: return s
         B = np.zeros((y1 - y0, x1 - x0), np.float32); _line(B, (P - (x0, y0)).astype(np.float64), np.maximum(wd, .3).astype(np.float64)); B *= a
@@ -103,7 +113,7 @@ class Sheet:
         k = mask * a; s.c *= (1 - k)[..., None]; s.c[..., :3] += k[..., None] * col; s.c[..., 3] += k; return s
     def cover(s, mask, colf, size, ang, a=.95, dens=1.6, asp=3., spread=.25, **kw):
         """Cover a masked area with strokes. colf(x, y) gives the colour, ang a number or f(x, y)."""
-        ys, xs = np.where(mask > .3)
+        s._tick(); ys, xs = np.where(mask > .3)
         if not len(xs): return s
         x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max(); n = max(8, int(dens * len(xs) / (size * size * asp) * 2.2)); i = s.rng.integers(0, len(xs), n); x, y = xs[i] + s.rng.uniform(-.5, .5, n), ys[i] + s.rng.uniform(-.5, .5, n); o = ang(x, y) if callable(ang) else np.full(n, ang)
         return s.dabs(x, y, o + s.rng.normal(0, spread, n), size * asp * s.rng.uniform(.6, 1.35, n), size * s.rng.uniform(.7, 1.3, n), colf(x, y) if callable(colf) else colf, a, mask=mask, **kw)

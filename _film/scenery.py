@@ -8,6 +8,16 @@ W, H, PAD = 1920, 1080, 120
 def sheet(seed=0, fill=None): return Sheet(W + 2 * PAD, H + 2 * PAD, seed, fill)
 def G(seed, scale, oct_=4, stretch=(1, 1)): return fbm((H + 2 * PAD, W + 2 * PAD), scale, seed, oct_, stretch)
 def at(P): return np.asarray(P, float) + PAD
+ROUTE = {}
+def routed(S, name, fn):
+    """Things that move in the film are lifted off onto sheets of their own: ROUTE[name] = a Sheet, a list of them (one for each time), or None to leave the thing out."""
+    if name not in ROUTE: return fn()
+    c, T = S.c, ROUTE[name]; T = T.pop(0) if isinstance(T, list) else T; S.c = np.zeros_like(c) if T is None else T.c; fn()
+    if T is not None: T.c = S.c
+    S.c = c; return S
+def loose(fn):
+    def f(S, *a, **k): return routed(S, fn.__name__, lambda: fn(S, *a, **k))
+    f.__name__ = fn.__name__; f.__doc__ = fn.__doc__; return f
 C = {k: hexc(v) for k, v in dict(cream="#F6E7C1", sun="#FFE9AE", haze="#E3CF9C", hazeg="#B9B98C", blue="#8CA7A8", blueD="#66888E", cloud="#F4E4C2", cloudS="#A9ADA2", red="#A63E26", redD="#6B2419", redL="#D0603A", white="#EFE3C6", whiteD="#B3A88C", roof="#8A4630", roofD="#5A2C22", roofL="#BC6E46",
     leafD="#1F2A1C", leafM="#3E4C26", leafL="#7F8A34", leafG="#CDB756", olive="#6B7134", grassD="#26351F", grassM="#5B6A2B", grassL="#A3A03F", grassG="#D9BE62", straw="#C79A45", strawL="#EBCB7C", earth="#5B432C", earthD="#33261A", wood="#8A6E4E", woodL="#C9A777", woodD="#3E2E21",
     poppy="#D8452A", poppyD="#8E2419", corn="#4C6FB1", cornD="#2C4478", daisy="#F7EED8", teal="#2E6E6A", deep="#1F5451", night="#12302F", gold="#E3C567", skin="#D79A6E", skinD="#96583C", navy="#2D4850", navyD="#172A30", shirt="#EADBB8", shirtD="#A8987A").items()}
@@ -111,6 +121,7 @@ def cottage(S, x, y, k, hz=.0, hcol=None, sun=-1):
     panel(S, roof, [f("roofD"), f("roof"), f("roofL")], k * .20, .03, light=lambda a, b: .75 - (a - x) / (k * 11) * .55 + .0 * b, wear=(f(mix(C["roof"], C["olive"], .65)), .16), ink=2.2, asp=2.); a_, b_, d_ = np.array(roof[0]), np.array(roof[1]), np.array(roof[3])
     for t in np.linspace(.12, .95, 8): S.ink([at(a_ + (d_ - a_) * t), at(b_ + (np.array(roof[2]) - b_) * t)], 1.3, a=.30 * (1 - hz), wob=.9)
     wh([p(-e, -e, Hh - .42), p(-e, D / 2, Hh + R - .06), p(-e, D / 2, Hh + R + .12), p(-e, -e, Hh - .26)], 0.); c0 = lambda du, dv, z: p(3.1 + du, D / 2 + dv, Hh + R + z); panel(S, [c0(0, 0, -.45), c0(.95, 0, -.45), c0(.95, 0, 1.0), c0(0, 0, 1.0)], [f("roofD"), f("roof"), f(mix(C["roof"], C["redL"], .4))], k * .12, 0., ink=1.8); panel(S, [c0(0, 0, -.3), c0(0, .7, -.2), c0(0, .7, 1.0), c0(0, 0, 1.0)], [f("roofL"), f(mix(C["roofL"], C["strawL"], .4))] + [f("strawL")], k * .12, 0., ink=1.6); return c0(.4, .3, 1.0)
+@loose
 def smoke(S, x, y, h, col, a=.30, drift=1.):
     r = S.rng; n = 46; t = np.linspace(0, 1, n); px = x + drift * (t ** 1.5 * h * .55 + 16 * np.sin(t * 7)); py = y - t * h; S.dabs(px + PAD + r.normal(0, 3 + 20 * t), py + PAD, -math.pi / 2 + .6 * t + r.normal(0, .5, n), 26 + 120 * t, 12 + 50 * t, col, a * (1 - t) ** .7, bend=r.normal(0, .5, n), tv=.03, jit=.01)
 
@@ -125,7 +136,7 @@ def inset(S, fn, x, y, k, box, ss=2.5, flip=False, **kw):
     """Paint a small thing large and shrink it, so that the brush stays finer than the thing. box = left, top, right, bottom in metres round (x, y).
     flip turns it to face the other way, still lit from the same side."""
     MIRROR[0] = -1. if flip else 1.
-    l, t, r, b = (v * k for v in box); w, h = int(r + l), int(t + b); T = Sheet(w * ss, h * ss, int(S.rng.integers(1e6))); fn(T, l * ss - PAD, t * ss - PAD, k * ss, **kw); MIRROR[0] = 1.; q = cv2.resize(T.c, (w, h), interpolation=cv2.INTER_AREA); q = q[:, ::-1].copy() if flip else q; l = r if flip else l; U = Sheet(w, h); U.c = q; x0, y0 = int(round(x + PAD - l)), int(round(y + PAD - t)); return S.over(U, x0, y0)
+    l, t, r, b = (v * k for v in box); w, h = int(r + l), int(t + b); T = Sheet(w * ss, h * ss, int(S.rng.integers(1e6))); fn(T, l * ss - PAD, t * ss - PAD, k * ss, **kw); MIRROR[0] = 1.; q = cv2.resize(T.c, (w, h), interpolation=cv2.INTER_AREA); q = q[:, ::-1].copy() if flip else q; l = r if flip else l; U = Sheet(w, h); U.c = q; x0, y0 = int(round(x + PAD - l)), int(round(y + PAD - t)); return routed(S, fn.__name__, lambda: S.over(U, x0, y0))
 FARMER = dict(shirt=[hexc("#A08A68"), hexc("#E0CDA4"), hexc("#FFF0CC")], skin=[hexc("#A8643F"), hexc("#D8966A"), hexc("#F3BE8E")], cap=[hexc("#123230"), hexc("#23595A"), hexc("#5B8C82")], beard=[hexc("#6B5138"), hexc("#A58A66"), hexc("#D9C39A")], boots=[hexc("#2A1C14"), hexc("#5A3A26"), hexc("#94663F")], trousers=[C["navyD"], C["navy"], hexc("#56757A")])
 def farmer_head(S, q, k, eye="down"):
     """Neck, face, beard and cap in profile, looking right. q places head coordinates on the sheet."""
@@ -181,13 +192,14 @@ def bicycle(S, x, y, k, lean=0.):
     for a, b in (("r", "b"), ("r", "s"), ("b", "s"), ("b", "hd"), ("s", "h"), ("h", "f")): S.ink([q(*J[a]), q(*J[b])], k * .040, fr, 1., .05, .3); S.ink([q(J[a][0] - .008, J[a][1] + .008), q(J[b][0] - .008, J[b][1] + .008)], k * .013, fl, .9, .2, .3)
     S.ink([q(.30, .80), q(.27, .93)], k * .03, dk); S.ink([q(.14, .955), q(.26, .965), q(.40, .935)], k * .075, hexc("#5C3A24"), 1., .5, .3); S.ink([q(.90, .86), q(.88, 1.0), q(.80, 1.04), q(.70, 1.0)], k * .032, dk, 1., .2, .3); S.ink([q(-.36, .42), q(-.24, .66), q(.0, .74), q(.24, .64)], k * .028, dk, .9, .2); S.dabs([q(-.05, .80)[0]], [q(-.05, .80)[1]], 0, k * .36, k * .05, C["woodD"], 1.)
 
+@loose
 def birds(S, P, k=1.):
     for x, y, s in P: s *= k; S.ink(at([(x - s, y - s * .30), (x - s * .45, y - s * .52), (x, y)]), s * .20, hexc("#3A342C"), .8); S.ink(at([(x, y), (x + s * .5, y - s * .46), (x + s * 1.05, y - s * .12)]), s * .18, hexc("#3A342C"), .8)
 
 def turn(P, pivot, to, deg):
     """Points turned round a joint and moved so that the joint lands at to."""
     c, n = math.cos(math.radians(deg)), math.sin(math.radians(deg)); return [(to[0] + (a - pivot[0]) * c - (b - pivot[1]) * n, to[1] + (a - pivot[0]) * n + (b - pivot[1]) * c) for a, b in P]
-def farmer_kneeling(S, x, y, k, nod=-13.):
+def farmer_kneeling(S, x, y, k, nod=-13., cup=-108., eye="down"):
     """On one knee, giving a small plant the last water from the red cup. Looks right. (x, y) = the ground under his hip."""
     q = lambda P: [(x + a * k, y - b * k) for a, b in P]; z = k * .034; iw = max(1.4, k * .0085); sh, sk, tr, bt = FARMER["shirt"], FARMER["skin"], FARMER["trousers"], FARMER["boots"]; far = lambda c: [v * .76 for v in c]
     P = lambda pts, col, ang=1.2, sz=1., split=.12, ink=1., k_=8: shape(S, q(pts), col, z * sz, ang, (-.75, -.62), iw * ink, True, k_, split, .25, 2.4)
@@ -196,13 +208,14 @@ def farmer_kneeling(S, x, y, k, nod=-13.):
     P([(-.31, .0), (-.325, .13), (-.40, .165), (-.49, .135), (-.545, .04), (-.52, -.005)], bt, 1.3, .8); P([(-.15, .49), (.02, .56), (.15, .46), (.245, .24), (.265, .07), (.18, .0), (.04, .0), (-.16, .0), (-.335, .0), (-.35, .115), (-.20, .155), (-.03, .165), (-.05, .26), (-.16, .37)], tr, 1.0, 1., .15); [S.ink(at(q(l)), iw * .9, a=.5) for l in ([(-.03, .165), (.06, .175), (.13, .14)], [(.10, .40), (.16, .33)], [(.13, .32), (.18, .25)])]
     P([(-.155, .44), (-.205, .58), (-.165, .78), (-.05, .945), (.09, 1.02), (.20, .985), (.25, .87), (.225, .70), (.165, .54), (.10, .455), (-.02, .43)], sh, 1.0, 1., -.02); [S.ink(at(q(l)), iw * .9, a=.45) for l in ([(-.16, .55), (-.06, .56), (.04, .52)], [(-.14, .66), (-.05, .68)], [(.19, .72), (.12, .67)])]
     b1 = [(-.125, .455), (-.13, .64), (-.05, .85), (.07, 1.005)]; S.ink(at(q(b1)), k * .040, hexc("#4E2917"), 1., .05, .2); S.ink(at(q([(a - .004, b + .004) for a, b in b1])), k * .020, hexc("#A65F36"), .95, .2, .2)
-    farmer_head(S, lambda pts: q(turn(pts, (.03, .545), (.135, 1.0), nod)), k)
-    c = q(turn([(-.040, -.048), (.040, -.048), (.047, .048), (-.047, .048)], (0, 0), (.690, .770), -108)); m = panel(S, c, [hexc("#8E2A1C"), C["poppy"], hexc("#F48A5A")], k * .018, 0., light=lambda a, b: .5 - (b - c[0][1]) / (k * .12), ink=iw * 1.1); a_, b_ = at(c)[2], at(c)[3]; S.ink([a_, (a_ + b_) / 2, b_], iw * 1.6, hexc("#FFD9B0"), .8, .3, .1)
+    farmer_head(S, lambda pts: q(turn(pts, (.03, .545), (.135, 1.0), nod)), k, eye)
+    c = q(turn([(-.040, -.048), (.040, -.048), (.047, .048), (-.047, .048)], (0, 0), (.690, .770), cup)); m = panel(S, c, [hexc("#8E2A1C"), C["poppy"], hexc("#F48A5A")], k * .018, 0., light=lambda a, b: .5 - (b - c[0][1]) / (k * .12), ink=iw * 1.1); a_, b_ = at(c)[2], at(c)[3]; S.ink([a_, (a_ + b_) / 2, b_], iw * 1.6, hexc("#FFD9B0"), .8, .3, .1)
     P([(.555, .775), (.590, .812), (.650, .806), (.682, .770), (.670, .725), (.610, .700), (.560, .720)], sk, .5, .6, .0); [S.ink(at(q([(.628, .722 + d), (.676, .738 + d)])), iw * .8, a=.7) for d in (.020, .040)]; P([(.29, .635), (.29, .72), (.43, .765), (.56, .79), (.60, .755), (.585, .712), (.46, .675)], sk, .3, .9, .02)
     P([(-.005, .945), (-.03, .84), (.09, .715), (.22, .615), (.325, .61), (.36, .69), (.26, .79), (.18, .925), (.09, .985)], sh, .8, 1., .0); P([(.265, .60), (.235, .695), (.305, .755), (.365, .665)], [c * .97 for c in sh], 1.0, .6, .0, .9)
 def drop(S, x, y, R, lean=0.):
     """A drop of water as a painter sees it: dark rim, light through the belly, one bright touch."""
     cx, cy = x + PAD, y + PAD; P = [(x + lean * R * 1.6, y - R * 2.1), (x + R * .62, y - R * .35), (x + R * .72, y + R * .35), (x, y + R * .95), (x - R * .72, y + R * .35), (x - R * .62, y - R * .35)]; shape(S, P, [hexc("#7FB0B0"), hexc("#CDE6DA"), hexc("#FFFBE6")], max(R * .5, 2), 1.4, (.5, .8), max(1.1, R * .14), split=-.3); S.dabs([cx - R * .26], [cy - R * .05], 1.3, R * .75, R * .30, hexc("#FFFFFF"), 1., tv=0)
+@loose
 def drops(S, x, y, ang, L, R, light=None, dark=None, a=.95):
     """Many flying drops: a tapering body with a dark underside, a lit belly and one bright touch. x, y = the head, ang = where it is going."""
     from brush import _line; D, B, T = (np.zeros((S.h, S.w), np.float32) for _ in range(3)); u = np.array([1., .72, .40, .0]); wd = np.array([.12, .55, .95, .85]); c, s = np.cos(ang), np.sin(ang)

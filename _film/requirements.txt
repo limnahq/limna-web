@@ -6,3 +6,4 @@ OpenEXR
 pillow
 fonttools
 brotli
+scipy
