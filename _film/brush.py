@@ -108,7 +108,7 @@ class Sheet:
         x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max(); n = max(8, int(dens * len(xs) / (size * size * asp) * 2.2)); i = s.rng.integers(0, len(xs), n); x, y = xs[i] + s.rng.uniform(-.5, .5, n), ys[i] + s.rng.uniform(-.5, .5, n); o = ang(x, y) if callable(ang) else np.full(n, ang)
         return s.dabs(x, y, o + s.rng.normal(0, spread, n), size * asp * s.rng.uniform(.6, 1.35, n), size * s.rng.uniform(.7, 1.3, n), colf(x, y) if callable(colf) else colf, a, mask=mask, **kw)
     def over(s, top, x=0, y=0, k=1.):
-        q = s.c[y:y + top.h, x:x + top.w]; t = top.c[:q.shape[0], :q.shape[1]] * k; q *= 1 - t[..., 3:]; q += t; return s
+        u, v = max(-x, 0), max(-y, 0); q = s.c[max(y, 0):max(y + top.h, 0), max(x, 0):max(x + top.w, 0)]; t = top.c[v:v + q.shape[0], u:u + q.shape[1]] * k; q *= 1 - t[..., 3:]; q += t; return s
     def rgb(s, bg=(1, 1, 1)): return np.clip(s.c[..., :3] + (1 - s.c[..., 3:]) * np.asarray(bg, np.float32), 0, 1)
 
 INK = hexc("#2A2118")

@@ -22,6 +22,7 @@ def compose(part, v_=0):
     from plane import bokeh, place, over, glow, grade; from brush import save
     P = PARTS[part]; v = P.view; A = None; dark = False; y, x = np.mgrid[0:H, 0:W].astype(np.float32); sx, sy, sk = P.sun; low = (sk * np.exp(-(np.hypot((x - sx) / 1.7, y - sy) / 230) ** 1.4))[..., None]
     for l in P.layers:
+        if l[0] in P.skip[v_]: continue
         if l[0] == "text":
             A = 1 - (1 - A) * (1 - low * np.array([.42, .30, .12], np.float32))
             dark = bool(P.words) and hexc(P.words[v_][0][4][0]).mean() < .5
