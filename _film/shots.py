@@ -101,7 +101,7 @@ def rings(S, X, z, radii, k, col, a=.8, seed=3):
     for i, R in enumerate(radii):
         n = 240; th = np.linspace(0, 2 * math.pi, n + 1); dip = np.zeros(n + 1)
         if i == 1:
-            for c0 in (math.radians(222), math.radians(42)): d = (th - c0 + math.pi) % (2 * math.pi) - math.pi; dip += .15 * np.exp(-(d / .17) ** 4)
+            for c0 in (math.radians(222), math.radians(42)): d = (th - c0 + math.pi) % (2 * math.pi) - math.pi; dip += .11 * np.exp(-(d / .24) ** 2)
         q = R * (1 - dip); zz = z - np.sin(th) * q; P = np.column_stack([W / 2 + F * (X + np.cos(th) * q) / zz + PAD, HOR + F * CAM / zz + PAD]) + .6 * np.column_stack([np.sin(th * 7 + i), np.sin(th * 5 + 2 * i)]); w = np.maximum(k * (1. - .15 * i) * (.70 + .42 * np.sin(th)) * (.55 + .45 * np.sin(th * 2.5 + i * 2 + 1) ** 2) * (.9 + .2 * np.interp(th, np.linspace(0, 6.3, 30), r.random(30))), .5); B = np.zeros((S.h, S.w), np.float32); from_line(B, P, w); d = fbm((S.h, S.w), 22, seed + i, 3, (2.5, .6)); S.fill(B * (.45 + .55 * sm(d, .25, .5)) * a * (1 - .2 * i), col)
     return S
 def pond_leaves():

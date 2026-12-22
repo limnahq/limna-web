@@ -1,4 +1,4 @@
-# Limna, cirka 54 sekunder: bildlista
+# Limna, cirka 79 sekunder: bildlista
 
 **Tanken:** filmen ställer en fråga och svarar på den. Vattnet räcker inte till allt, så var gör det mest nytta? Appen är svaret. Mitten av filmen visar hur den kan veta: bojen, sensorn, vädret, jordarten, grödan och en prognos för dagarna som kommer. Sedan är vi tillbaka vid mobilen, och bonden bestämmer.
 
@@ -6,25 +6,40 @@
 
 | Tid | Bild | Text | Vad texten tillför | Fil |
 |---|---|---|---|---|
-| 0–3,7 s | **Torkan.** Bonden på knä häller det sista ur koppen på en blåklint. | Vattnet räcker inte till allt. | Problemet: man måste välja. | `torkan` |
-| 3,7–7,2 s | Samma bild, sista droppen har fallit. Han lyfter blicken ut över fältet. | Var gör det mest nytta? | Frågan som resten av filmen svarar på. | `torkan-2` |
-| 7,2–12 s | **Appen.** Hand och mobil framför ett torrt fält, kanonen står still. | Limna visar var, hur mycket och när. | Svaret i tre delar som också syns på skärmen: fält, droppar, tid. | `appen` |
-| 12–16,8 s | **Bojen.** Dammen i kvällsljus, rödhaken på antennen. | Bojen vet hur mycket vatten du har. | Vad den gröna saken i dammen är och gör. | `pond` |
-| 16,8–21,6 s | **Sensorn.** Snitt genom jorden, hunden nosar. | Sensorn känner när jorden törstar. | Vad sensorn känner av. | `sensorn` |
-| 21,6–26,4 s | **Väder, jord, gröda.** En planta mellan sol, regnfront och tre sorters jord. Vattnet går in genom rötterna och ut genom bladen. | Limna väger in väder, jordart och gröda. | Att det är mer än en sensor. | `groda` |
-| 26,4–33,6 s | **Dagarna som kommer.** Vattnet i jorden sjunker dag för dag, guldlinjen är Limnas uträkning. Ringen sitter där man ska vattna, innan bladen hänger. | Och ser törsten innan den syns. | Prognosen: man hinner före. | `veckan` |
-| 33,6–40,8 s | **Beslutet.** Tillbaka vid mobilen. Tummen trycker, vattnet kommer, fältet blir grönt. | Du bestämmer. | Beslutet är bondens, Limna är hjälpen. | `appen-2` |
-| 40,8–50,6 s | **Slutet.** Kväll över hela gården, fältet i mitten är grönt. | Logga, Vatten där det gör nytta., limna.se, Under utveckling vid LTH | Svaret på frågan från början. | `slutet` |
+| 0–5 s | **Torkan.** Bonden på knä häller det sista ur koppen på en blåklint. | Vattnet räcker inte till allt. | Problemet: man måste välja. | `torkan` |
+| 5–9,6 s | Samma bild, sista droppen har fallit. Han lyfter blicken ut över fältet. | Var gör det mest nytta? | Frågan som resten av filmen svarar på. | `torkan-2` |
+| 9,6–16,8 s | **Appen.** Hand och mobil framför ett torrt fält, kanonen står still. | Limna visar var, hur mycket och när. | Svaret i tre delar som också syns på skärmen: fält, droppar, tid. | `appen` |
+| 16,8–24 s | **Bojen.** Dammen i kvällsljus, rödhaken på antennen. | Bojen vet hur mycket vatten du har. | Vad den gröna saken i dammen är och gör. | `pond` |
+| 24–31,2 s | **Sensorn.** Snitt genom jorden, hunden nosar. | Sensorn känner när jorden törstar. | Vad sensorn känner av. | `sensorn` |
+| 31,2–38,4 s | **Väder, jord, gröda.** En planta mellan sol, regnfront och tre sorters jord. Vattnet går in genom rötterna och ut genom bladen. | Limna väger in väder, jordart och gröda. | Att det är mer än en sensor. | `groda` |
+| 38,4–48 s | **Dagarna som kommer.** Vattnet i jorden sjunker dag för dag, guldlinjen är Limnas uträkning. Ringen sitter där man ska vattna, innan bladen hänger. | Och ser törsten innan den syns. | Prognosen: man hinner före. | `veckan` |
+| 48–57,6 s | **Beslutet.** Tillbaka vid mobilen. Tummen trycker, vattnet kommer, fältet blir grönt. | Du bestämmer. | Beslutet är bondens, Limna är hjälpen. | `appen-2` |
+| 57,6–67,3 s | **Slutet.** Kväll över hela gården, fältet i mitten är grönt. Loggan målas för hand på himlen, drag för drag. | Vatten där det gör nytta., limna.se, Under utveckling vid LTH | Svaret på frågan från början. | `slutet` |
+| 67,3–75,6 s | **Loggan.** Kameran går in på den målade loggan. Resten av sidan målas över med rent papper, och penseldragen stramas upp till den riktiga loggan. | Loggan | Vem det var. | `mark.py` |
 
 **Underlag i demo-appen:** väder från SMHI, sex jordarter, sex grödor med utvecklingsstadier och en vattenbalans som räknas dag för dag framåt (`app/js/weather.js`, `soil.js`, `crops.js`, `calc.js`).
 
 Varje rad står kvar färdigskriven i minst 2,5 sekunder.
 
-**Boken** (`book.py`, målad i `bookart.py`): filmen berättas i en bok som ligger på ett köksbord. Under 3,2 sekunder före första takten ligger den stängd med loggan på omslaget och öppnas, så tiderna i tabellen räknas från att första bilden börjar. Varje bild är en högersida. Mellan bilderna lyfts bladet i nedre hörnet 0,85 s före taktslaget, böjer sig, släpper igenom ljuset och landar på vänstersidan 0,8 s efter. Vänstersidorna har egna små målningar: stövlar, termos, cykel, hund, säd, droppar, blommor.
+**Boken** (`book.py`, målad i `bookart.py`): filmen berättas i en bok som ligger på ett köksbord. Under 3,2 sekunder före första takten ligger den stängd med den målade loggan på omslaget och öppnas, så tiderna i tabellen räknas från att första bilden börjar. Varje bild är en högersida. Vänstersidorna har egna små målningar: stövlar, termos, cykel, hund, säd, droppar, blommor.
 
-**Kameran** (`way()` i `film.py`) går in mot boken när den öppnas, smyger närmare under varje bild och följer bladet i en båge vid varje vändning, aldrig likadant två gånger. I slutet backar den tills hela bordet syns.
+**Sju vändningar, ingen lik en annan** (`TURNS` i `book.py`), 2,5 till 3,9 sekunder var:
 
-**Musiken** går i tretakt, 75 slag i minuten, och varje bild börjar på en takt. Tummen trycker vid 34,4 s, vattnet når marken vid 36,0 s (plus 3,2 s i den färdiga filen) och där öppnar pianot upp. Källor och licenser för ljudet: `audio/CREDITS.md`.
+1. Nedre hörnet lyfts, som man brukar göra.
+2. En hand i övre hörnet, i en vid båge.
+3. Bladet lyfts för att kika på nästa bild, sjunker tillbaka och går sedan över.
+4. Hela kanten rullas över som en våg.
+5. Vinden tar bladet. Det reser sig, står och darrar och faller.
+6. Bladet dras snett över sidan.
+7. Sista bladet, långsamt och tungt, landar på en luftkudde.
+
+Farten räknas längs vägen som hörnen går, så att handen rör sig jämnt. Inget händer i nästa bild förrän bladet har lagt sig (`TIME` i `film.py`).
+
+**Loggan** (`mark.py`): formen kommer från `img/limna-logga.svg`. Den målade versionen är samma form med darr på handen, torra borst och färg som samlas i kanten. På slutet går kanten från den målade till den riktiga, och sista bilden är originalet utan ändringar.
+
+**Kameran** (`way()` i `film.py`) går in mot boken när den öppnas, smyger närmare under varje bild och följer bladet vid varje vändning, aldrig likadant två gånger. Sist går den in på loggan.
+
+**Musiken** går i tretakt, 75 slag i minuten, och varje bild börjar på en takt. Tummen trycker vid 51,2 s, vattnet når marken vid 52,8 s (plus 3,2 s i den färdiga filen) och där öppnar pianot upp. Sista ackordet kommer när den riktiga loggan står stilla. Källor och licenser för ljudet: `audio/CREDITS.md`.
 
 Mobilens skärm visar bara bilder: fältet som ska få vatten först, tre droppar av fem, och kväll i stället för mitt på dagen.
 

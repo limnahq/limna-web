@@ -14,6 +14,8 @@ Measured on the six summer, autumn and winter reference frames and on the three 
 | Smooth gradients, noise for texture | A brush engine (`brush.py`): every surface is laid stroke by stroke with bristles and running-dry ends |
 | Soft shading on figures | Flat planes of shade, half tone and sun with a brushed edge, strokes fixed to the 3D surface, pen lines (`figure.py`) |
 | "Lollipop" trees with even speckle | Foliage blocked in as dark mass, middle, light, clump by clump (`crown`) |
+| Hard patches of light on figures read as camouflage; black outlines of one width | Light follows the form (`shape` in `scenery.py`), brown pen lines, thin in the light and heavier below |
+| A camera vignette and the same yellow light in every shot | No vignette, and light of its own for each scene (`TONE` in `film.py`) |
 | Empty foreground | Grass, poppies, cornflowers and a birch spray close to the lens, out of focus |
 | Nothing lived-in | Farmhouse with smoke, bicycle, jetty, thermos and cup, boots, dog, robin, water lilies |
 | Subject small and far away, caption in a corner | Closer and slightly from above; the words are part of the picture, behind the grass |

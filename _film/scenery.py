@@ -127,11 +127,38 @@ def smoke(S, x, y, h, col, a=.30, drift=1.):
 
 # ---------------------------------------------------------------- figures
 MIRROR = [1.]
-def shape(S, P, cols, size, ang, sun=(-.7, -.7), ink=2., closed=True, k=8, split=.12, wob=.3, dens=2.):
-    """A rounded form in two or three hard tones, lit from sun, with a pen outline."""
-    P = spline(at(P), k, True) if closed else at(P); m = S.frisket(P, wob); S.fill(m, cols[0]); c = P.mean(0); e = np.ptp(P, 0) / 2 + 1e-3; s = np.array((sun[0] * MIRROR[0], sun[1])) / np.hypot(*sun); S.cover(m, lambda x, y: (lambda v: np.where((v > split + .42)[:, None], cols[2], np.where((v > split)[:, None], cols[1], cols[0])))(((x - c[0]) / e[0] * s[0] + (y - c[1]) / e[1] * s[1]) + S.rng.normal(0, .07, len(x))), size, ang, .95, dens, 2.4, .25, tv=.05, jit=.03, hue=.010)
-    if ink: S.ink(np.vstack([P[::max(1, k // 2)], P[:1]]), ink, wob=.35, taper=.35, a=.85)
+def swell(m, R):
+    """How a flat form would bulge if it were round: the slope of its surface, from the outline alone."""
+    gx = gy = 0.
+    for a, w in ((.22, .75), (.5, .9), (1.05, .9)): s_ = max(R * a, 1.2); b = cv2.GaussianBlur(m, (0, 0), s_, borderType=cv2.BORDER_CONSTANT); gx = gx - cv2.Sobel(b, cv2.CV_32F, 1, 0, ksize=3) / 8 * s_ * 2.2 * w; gy = gy - cv2.Sobel(b, cv2.CV_32F, 0, 1, ksize=3) / 8 * s_ * 2.2 * w
+    l = np.hypot(gx, gy); q = np.tanh(l * 1.15) / (l + 1e-6); return gx * q, gy * q
+def outline(S, P, w, cols, sun, a=.9, clip=None):
+    """The pen round a form: brown, not black; thin and broken where the light falls, heavier underneath."""
+    S._tick(); P = np.vstack([P, P[:1]]); d = np.gradient(P, axis=0); n = np.column_stack([d[:, 1], -d[:, 0]]) / (np.hypot(*d.T)[:, None] + 1e-6); c = P.mean(0); n = n if ((P - c) * n).sum() > 0 else -n; r = S.rng; L = np.hypot(*np.diff(P, axis=0).T).sum(); t = np.linspace(0, 1, len(P)); nz = lambda k: np.interp(t, np.linspace(0, 1, k), r.normal(0, 1, k)); lit = n @ s_ if (s_ := np.asarray(sun, float) / np.hypot(*sun)) is not None else 0
+    wd = w * (.80 - .42 * lit) * (1 + .22 * nz(max(4, int(L / 40)))); wd = np.convolve(np.pad(wd, 3, mode="edge"), np.ones(7) / 7, "valid"); al = np.clip(1.0 - .35 * np.clip(lit, 0, 1) + .12 * nz(max(4, int(L / 60))), .35, 1); Q = P + n * (.25 * w) + np.column_stack([nz(max(4, int(L / 60))), nz(max(4, int(L / 60)))]) * .35; x0, y0 = np.maximum(np.floor(Q.min(0) - w - 4).astype(int), 0); x1, y1 = np.minimum(np.ceil(Q.max(0) + w + 4).astype(int), (S.w, S.h))
+    if x1 <= x0 or y1 <= y0: return
+    from brush import _line; B = np.zeros((y1 - y0, x1 - x0), np.float32); _line(B, Q - (x0, y0), np.maximum(wd * al, .35).astype(np.float64)); B *= a if clip is None else a * clip[y0:y1, x0:x1]; col = mix(hexc("#3A2617"), np.clip(np.asarray(cols[0]) * .42, 0, 1), .55); q = S.c[y0:y1, x0:x1]; q *= (1 - B)[..., None]; q[..., :3] += B[..., None] * col; q[..., 3] += B
+def shape(S, P, cols, size, ang, sun=(-.7, -.7), ink=2., closed=True, k=8, split=.12, wob=.3, dens=2., clip=None):
+    """A rounded form, modelled like gouache: a warm light side, a body tone and a shade that turn into each other round the form, with strokes that
+    follow the outline near the edge, a little light thrown back into the shade, and a brown pen line. split > 0 puts more of it in shade."""
+    P = spline(at(P), k, True) if closed else at(P); m = S.frisket(P, wob); m = m if clip is None else m * clip; x0, y0 = np.maximum(np.floor(P.min(0)).astype(int) - 6, 0); x1, y1 = np.minimum(np.ceil(P.max(0)).astype(int) + 7, (S.w, S.h)); c0, c1, c2 = (np.asarray(v, np.float32) for v in cols); S._tick()
+    if x1 - x0 < 3 or y1 - y0 < 3: return m
+    mc = m[y0:y1, x0:x1].astype(np.float32); D = cv2.distanceTransform(np.pad((mc > .5).astype(np.uint8), 1), cv2.DIST_L2, 5)[1:-1, 1:-1]; R = max(float(D.max()), 1.5); nx, ny = swell(np.pad(mc, 40), R); nx, ny = nx[40:-40, 40:-40], ny[40:-40, 40:-40]; l2 = np.clip(nx * nx + ny * ny, 0, .97); sv = np.array((sun[0] * MIRROR[0], sun[1]), float); sv = sv / np.hypot(*sv); L = np.array([sv[0] * .80, sv[1] * .80, .60])
+    yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32); c = P.mean(0); e = np.ptp(P, 0) / 2 + 1e-3; far = ((xx - c[0]) / e[0] * sv[0] + (yy - c[1]) / e[1] * sv[1]) * .72; v = .70 * (nx * L[0] + ny * L[1] + np.sqrt(1 - l2) * L[2]) + .30 * far - split * .55 + .10; v = v + (fbm(v.shape, max(R * .9, 6), int(S.rng.integers(1 << 20)), 2) - .5) * .16; back = sm(-(nx * sv[0] + ny * sv[1]), .55, .98) * (v < .25)
+    U = mix(np.broadcast_to(c0, v.shape + (3,)), c1, sm(v, -.02, .40)); U = mix(U, c2, sm(v, .42, .92) * .85); U = mix(U, mix(c0, c1, .55), back * .45); U = np.clip(U, 0, 1.2).astype(np.float32); q = S.c[y0:y1, x0:x1]; q *= (1 - mc)[..., None]; q[..., :3] += U * mc[..., None]; q[..., 3] += mc
+    n = int(min(mc.sum() / (size * size) * dens * 1.5, 26000)) + 4; r = S.rng; ys, xs = np.nonzero(mc > .5)
+    S._tick()
+    if len(ys):
+        i = r.integers(0, len(ys), n); a_, b_ = xs[i], ys[i]; tang = np.arctan2(nx[b_, a_], -ny[b_, a_]); w = np.clip(np.sqrt(l2[b_, a_]) * 1.25 - .25, 0, 1); base = np.broadcast_to(ang(a_ + x0, b_ + y0) if callable(ang) else ang, (n,)); d = (tang - base + math.pi / 2) % math.pi - math.pi / 2; an = base + d * w + r.normal(0, .16, n); sz = size * r.uniform(.55, 1.0, n); sz = np.minimum(sz, np.maximum(R * .55, 2.2)); S.dabs(a_ + x0, b_ + y0, an, sz * 2.7, sz * .62, U[b_, a_], .58, bend=r.normal(0, .22, n), tv=.06, jit=.028, hue=.010, mask=m)
+    if ink: outline(S, P, ink * .92, cols, sv, clip=clip)
     return m
+def tube(P, w, k=10):
+    """The outline of a bent band or finger: a centre line and its width along the way, with round ends."""
+    Q = spline(np.asarray(P, float), k) if len(P) > 2 else np.linspace(P[0], P[1], 2 * k); t = np.linspace(0, 1, len(Q)); w = np.interp(t, np.linspace(0, 1, np.size(w)), np.atleast_1d(w)) / 2 if np.size(w) > 1 else np.full(len(Q), w / 2.); d = np.gradient(Q, axis=0); d /= np.hypot(*d.T)[:, None] + 1e-9; n = np.column_stack([-d[:, 1], d[:, 0]]); a = np.linspace(0, math.pi, 7)[1:-1]
+    cap = lambda c, u, v, R: [c + (v * math.cos(b) + u * math.sin(b)) * R for b in a]; return np.vstack([Q + n * w[:, None], cap(Q[-1], d[-1], n[-1], w[-1]), (Q - n * w[:, None])[::-1], cap(Q[0], -d[0], -n[0], w[0])])
+def tear(x, y, R, n=40):
+    """The outline of a drop."""
+    a = np.linspace(0, 2 * math.pi, n, endpoint=False); return np.column_stack([x + R * 1.02 * np.sin(a) * np.sin(a / 2) ** 1.45, y - R * .30 - R * 1.38 * np.cos(a)])
 def inset(S, fn, x, y, k, box, ss=2.5, flip=False, **kw):
     """Paint a small thing large and shrink it, so that the brush stays finer than the thing. box = left, top, right, bottom in metres round (x, y).
     flip turns it to face the other way, still lit from the same side."""
@@ -169,8 +196,15 @@ def farmer_seated(S, x, y, k, bare=False):
     P([(-.095, .45), (-.115, .33), (-.075, .20), (.0, .145), (.075, .165), (.085, .235), (.035, .30), (.02, .42), (-.03, .51)], sh, 1.2, 1., -.02); P([(.03, .15), (.045, .235), (.15, .285), (.255, .335), (.30, .315), (.285, .27), (.18, .205), (.09, .15)], sk, .4, .9, .02); P([(.055, .15), (.03, .24), (.075, .262), (.11, .17)], [c * .96 for c in sh], 1.3, .6, .0, .9)
     P([(.262, .325), (.292, .365), (.336, .358), (.352, .325), (.335, .285), (.292, .272), (.262, .29)], sk, .5, .6, .0); [S.ink(at(q([(.312, .278 + d), (.35, .295 + d)])), iw * .7, a=.75) for d in (.018, .036, .054)]
 def boots(S, x, y, k):
-    """A pair of worn boots, stood side by side."""
-    for dx, m in ((.07, .75), (0, 1.)): c = [hexc(v) * m for v in ("#2A1C14", "#6A4630", "#A8784C")]; shape(S, [(x + (a + dx) * k, y - b * k) for a, b in [(-.06, .0), (-.065, .10), (-.055, .22), (.045, .225), (.05, .12), (.12, .085), (.185, .045), (.18, .0)]], c, k * .03, 1.2, (-.8, -.5), max(1.4, k * .009)); S.ink(at([(x + (a + dx) * k, y - .012 * k) for a in (-.06, .05, .18)]), k * .016, hexc("#1A110C"), .9, .2)
+    """A pair of worn lace-up boots, stood side by side."""
+    iw = max(1.3, k * .007)
+    for dx, m in ((.085, .78), (0, 1.)):
+        c = [hexc(v) * m for v in ("#2E1C12", "#74492F", "#B58457")]; q = lambda P: [(x + (a + dx) * k, y - b * k) for a, b in P]
+        shape(S, q([(-.052, .222), (.0, .232), (.050, .222), (.044, .206), (.0, .200), (-.046, .206)]), [c[0] * .5, c[0] * .7, c[0]], k * .02, .1, ink=iw * .7)                                      # looking down into it
+        shape(S, q([(-.066, .022), (-.064, .075), (-.056, .14), (-.056, .218), (.0, .204), (.052, .218), (.050, .140), (.066, .098), (.112, .078), (.158, .058), (.178, .030), (.172, .018)]), c, k * .026, 1.2, (-.8, -.5), iw, split=.0); shape(S, q([(.098, .080), (.150, .064), (.180, .034), (.172, .018), (.118, .020), (.098, .045)]), c, k * .02, .4, (-.6, -.8), iw * .7, split=-.05)
+        shape(S, q([(-.072, .024), (.05, .021), (.184, .022), (.186, .004), (.09, .001), (.0, .001), (-.030, .001), (-.074, .001)]), [hexc("#1D120C") * m, hexc("#3A261A") * m, hexc("#5C4030") * m], k * .014, 0., ink=iw * .7, k=3)
+        for a, b in ((.038, .178), (.040, .154), (.046, .130), (.060, .108)): S.ink(at(q([(a - .016, b - .004), (a + .008, b + .010)])), k * .0075, hexc("#E3C68E") * m, .95, .2, .1)
+        S.ink(at(q([(.044, .186), (.074, .196), (.070, .166), (.046, .176)])), k * .005, hexc("#E3C68E") * m, .95, .1, .1)
 def farmer_bench(S, x, y, k):
     """The farmer and the dog on a plain bench, coffee between them. (x, y) = the ground under the middle of the bench."""
     w = [hexc("#33261A"), hexc("#7A5A3A"), hexc("#C59C68")]; q = lambda a, b: (x + a * k, y - b * k)
@@ -180,17 +214,20 @@ def dog_sitting(S, x, y, k):
     """A Danish-Swedish farm dog: white, tan patches, one ear up. Looks right."""
     q = lambda P: [(x + a * k, y - b * k) for a, b in P]; z = k * .035; wh = [hexc("#9C937C"), hexc("#E9DDC0"), hexc("#FFF7DF")]; tan = [hexc("#5C3820"), hexc("#A8683A"), hexc("#D99A58")]
     tl = at(q([(-.16, .04), (-.27, .03), (-.33, .10), (-.31, .17)])); S.ink(tl, k * .056, INK, .9, .4, .2); S.ink(tl, k * .040, wh[1], 1., .4, .2); shape(S, q([(-.17, .0), (-.20, .12), (-.13, .27), (-.02, .40), (.08, .43), (.13, .33), (.11, .18), (.12, .0), (.05, -.01), (-.02, .06), (-.05, .0)]), wh, z, 1.2, split=.05); shape(S, q([(-.18, .10), (-.13, .25), (-.03, .37), (.02, .30), (-.04, .20), (-.10, .10)]), tan, z, 1.1, ink=0, split=.1); shape(S, q([(.045, .0), (.06, .20), (.125, .20), (.12, .02), (.16, .015), (.16, -.015), (.05, -.015)]), wh, z * .7, 1.4, ink=1.6)
-    shape(S, q([(.0, .47), (.02, .57), (.10, .61), (.17, .57), (.20, .52), (.29, .495), (.30, .45), (.24, .425), (.15, .42), (.07, .40)]), wh, z * .8, .6, split=.0); shape(S, q([(.0, .47), (.01, .57), (.09, .61), (.15, .575), (.13, .50), (.06, .45)]), tan, z * .7, 1., ink=0, split=.1); shape(S, q([(.03, .58), (.0, .50), (-.045, .43), (-.02, .55), (.0, .60)]), [c * .8 for c in tan], z * .6, 1.3, ink=1.6); S.dabs(at(q([(.295, .478)]))[:, 0], at(q([(.295, .478)]))[:, 1], 0, k * .04, k * .034, INK, 1.); S.dabs(at(q([(.165, .53)]))[:, 0], at(q([(.165, .53)]))[:, 1], 0, k * .028, k * .026, INK, 1.); S.ink(at(q([(.06, .42), (.13, .40), (.16, .42)])), k * .030, C["poppy"], 1., .2, .2)
+    shape(S, q([(.0, .47), (.02, .57), (.10, .61), (.17, .57), (.20, .52), (.29, .495), (.30, .45), (.24, .425), (.15, .42), (.07, .40)]), wh, z * .8, .6, split=.0); shape(S, q([(.0, .47), (.01, .57), (.09, .61), (.15, .575), (.13, .50), (.06, .45)]), tan, z * .7, 1., ink=0, split=.1); shape(S, q([(.03, .58), (.0, .50), (-.045, .43), (-.02, .55), (.0, .60)]), [c * .8 for c in tan], z * .6, 1.3, ink=1.6); dot = lambda a, b, u, v: shape(S, q([(a + u * math.cos(t), b + v * math.sin(t)) for t in np.linspace(0, 6.28, 12, endpoint=False)]), [hexc("#17100C"), hexc("#2C2019"), hexc("#6B5847")], k * .01, .3, ink=0, k=2); dot(.292, .480, .019, .015); dot(.170, .530, .0125, .0135); S.dabs(*[[v] for v in at(q([(.166, .535)]))[0]], 0, k * .009, k * .008, hexc("#FFFFFF"), 1., tv=0); shape(S, tube(q([(.050, .432), (.105, .402), (.168, .412)]), k * .034), [hexc("#8E2A1C"), C["poppy"], hexc("#F0805A")], k * .02, .1, ink=max(1.2, k * .006), k=1)
 def thermos(S, x, y, k):
-    q = lambda P: [(x + a * k, y - b * k) for a, b in P]; g = [C["night"], C["teal"], hexc("#7FB3A0")]; panel(S, q([(-.05, 0), (.05, 0), (.05, .24), (-.05, .24)]), g, k * .03, math.pi / 2, light=lambda a, b: 1 - (a - x + .05 * k) / (.1 * k), ink=1.8); panel(S, q([(-.042, .245), (.042, .245), (.038, .33), (-.038, .33)]), [hexc("#8A7F6A"), hexc("#D7C9A6"), hexc("#FFF3D0")], k * .03, math.pi / 2, light=lambda a, b: 1 - (a - x + .04 * k) / (.08 * k), ink=1.6); panel(S, q([(.10, 0), (.17, 0), (.175, .085), (.095, .085)]), [hexc("#8E2A1C"), C["poppy"], hexc("#F48A5A")], k * .025, math.pi / 2, light=lambda a, b: 1 - (a - x - .1 * k) / (.07 * k), ink=1.5)
+    """A green steel flask with a pale cup for a lid, and the red mug beside it."""
+    q = lambda P: [(x + a * k, y - b * k) for a, b in P]; iw = max(1.3, k * .007); up = math.pi / 2; can = lambda x0, x1, y0, y1, e, c, sz: shape(S, q([(cx + e * math.cos(b), cy + e * math.sin(b)) for cx, cy, b0 in ((x1 - e, y1 - e, 0), (x0 + e, y1 - e, .5), (x0 + e, y0 + e, 1), (x1 - e, y0 + e, 1.5)) for b in np.linspace(b0 * math.pi, (b0 + .5) * math.pi, 6)]), c, k * sz, up, (-.95, -.3), iw, k=1, split=.0)
+    can(-.050, .050, 0, .245, .010, [C["night"], C["teal"], hexc("#6FA698")], .024); S.ink(at(q([(-.048, .222), (.048, .222)])), k * .007, hexc("#D9C27A"), .9, .1, .1); S.ink(at(q([(-.048, .030), (.048, .030)])), k * .006, hexc("#12302F"), .7, .1, .1); can(-.040, .040, .243, .325, .012, [hexc("#8A7F6A"), hexc("#D9CCAC"), hexc("#FFF6DF")], .02)
+    S.ink(at(q([(.176, .066), (.205, .060), (.204, .030), (.174, .022)])), k * .012, hexc("#8E2A1C"), 1., .1, .1); can(.098, .172, 0, .082, .008, [hexc("#8E2A1C"), C["poppy"], hexc("#F0805A")], .02); S.ink(at(q([(.100, .083), (.170, .083)])), k * .009, hexc("#F6E6C8"), 1., .1, .1)
 def bicycle(S, x, y, k, lean=0.):
     """Leaning old bicycle, drawn mostly with the pen. (x, y) = where the rear wheel meets the ground."""
     q = lambda a, b: at((x + a * k + b * lean * k, y - b * k)); R = .34; dk = hexc("#1E1B18"); fr = hexc("#8C2F20"); fl = hexc("#D66A3E")
     for cx in (0, 1.08):
-        a = np.linspace(0, 2 * math.pi, 30); S.ink([q(cx + math.cos(b) * R, R + math.sin(b) * R) for b in a], k * .035, dk, .95, .05, .5); S.ink([q(cx + math.cos(b) * R * .9, R + math.sin(b) * R * .9) for b in a[8:20]], k * .012, C["strawL"], .7, .4, .3); [S.ink([q(cx, R), q(cx + math.cos(b) * R, R + math.sin(b) * R)], 1., a=.4) for b in np.linspace(0, 6.28, 13)[:-1]]
+        a = np.linspace(0, 2 * math.pi, 30); S.ink([q(cx + math.cos(b) * R, R + math.sin(b) * R) for b in np.linspace(-1.2, 5.3, 34)], k * .032, dk, .95, .0, .3, dry=.10); S.ink([q(cx + math.cos(b) * R * .9, R + math.sin(b) * R * .9) for b in a[8:20]], k * .012, C["strawL"], .7, .4, .3); [S.ink([q(cx, R), q(cx + math.cos(b) * R, R + math.sin(b) * R)], 1., a=.4) for b in np.linspace(0, 6.28, 13)[:-1]]
     J = dict(r=(0, R), f=(1.08, R), b=(.42, .29), s=(.30, .80), h=(.90, .86), hd=(.96, .66))
     for a, b in (("r", "b"), ("r", "s"), ("b", "s"), ("b", "hd"), ("s", "h"), ("h", "f")): S.ink([q(*J[a]), q(*J[b])], k * .040, fr, 1., .05, .3); S.ink([q(J[a][0] - .008, J[a][1] + .008), q(J[b][0] - .008, J[b][1] + .008)], k * .013, fl, .9, .2, .3)
-    S.ink([q(.30, .80), q(.27, .93)], k * .03, dk); S.ink([q(.14, .955), q(.26, .965), q(.40, .935)], k * .075, hexc("#5C3A24"), 1., .5, .3); S.ink([q(.90, .86), q(.88, 1.0), q(.80, 1.04), q(.70, 1.0)], k * .032, dk, 1., .2, .3); S.ink([q(-.36, .42), q(-.24, .66), q(.0, .74), q(.24, .64)], k * .028, dk, .9, .2); S.dabs([q(-.05, .80)[0]], [q(-.05, .80)[1]], 0, k * .36, k * .05, C["woodD"], 1.)
+    S.ink([q(.30, .80), q(.27, .93)], k * .03, dk); S.ink([q(.14, .955), q(.26, .965), q(.40, .935)], k * .075, hexc("#5C3A24"), 1., .5, .3); S.ink([q(.90, .86), q(.88, 1.0), q(.80, 1.04), q(.70, 1.0)], k * .032, dk, 1., .2, .3); S.ink([q(-.36, .42), q(-.24, .66), q(.0, .74), q(.24, .64)], k * .028, dk, .9, .2); S.ink([q(-.24, .785), q(.02, .790), q(.29, .775)], k * .034, C["woodD"], 1., .1, .2); S.ink([q(-.16, .78), q(0, R)], k * .014, dk, .9, .1, .2)
 
 @loose
 def birds(S, P, k=1.):
@@ -200,21 +237,39 @@ def turn(P, pivot, to, deg):
     """Points turned round a joint and moved so that the joint lands at to."""
     c, n = math.cos(math.radians(deg)), math.sin(math.radians(deg)); return [(to[0] + (a - pivot[0]) * c - (b - pivot[1]) * n, to[1] + (a - pivot[0]) * n + (b - pivot[1]) * c) for a, b in P]
 def farmer_kneeling(S, x, y, k, nod=-13., cup=-108., eye="down"):
-    """On one knee, giving a small plant the last water from the red cup. Looks right. (x, y) = the ground under his hip."""
-    q = lambda P: [(x + a * k, y - b * k) for a, b in P]; z = k * .034; iw = max(1.4, k * .0085); sh, sk, tr, bt = FARMER["shirt"], FARMER["skin"], FARMER["trousers"], FARMER["boots"]; far = lambda c: [v * .76 for v in c]
-    P = lambda pts, col, ang=1.2, sz=1., split=.12, ink=1., k_=8: shape(S, q(pts), col, z * sz, ang, (-.75, -.62), iw * ink, True, k_, split, .25, 2.4)
-    P([(.34, .15), (.48, .15), (.52, .09), (.63, .055), (.67, .015), (.62, -.005), (.35, .0), (.33, .06)], far(bt), .1, .8); P([(.02, .50), (.20, .565), (.40, .575), (.505, .49), (.505, .30), (.49, .125), (.345, .12), (.345, .30), (.32, .395), (.20, .37), (.04, .32)], far(tr), 1.2, 1., .05)
-    P([(.16, .93), (.27, .81), (.40, .655), (.445, .59), (.40, .545), (.31, .585), (.18, .71), (.10, .84)], far(sh), .9); P([(.40, .615), (.455, .605), (.505, .565), (.50, .53), (.44, .515), (.385, .545)], far(sk), .3, .6)
-    P([(-.31, .0), (-.325, .13), (-.40, .165), (-.49, .135), (-.545, .04), (-.52, -.005)], bt, 1.3, .8); P([(-.15, .49), (.02, .56), (.15, .46), (.245, .24), (.265, .07), (.18, .0), (.04, .0), (-.16, .0), (-.335, .0), (-.35, .115), (-.20, .155), (-.03, .165), (-.05, .26), (-.16, .37)], tr, 1.0, 1., .15); [S.ink(at(q(l)), iw * .9, a=.5) for l in ([(-.03, .165), (.06, .175), (.13, .14)], [(.10, .40), (.16, .33)], [(.13, .32), (.18, .25)])]
-    P([(-.155, .44), (-.205, .58), (-.165, .78), (-.05, .945), (.09, 1.02), (.20, .985), (.25, .87), (.225, .70), (.165, .54), (.10, .455), (-.02, .43)], sh, 1.0, 1., -.02); [S.ink(at(q(l)), iw * .9, a=.45) for l in ([(-.16, .55), (-.06, .56), (.04, .52)], [(-.14, .66), (-.05, .68)], [(.19, .72), (.12, .67)])]
-    b1 = [(-.125, .455), (-.13, .64), (-.05, .85), (.07, 1.005)]; S.ink(at(q(b1)), k * .040, hexc("#4E2917"), 1., .05, .2); S.ink(at(q([(a - .004, b + .004) for a, b in b1])), k * .020, hexc("#A65F36"), .95, .2, .2)
+    """On one knee, giving a small plant the last water from the red mug. Looks right. (x, y) = the ground under his hip."""
+    q = lambda P: [(x + a * k, y - b * k) for a, b in P]; z = k * .034; iw = max(1.4, k * .0078); sh, sk, tr, bt = FARMER["shirt"], FARMER["skin"], FARMER["trousers"], FARMER["boots"]; far = lambda c: [v * .78 for v in c]; red = [hexc("#8E2A1C"), C["poppy"], hexc("#F0805A")]; strap = [hexc("#5A2F1A"), hexc("#96552D"), hexc("#C98A52")]
+    P = lambda pts, col, ang=1.2, sz=1., split=.12, ink=1., k_=8, **kw: shape(S, q(pts), col, z * sz, ang, (-.75, -.62), iw * ink, True, k_, split, .25, 2.4, **kw); B = lambda pts, w, col, sz=.6, split=.0, ink=.9, **kw: shape(S, np.array(q(tube(pts, w))), col, z * sz, .5, (-.75, -.62), iw * ink, True, 1, split, .15, 2.4, **kw)
+    def fold(l, c, w=.012, a=.55): S.ink(at(q(l)), k * w, c[0] * .82, a, .9, .4); S.ink(at(q([(u - .008, v + .009) for u, v in l])), k * w * .55, c[2], a * .55, .9, .4)      # a crease: shade, and light on its upper lip
+    # the far leg, bent, the boot flat on the ground
+    P([(.345, .16), (.480, .16), (.505, .105), (.590, .085), (.655, .058), (.675, .020), (.655, .004), (.350, .004), (.335, .06)], far(bt), .2, .7, .05); S.ink(at(q([(.345, .012), (.50, .010), (.668, .014)])), k * .016, bt[0] * .6, 1., .1, .1); [S.ink(at(q([(.488 + d, .088 - d * .30), (.512 + d, .104 - d * .34)])), k * .006, hexc("#C9A878"), .8, .3, .2) for d in (0, .024, .048)]
+    P([(.02, .50), (.20, .570), (.39, .585), (.480, .555), (.520, .470), (.512, .32), (.498, .150), (.340, .145), (.345, .30), (.318, .390), (.20, .37), (.04, .32)], far(tr), 1.2, .9, .05); B([(.338, .155), (.42, .148), (.502, .158)], .034, [c * .95 for c in (tr[0], tr[1], tr[2])], .5); fold([(.30, .40), (.37, .44), (.44, .45)], far(tr)); fold([(.36, .24), (.41, .22), (.46, .235)], far(tr))
+    # the far arm rests on the knee
+    P([(.16, .93), (.27, .81), (.385, .680), (.430, .620), (.385, .570), (.30, .600), (.18, .71), (.10, .84)], far(sh), .9, .9); B([(.372, .575), (.408, .604), (.440, .640)], .040, far(sh), .5); P([(.405, .628), (.445, .640), (.492, .612), (.510, .575), (.490, .548), (.440, .548), (.395, .580)], far(sk), .4, .6, .0)
+    for i, (a, b, c_, d) in enumerate(((.462, .612, .528, .572), (.468, .594, .538, .540), (.462, .576, .528, .512), (.450, .562, .505, .494))): B([(a, b), ((a + c_) / 2 + .012, (b + d) / 2 + .010), (c_, d)], [.030, .029, .023], far(sk), .45, .0, .8)
+    # the near leg on the ground, the boot on its toe
+    P([(-.300, .010), (-.310, .120), (-.390, .172), (-.480, .165), (-.530, .115), (-.520, .040), (-.500, .004)], bt, 1.3, .7, .0); S.ink(at(q([(-.478, .160), (-.522, .118), (-.516, .045), (-.496, .008)])), k * .022, bt[0] * .62, 1., .15, .1); fold([(-.36, .150), (-.375, .09), (-.36, .03)], bt, .010)
+    P([(-.155, .49), (.02, .56), (.15, .47), (.225, .30), (.268, .11), (.215, .012), (.05, .0), (-.16, .0), (-.325, .004), (-.335, .118), (-.20, .158), (-.055, .180), (-.065, .27), (-.165, .38)], tr, 1.0, .9, .12); B([(-.322, .010), (-.334, .060), (-.330, .118)], .034, tr, .5)
+    for l in ([(-.055, .180), (.02, .200), (.09, .180)], [(-.050, .205), (.03, .240), (.08, .236)], [(.10, .42), (.155, .34), (.175, .26)], [(-.13, .455), (-.05, .43), (.02, .44)], [(-.24, .10), (-.17, .085), (-.10, .095)]): fold(l, tr)
+    P([(.105, .115), (.215, .130), (.225, .035), (.115, .022)], [mix(c, hexc("#8A9A8C"), .38) for c in tr], .3, .6, .0, .7, 3); e = [(.112, .108), (.208, .122), (.217, .042), (.122, .030)]; [S.ink(at(q([(e[i][0] + (e[(i + 1) % 4][0] - e[i][0]) * (t + .1), e[i][1] + (e[(i + 1) % 4][1] - e[i][1]) * (t + .1)), (e[i][0] + (e[(i + 1) % 4][0] - e[i][0]) * (t + .22), e[i][1] + (e[(i + 1) % 4][1] - e[i][1]) * (t + .22))])), k * .005, hexc("#E6D6AE"), .9, .1, .1) for i in range(4) for t in (0, .25, .5, .72)]        # a patch on the knee, sewn on
+    # the body in a linen shirt, braces, waistband
+    m = P([(-.162, .455), (-.205, .58), (-.170, .78), (-.055, .940), (.085, 1.010), (.195, .975), (.245, .87), (.225, .70), (.172, .55), (.115, .468), (-.02, .440)], sh, 1.0, .9, .05)
+    for l in ([(-.17, .555), (-.10, .580), (-.03, .565)], [(-.165, .50), (-.08, .515), (.02, .495)], [(.205, .72), (.14, .66), (.10, .60)], [(.17, .60), (.11, .555), (.04, .535)], [(-.15, .70), (-.115, .74), (-.10, .80)]): fold(l, sh, .013, .5)
+    B([(.030, .985), (-.040, .875), (-.095, .74), (-.118, .60), (-.112, .468)], .030, strap, .5, .0, .8, clip=m); B([(-.158, .462), (-.02, .442), (.118, .470)], .034, [c * .9 for c in tr], .5); [S.dabs(*[[v] for v in at(q([p]))[0]], 0, k * .016, k * .016, hexc("#E2C57A"), 1., tv=0) for p in ((-.118, .492), (-.104, .490))]
     farmer_head(S, lambda pts: q(turn(pts, (.03, .545), (.135, 1.0), nod)), k, eye)
-    c = q(turn([(-.040, -.048), (.040, -.048), (.047, .048), (-.047, .048)], (0, 0), (.690, .770), cup)); m = panel(S, c, [hexc("#8E2A1C"), C["poppy"], hexc("#F48A5A")], k * .018, 0., light=lambda a, b: .5 - (b - c[0][1]) / (k * .12), ink=iw * 1.1); a_, b_ = at(c)[2], at(c)[3]; S.ink([a_, (a_ + b_) / 2, b_], iw * 1.6, hexc("#FFD9B0"), .8, .3, .1)
-    P([(.555, .775), (.590, .812), (.650, .806), (.682, .770), (.670, .725), (.610, .700), (.560, .720)], sk, .5, .6, .0); [S.ink(at(q([(.628, .722 + d), (.676, .738 + d)])), iw * .8, a=.7) for d in (.020, .040)]; P([(.29, .635), (.29, .72), (.43, .765), (.56, .79), (.60, .755), (.585, .712), (.46, .675)], sk, .3, .9, .02)
-    P([(-.005, .945), (-.03, .84), (.09, .715), (.22, .615), (.325, .61), (.36, .69), (.26, .79), (.18, .925), (.09, .985)], sh, .8, 1., .0); P([(.265, .60), (.235, .695), (.305, .755), (.365, .665)], [c * .97 for c in sh], 1.0, .6, .0, .9)
+    P([(.055, 1.035), (.100, 1.045), (.185, .985), (.205, .930), (.165, .925), (.095, .965)], sh, .3, .6, -.05, .9); P([(.060, 1.040), (.020, .995), (.000, .945), (.045, .930), (.095, .968)], sh, .3, .6, -.05, .9)                # the open collar
+    # the mug, tipped, and the hand round it
+    T = lambda pts: turn(pts, (0, 0), (.712, .768), cup); S.ink(at(q(T([(-.044, .024), (-.078, .020), (-.078, -.020), (-.044, -.026)]))), k * .017, red[0], 1., .1, .1); P(T([(-.044, .050), (.044, .050), (.041, -.040), (.034, -.050), (-.034, -.050), (-.041, -.040)]), red, .3, .6, .0, .9, 3); a_ = np.linspace(0, 2 * math.pi, 16, endpoint=False); P(T([(.045 * math.cos(b), .050 + .010 * math.sin(b)) for b in a_]), [hexc("#C9B896"), hexc("#F3E8CF"), hexc("#FFFBEC")], .3, .4, -.1, .7, 2)
+    P([(.540, .776), (.575, .822), (.640, .832), (.690, .815), (.700, .775), (.680, .735), (.620, .716), (.560, .728)], sk, .5, .6, .0)
+    for i, (a, b, c_, d) in enumerate(((.700, .812, .716, .738), (.678, .818, .690, .728), (.655, .820, .664, .722), (.633, .814, .640, .722))): B([(a, b), ((a + c_) / 2 + .010, (b + d) / 2), (c_, d)], [.025, .026, .021], sk, .45, .0, .75)
+    B([(.590, .742), (.640, .716), (.694, .716)], [.034, .028, .021], sk, .45, .05, .75)
+    P([(.300, .640), (.300, .725), (.43, .772), (.545, .806), (.582, .790), (.590, .750), (.565, .722), (.46, .685)], sk, .3, .8, .05); fold([(.50, .722), (.53, .748), (.535, .775)], sk, .007, .4)
+    P([(-.005, .945), (-.03, .84), (.09, .715), (.22, .615), (.322, .620), (.355, .695), (.26, .79), (.18, .925), (.09, .985)], sh, .8, .9, .02)
+    for l in ([(.02, .80), (.09, .775), (.15, .725)], [(.22, .635), (.245, .68), (.24, .73)], [(.16, .665), (.19, .71), (.20, .76)], [(.09, .95), (.135, .905), (.15, .85)]): fold(l, sh, .012, .5)
+    B([(.292, .600), (.322, .672), (.338, .752)], .062, sh, .6, -.05); B([(.322, .606), (.346, .672), (.358, .738)], .026, sh, .4, -.05, .7)                # the sleeve, rolled up twice
 def drop(S, x, y, R, lean=0.):
-    """A drop of water as a painter sees it: dark rim, light through the belly, one bright touch."""
-    cx, cy = x + PAD, y + PAD; P = [(x + lean * R * 1.6, y - R * 2.1), (x + R * .62, y - R * .35), (x + R * .72, y + R * .35), (x, y + R * .95), (x - R * .72, y + R * .35), (x - R * .62, y - R * .35)]; shape(S, P, [hexc("#7FB0B0"), hexc("#CDE6DA"), hexc("#FFFBE6")], max(R * .5, 2), 1.4, (.5, .8), max(1.1, R * .14), split=-.3); S.dabs([cx - R * .26], [cy - R * .05], 1.3, R * .75, R * .30, hexc("#FFFFFF"), 1., tv=0)
+    """A drop of water as a painter sees it: light through the belly, a darker crown, one bright touch."""
+    P = tear(x, y, R); P[:, 0] += lean * (y - P[:, 1]) * .8; shape(S, P, [hexc("#4E8E95"), hexc("#A5D0CB"), hexc("#EEF7E8")], max(R * .34, 2), 1.4, (.45, .85), max(1.1, R * .085), k=1, split=-.10); S.dabs([x + PAD - R * .30], [y + PAD - R * .02], 1.25, R * .62, R * .20, hexc("#FFFFFF"), .95, tv=0)
 @loose
 def drops(S, x, y, ang, L, R, light=None, dark=None, a=.95):
     """Many flying drops: a tapering body with a dark underside, a lit belly and one bright touch. x, y = the head, ang = where it is going."""
@@ -239,7 +294,7 @@ def birch_trunk(S, P, w, ink=2.6):
 def bale(S, x, y, k):
     """A round straw bale, lit from the left, wound straw on the end."""
     R = .62 * k; a = np.linspace(0, 2 * math.pi, 16, endpoint=False); c = [hexc("#6A4C28"), hexc("#B4843C"), hexc("#E9C678")]; S.dabs([x + PAD + R * q for q in (.6, 1.5, 2.3)], [y + PAD + 1] * 3, 0., R * 1.8, R * .34, hexc("#5B4427"), .7, tv=.03)
-    shape(S, [(x + math.cos(b) * R * .5 + R * 1.0, y - R + math.sin(b) * R) for b in a], [c[0] * .9, c[0], c[1]], R * .16, 0., ink=1.4, split=.2); panel(S, [(x, y - 2 * R), (x + R * 1.0, y - 2 * R), (x + R * 1.0, y), (x, y)], c, R * .14, 0., light=lambda p, q: .95 - (q - PAD * 0 - y + 2 * R) / (2 * R) * 1.2, ink=0); S.ink(at([(x, y - 2 * R), (x + R, y - 2 * R)]), 1.4); S.ink(at([(x, y), (x + R, y)]), 1.4)
+    q = np.linspace(-math.pi / 2, math.pi / 2, 14); shape(S, [(x, y - 2 * R)] + [(x + R + math.cos(b) * R * .5, y - R + math.sin(b) * R) for b in q] + [(x, y)], c, R * .13, 0., (-.15, -1.), 1.5, k=1, split=.02); [S.ink(at([(x + u * R + math.cos(b) * R * .5, y - R + math.sin(b) * R) for b in np.linspace(-1.45, 1.35, 9)]), 1.3, c[0], .45, .6, .5) for u in (.22, .52, .82)]
     shape(S, [(x + math.cos(b) * R * .5, y - R + math.sin(b) * R) for b in a], [c[1], hexc("#D9AE5C"), hexc("#F3D898")], R * .14, 1.4, ink=1.4, split=-.5); [S.ink([at((x + math.cos(b) * R * .5 * q, y - R + math.sin(b) * R * q)) for b in np.linspace(o, o + 4.6, 12)], 1.2, c[0], .55) for q, o in ((.82, .4), (.6, 2.), (.38, 3.6), (.18, 5.))]
 def soil_cracks(S, V, X, zr, shade=None, seed=0, size=.30, drop_far=0., cols=("#9C7A50", "#C9A26C", "#EBCB98"), dark="#3A281B"):
     """Dried earth: every plate painted on its own, dark gaps between, a sunlit rim. V = the view, X = (left, right) and zr = (near, far) in metres."""

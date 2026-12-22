@@ -127,10 +127,10 @@ def _grade(A, V, G, O):
             r, g, b = A[y, x, 0], A[y, x, 1], A[y, x, 2]; l = .3 * r + .59 * g + .11 * b; u = min(max(l / .4, 0.), 1.); u = 1 - u * u * (3 - 2 * u); w = min(max((l - .45) / .5, 0.), 1.); w = w * w * (3 - 2 * w); v = (r - .010 * u + .022 * w, g + .004 * u + .010 * w, b + .016 * u - .012 * w)
             for c in range(3): q = l + (v[c] - l) * 1.08; q = q if q <= .82 else .82 + (1 - math.exp(-(q - .82) / .16)) * .16; q = q * V[y, x] + G[y, x]; O[y, x, c] = min(max(q, 0.), 1.)
 _G = {}
-def grade(A, n, vig=.36):
+def grade(A, n, vig=.10):
     """Same finish as plane.grade, quick enough for a film."""
     h, w = A.shape[:2]
-    if (h, w) not in _G: y, x = np.mgrid[0:h, 0:w]; r = np.hypot((x / w - .5) * 1.10, (y / h - .47) * .95); k = w / W; _G[h, w] = ((1 - vig * sm(r, .30, .80)).astype(np.float32), [(cv2.GaussianBlur(np.random.default_rng(i).standard_normal((h, w)).astype(np.float32), (0, 0), .7) * .016).astype(np.float32) for i in range(6)])
+    if (h, w) not in _G: y, x = np.mgrid[0:h, 0:w]; r = np.hypot((x / w - .5) * 1.10, (y / h - .47) * .95); k = w / W; _G[h, w] = ((1 - vig * sm(r, .30, .80)).astype(np.float32), [(cv2.GaussianBlur(np.random.default_rng(i).standard_normal((h, w)).astype(np.float32), (0, 0), .7) * .009).astype(np.float32) for i in range(6)])
     V, G = _G[h, w]; O = np.empty_like(A); g = G[n // 2 % 6]; _grade(A, V, np.roll(g, (n * 37 % h, n * 91 % w), (0, 1)), O); return O
 def glow(A, amount, thr, col=(1, .86, .58)):
     f = .25 * W / A.shape[1]; l = np.clip((cv2.resize(A, None, fx=f, fy=f, interpolation=cv2.INTER_AREA) - thr) / (1 - thr), 0, 1) ** 1.5; b = sum(cv2.GaussianBlur(l, (0, 0), r) * w for r, w in ((4, .45), (14, .35), (44, .30))); b = cv2.resize(b, (A.shape[1], A.shape[0])); return (1 - (1 - A) * (1 - np.clip(b * amount * np.array(col, np.float32), 0, 1))).astype(np.float32)

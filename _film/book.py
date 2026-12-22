@@ -93,11 +93,35 @@ def walk(F):
     d = np.diff(SG)[:, None]; m = (F[1:] + F[:-1]) / 2; o = np.zeros((1, F.shape[1])); return np.r_[o, np.cumsum(np.cos(m) * d, 0)], np.r_[o, np.cumsum(np.sin(m) * d, 0)]
 def thick(i): return .040 - .0026 * i, .0045 + .0026 * i               # the pages that are left, and those that have been turned
 def soft(x, w=.10): return w * np.logaddexp(0, x / w)
-def leaf(i, e, up=.0012):
-    """The leaf after picture i at e = 0..1 of its way over."""
-    r, _ = thick(i); _, l = thick(i + 1); g = np.exp(-SG / LFALL)[:, None]; a, b = rise(r), rise(l); v = VG[None] - .5; s = SG[:, None]; e1 = np.clip(e + .07 * v * math.sin(math.pi * e), 0, 1); E = e1 * e1 * (3 - 2 * e1)
-    lift = 2.3 * np.sin(np.pi * np.clip(e1 / .62, 0, 1)) ** 1.15 * (e1 < .62); lag = 1.75 * np.sin(np.pi * np.clip((e1 - .50) / .50, 0, 1)) ** 1.2 * (e1 > .50)          # the corner is lifted first; at the end the outer edge comes down last
-    F = E * math.pi + lift * soft(s - .52 + .55 * v * (1 - e), .07) - lag * soft(s - .30, .12); lo, hi = a * g, math.pi - b * g; F = np.clip(F, 0, math.pi); F = lo + F / math.pi * (hi - lo); X, Z = walk(F); return Mesh(X, HP * VG[None], Z + up * (1 + SG[:, None]), s, VG[None], FRONT, BACK)
+def pace(*P):
+    """How far a turn has come at each moment, through a few points, without a jerk."""
+    from scipy.interpolate import PchipInterpolator
+    x, y = zip(*P); return PchipInterpolator(x, y)
+#   How each leaf is turned, no two alike. pre, post: seconds it is under way before and after the new shot begins; go: its pace; lead: which corner goes first (+ the lower, - the upper);
+#   grip: how far in the paper is bent as it is lifted, tilt: how askew, bend: how much; trail: how much the outer edge hangs behind on the way down; stir: quivering in the wind
+class Turn:
+    def __init__(s, pre, post, go=None, lead=.08, grip=.52, tilt=.55, bend=2.3, trail=1.75, stir=0., fold=.07): s.pre, s.post, s.go, s.lead, s.grip, s.tilt, s.bend, s.trail, s.stir, s.fold = pre, post, go or pace((0, 0), (.15, .055), (.35, .27), (.65, .69), (.85, .93), (1, 1)), lead, grip, tilt, bend, trail, stir, fold
+TURNS = [Turn(1.15, 1.35),                                                                                   # the lower corner, as one usually does
+         Turn(1.20, 1.60, lead=-.13, grip=.56, tilt=-.75, bend=2.2, trail=1.3),                               # a hand at the upper corner, in a wide bow
+         Turn(1.95, 1.90, pace((0, 0), (.05, .012), (.20, .155), (.33, .205), (.46, .15), (.58, .25), (.73, .57), (.87, .90), (1, 1)), lead=.05, grip=.60, tilt=.70, bend=2.5, trail=1.6),     # a peek at what comes next, back a little, then over
+         Turn(1.20, 1.70, lead=.015, grip=.34, tilt=.10, bend=2.75, trail=2.2, fold=.10),                     # the whole edge at once, rolled over like a wave
+         Turn(1.25, 1.95, pace((0, 0), (.16, .08), (.36, .42), (.56, .54), (.72, .69), (.87, .93), (1, 1)), lead=-.05, grip=.42, tilt=-.20, bend=1.7, trail=1.5, stir=.62),   # the wind takes it: up it goes, stands there quivering, and falls
+         Turn(1.45, 1.50, lead=.20, grip=.40, tilt=1.05, bend=2.7, trail=1.9),                                # drawn slantwise across the page
+         Turn(1.50, 2.10, pace((0, 0), (.10, .03), (.30, .22), (.60, .60), (.82, .88), (.92, .97), (1, 1)), lead=.04, grip=.50, tilt=.40, bend=2.0, trail=2.3)]    # the last one, slow and heavy, comes to rest on a cushion of air
+_way = {}
+def way_over(i, e):
+    """How far the leaf has come at e of its time, so that the hand moves evenly: measured along the way the outer corners travel."""
+    if i not in _way:
+        from scipy.ndimage import gaussian_filter1d
+        q = np.linspace(0, 1, 121); P = np.array([leaf(i, .5, q=v, calm=True).P.reshape(len(SG), len(VG), 3)[-1, [0, 6, -1]] for v in q]); S = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=2).max(1))]; t = np.linspace(-.2, 1.2, 561); g = gaussian_filter1d(TURNS[i].go(np.clip(t, 0, 1)), .030 * 400, mode="nearest"); _way[i] = t, np.interp((g - g[80]) / (g[480] - g[80]), S / S[-1], q)
+    return float(np.interp(e, *_way[i])) if 0 < e < 1 else float(e >= 1)
+def leaf(i, e, up=.0012, q=None, calm=False):
+    """The leaf after picture i at e = 0..1 of its time."""
+    K = TURNS[i]; q = way_over(i, e) if q is None else q; r, _ = thick(i); _, l = thick(i + 1); g = np.exp(-SG / LFALL)[:, None]; a, b = rise(r), rise(l); v = VG[None] - .5; s = SG[:, None]; e1 = np.clip(q + K.lead * v * math.sin(math.pi * q), 0, 1); E = e1 * e1 * (3 - 2 * e1)
+    lift = K.bend * np.sin(np.pi * np.clip(e1 / .62, 0, 1)) ** 1.15 * (e1 < .62); lag = K.trail * np.sin(np.pi * np.clip((e1 - .50) / .50, 0, 1)) ** 1.2 * (e1 > .50)          # the edge is lifted first; at the end it comes down last
+    F = E * math.pi + lift * soft(s - K.grip + K.tilt * v * (1 - q), K.fold) - lag * soft(s - .30, .12)
+    if K.stir and not calm: T = e * (K.pre + K.post); F = F + K.stir * math.sin(math.pi * q) ** 2 * s ** 1.3 * (np.sin(5.2 * s + 1.6 * v - 9.5 * T) * .55 + np.sin(8.5 * s - 2.4 * v - 14.5 * T + 1.) * .28)
+    lo, hi = a * g, math.pi - b * g; F = np.clip(F, 0, math.pi); F = lo + F / math.pi * (hi - lo); X, Z = walk(F); return Mesh(X, HP * VG[None], Z + up * (1 + SG[:, None]), s, VG[None], FRONT, BACK)
 def block(h, side, idp):
     """The pages that lie still on one side: the uppermost page and the cut edges, a little askew as in any book."""
     X, Z = walk(np.repeat(rise(h) * np.exp(-SG / LFALL)[:, None], len(VG), 1)); X = X * side; u = SG[:, None] if side > 0 else 1 - SG[:, None]; q = np.array([0., .5, 1.])[None]; k = min(h / .04, 1); y = np.linspace(0, 1, 9)[None]; x1, z1 = X[-1, 0], Z[-1, 0]; f = np.array([0., .5, 1.])[:, None]

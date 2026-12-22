@@ -4,7 +4,9 @@ import os, sys, subprocess, math
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve, stft, istft
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); SRC, OUT = os.path.join(HERE, "audio"), os.path.join(HERE, "out"); R = 48000
-from film import START, END, LEAD, BEAT, Torkan
+from film import START, END, LEAD, BEAT, TIME, MARK, ZOOM, Torkan
+from book import TURNS, leaf as sheet, SG, VG
+TAP, OPEN = 21, 22                                                    # the bar in which the thumb comes down, and the one that begins as the water lands
 N = int((LEAD + END) * R); rng = np.random.default_rng(12)
 def load(n): return np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", os.path.join(SRC, n + ".ogg"), "-ac", "2", "-ar", str(R), "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).astype(np.float64)
 def band(x, lo=None, hi=None, order=2): return sosfilt(butter(order, [lo, hi] if lo and hi else (lo or hi), "bandpass" if lo and hi else "highpass" if lo else "lowpass", fs=R, output="sos"), x, axis=0)
@@ -40,18 +42,25 @@ def note(n, dur, vel):
     k = min(int((dur + .7) * R), len(x)); x = x[:k].copy(); e = np.minimum(1, np.maximum(0, (dur + .7 - np.arange(k) / R) / .7)) ** 1.6; return band(x * e[:, None], None, 1500 + 5200 * vel) * vel ** 1.25
 #        chord of each bar: bass, then the notes broken over it
 CH = {"Bm": "B2 F#3 B3 D4 F#4", "G": "G2 D3 G3 B3 D4", "Asus": "A2 E3 A3 D4 E4", "D": "D3 A3 D4 F#4 A4", "A/C#": "C#3 A3 C#4 E4 A4", "D/F#": "F#2 D3 A3 D4 F#4", "Em": "E3 B3 E4 G4 B4", "A": "A2 E3 A3 C#4 E4", "G/B": "B2 G3 B3 D4 G4", "DD": "D2 A2 D3 F#3 A3", "GG": "G2 D3 G3 B3 D4"}
-BARS = ["Bm", "G", "Asus", "D", "A/C#", "Bm", "G", "D/F#", "Em", "G", "A", "Bm", "G", "Asus", "A", "DD", "GG", "Bm", "G", "DD"]
-TUNE = {0: [(1, "F#5"), (2, "E5")], 1: [(0, "D5"), (2, "B4")], 2: [(0, "A4"), (1.5, "B4"), (2, "E5")], 3: [(0, "F#5"), (2, "E5")], 4: [(0, "E5"), (1, "C#5"), (2, "A4")], 5: [(0, "D5"), (2, "C#5"), (2.5, "B4")], 6: [(0, "B4"), (2, "D5")], 7: [(0, "A4"), (1, "D5"), (2, "F#5")], 8: [(0, "G5"), (1.5, "F#5"), (2, "E5")], 9: [(0, "D5"), (2, "B4")], 10: [(0, "C#5"), (1, "E5"), (2, "A5")], 11: [(0, "F#5"), (2, "E5"), (2.5, "D5")], 12: [(0, "B4"), (1, "D5"), (2, "G5")], 13: [(0, "E5"), (2, "F#5"), (2.5, "E5")], 14: [(0, "E5"), (2, "C#5"), (2.5, "E5")], 15: [(0, "F#5"), (0, "A5"), (2, "E5")], 16: [(0, "D5"), (0, "G5"), (1, "B5"), (2, "A5")], 17: [(0, "F#5"), (2, "E5"), (2.5, "D5")], 18: [(0, "E5"), (1, "D5"), (2, "C#5")], 19: [(0, "D5"), (.12, "F#5"), (1.5, "A5"), (2, "D6")]}
-FORCE = [.36, .38, .42, .46, .46, .46, .45, .46, .48, .50, .52, .52, .54, .55, .46, .72, .72, .62, .56, .52]
+BARS = ["Bm", "G", "Asus", "A", "D", "A/C#", "Bm", "G", "D/F#", "Em", "G", "A", "Bm", "G", "D/F#", "Asus", "Bm", "G", "Em", "A", "Asus", "A", "DD", "GG", "Bm", "G", "D/F#", "Em", "G", "Asus", "DD"]
+TUNE = [[(1, "F#5"), (2, "E5")], [(0, "D5"), (2, "B4")], [(0, "A4"), (1.5, "B4"), (2, "E5")], [(0, "C#5"), (2, "E5")],                                                       # the drought
+        [(0, "F#5"), (2, "E5")], [(0, "E5"), (1, "C#5"), (2, "A4")], [(0, "D5"), (2, "C#5"), (2.5, "B4")],                                                                    # the app
+        [(0, "B4"), (2, "D5")], [(0, "A4"), (1, "D5"), (2, "F#5")], [(0, "G5"), (1.5, "F#5"), (2, "E5")],                                                                     # the pond
+        [(0, "D5"), (2, "B4")], [(0, "C#5"), (1, "E5"), (2, "A5")], [(0, "F#5"), (2, "E5"), (2.5, "D5")],                                                                     # the sensor
+        [(0, "B4"), (1, "D5"), (2, "G5")], [(0, "F#5"), (2, "A5")], [(0, "E5"), (2, "D5")],                                                                                   # the crop
+        [(1, "F#5"), (2, "E5")], [(0, "D5"), (1, "B4"), (2, "D5")], [(0, "G5"), (2, "E5")], [(0, "E5"), (2, "F#5"), (2.5, "E5")],                                             # the days ahead
+        [(0, "E5"), (2, "D5")], [(0, "C#5"), (2, "C#5"), (2.5, "E5")], [(0, "F#5"), (0, "A5"), (2, "E5")], [(0, "D5"), (0, "G5"), (1, "B5"), (2, "A5")],                      # the decision, and the water
+        [(0, "F#5"), (2, "E5"), (2.5, "D5")], [(0, "B4"), (2, "D5")], [(0, "A4"), (1, "D5"), (2, "F#5")], [(0, "G5"), (1.5, "F#5"), (2, "E5")], [(0, "D5"), (2, "B4")], [(0, "A4"), (1.5, "C#5"), (2, "E5")], [(0, "D5"), (.12, "F#5"), (1.5, "A5"), (2, "D6")]]      # the evening; the last chord as the real mark stands there
+FORCE = [.36, .37, .40, .42, .46, .46, .46, .45, .46, .48, .48, .50, .50, .50, .52, .50, .44, .48, .52, .54, .50, .42, .72, .72, .62, .54, .52, .50, .45, .43, .50]
 def piano():
     o = np.zeros((N + 4 * R, 2)); bar = 3 * BEAT; hum = lambda: rng.normal(0, .007)
     for b, c in enumerate(BARS):
-        t, v, K = b * bar, FORCE[b], CH[c].split(); last = b == 19; hold = 4.4 if last else bar
-        full = b in (15, 16); beats = [(0, 0), (1.5, 2)] if b < 2 else [(0, 0), (1, 1), (2, 2)] if b == 2 else [(0, 0)] if b == 14 else [(0, 0), (.5, 1), (1, 2), (1.5, 3), (2, 4), (2.5, 3)] if full or b == 17 else [(0, 0), (.5, 1), (1, 2), (1.5, 3), (2, 2)] if b >= 7 else [(0, 0), (1, 2), (1.5, 3), (2, 1)] if not last else [(0, 0), (.5, 1), (1, 2), (1.5, 3), (2, 4)]
+        t, v, K = b * bar, FORCE[b], CH[c].split(); last = b == len(BARS) - 1; hold = 4.4 if last else bar
+        full = b in (OPEN, OPEN + 1); beats = [(0, 0), (1.5, 2)] if b < 2 or b in (16, 28) else [(0, 0), (1, 1), (2, 2)] if b in (2, 3, 17, 20, 29) else [(0, 0)] if b == TAP else [(0, 0), (.5, 1), (1, 2), (1.5, 3), (2, 4), (2.5, 3)] if full or b == OPEN + 2 else [(0, 0), (.5, 1), (1, 2), (1.5, 3), (2, 2)] if b >= 7 else [(0, 0), (1, 2), (1.5, 3), (2, 1)] if not last else [(0, 0), (.5, 1), (1, 2), (1.5, 3), (2, 4)]
         for q, i in beats: put(o, note(K[i], hold - q * BEAT + (.2 if i else .5), v * (.92 if i == 0 else .60) * rng.uniform(.93, 1.05)), t + q * BEAT + hum(), -1.5, -.14)
         if full: put(o, note(K[0][:-1] + str(int(K[0][-1]) + 1), hold, v * .55), t + .01, -4, -.1)
         for j, (q, n) in enumerate(TUNE[b]):
-            nx = [p for p, _ in TUNE[b] if p > q + .3]; d = ((nx[0] if nx else 3) - q) * BEAT + .45; tap = b == 14 and q == 0; put(o, note(n, 4.2 if last else d, v * (1.05 if q == 0 else .92) * (.7 if tap else 1) * rng.uniform(.96, 1.05)), t + q * BEAT + hum() + .012, 0, .12)
+            nx = [p for p, _ in TUNE[b] if p > q + .3]; d = ((nx[0] if nx else 3) - q) * BEAT + .45; tap = b == TAP and q == 0; put(o, note(n, 4.2 if last else d, v * (1.05 if q == 0 else .92) * (.7 if tap else 1) * rng.uniform(.96, 1.05)), t + q * BEAT + hum() + .012, 0, .12)
     for q, k, v in ((-2, "F#3", .24), (-1, "B3", .26), (-.5, "D4", .28)): put(o, note(k, -q * BEAT + .9, v), q * BEAT, -1.5, -.1)        # three soft notes as the book is opened
     n = int(1.9 * R); w = rng.normal(0, 1, (n, 2)) * np.exp(-np.arange(n) / R / .42)[:, None]; w = band(band(w, 180, None), None, 4200); w /= np.sqrt((w ** 2).sum(0)); wet = np.column_stack([fftconvolve(o[:, i], w[:, i])[:len(o)] for i in (0, 1)]); return (o + .20 * np.roll(wet, int(.018 * R), 0))[:N]
 
@@ -73,23 +82,33 @@ def spurt(): return .20 * hiss(.30, 2200, 9500, .010, .075)
 def lap(): n = int(1.1 * R); t = np.arange(n) / R; e = np.sin(np.pi * np.clip(t / 1.1, 0, 1)) ** 2 * (1 + .5 * np.sin(2 * np.pi * (5 + 3 * t) * t)); return band(rng.normal(0, 1, n), 260, 1500) * e * .10
 def bubble(f): return tone(f, f * 1.9, .09, .022, .004) * .35
 
-def rustle(rate):
-    """A leaf turned slowly: a recorded page, a breath of air as it goes over, and the soft landing on the other side."""
-    x = band(load("leaf").mean(1), 320); q = np.arange(0, len(x) - 2, rate); i = q.astype(int); x = x[i] * (1 - (q - i)) + x[i + 1] * (q - i); x = x / np.sqrt((x[int(.5 * R):int(1.25 * R)] ** 2).mean()) * .05; t = np.arange(int(2.2 * R)) / R
-    air = band(rng.normal(0, 1, len(t)), 420, 2300) * (np.exp(-((t - 1.02) / .30) ** 2) * .032 + np.exp(-((t - 1.66) / .16) ** 2) * .026); land = np.r_[np.zeros(int(1.76 * R)), hiss(.20, 110, 620, .014, .045) * .26]; return plus((1, x), (1, air), (1, land))
+def rustle(i):
+    """The leaf after shot i, for as long as it is on its way: a recorded page, more of it and more air the faster the paper goes, and the soft landing."""
+    K = TURNS[i]; D = K.pre + K.post; f = 60; P = np.array([sheet(i, a / (D * f)).P.reshape(len(SG), len(VG), 3)[-1, [0, 6, -1]] for a in range(int(D * f) + 1)]); v = np.linalg.norm(np.diff(P, axis=0), axis=2).max(1) * f; v = np.convolve(np.pad(v, 4, mode="edge"), np.ones(9) / 9, "valid"); n = int((D + .5) * R); t = np.arange(n) / R; v = np.interp(t, (np.arange(len(v)) + .5) / f, v, right=0.) * (t < D)
+    x = band(load("leaf").mean(1), 320); rate = (1., .93, 1.05, .90, 1.04, .96, .86)[i]; q = np.arange(0, len(x) - 2, rate); k = q.astype(int); x = x[k] * (1 - (q - k)) + x[k + 1] * (q - k); a, b = int(.35 * R), int(1.45 * R); g = x[a:b]; e = np.sqrt(np.convolve(g ** 2, np.ones(2400) / 2400, "same") + 1e-9); g = g / (e + .3 * e.mean()); w = int(.18 * R); L = len(g); o = np.zeros(n + L); s, r = 0, np.random.default_rng(40 + i)
+    ramp = np.ones(L); ramp[:w] = np.linspace(0, 1, w) ** .5; ramp[-w:] = ramp[:w][::-1]
+    while s < n: o[s:s + L] += (g if r.random() < .6 else g[::-1]) * ramp; s += L - w                         # the grain of the paper, for as long as it takes
+    o = o[:n] / np.sqrt((o[:n] ** 2).mean()); u = v / 2.2; paper = o * .032 * np.minimum(u, 1.3) ** 1.25; air = band(r.normal(0, 1, n), 380, 2100) * .030 * np.minimum(u, 1.3) ** 2
+    if K.stir: air = air * (1 + .8 * np.sin(9.5 * t) ** 2) + band(r.normal(0, 1, n), 160, 900) * .05 * np.exp(-((t - D * .36) / .55) ** 2); paper = paper * (.7 + .8 * np.sin(9.5 * t + .6) ** 4)
+    grip = hiss(.16, 1100, 5200, .012, .035) * .16; o = paper + air; o[:len(grip)] += grip; k = int((D - .10) * R); land = hiss(.22, 110, 640, .018, .05) * .24; o[k:k + len(land)] += land[:n - k]; return o
+def stroke(dur, lo, hi):
+    """A brush drawn over paper: it is set down, follows, and is lifted."""
+    n = int(dur * R); t = np.arange(n) / R; e = np.minimum(t / (.22 * dur), 1) * np.minimum((dur - t) / (.40 * dur), 1); return band(rng.normal(0, 1, n), lo, hi) * np.clip(e, 0, 1) ** 1.3 * (1 + .35 * np.interp(t, np.linspace(0, dur, max(4, int(dur * 26))), rng.normal(0, 1, max(4, int(dur * 26))))) * .10
 def lid():
     """The stiff cover: cloth against the table, air under the board, a dull knock when it lies down. 2.3 s, the knock at 1.93."""
     n = int(2.3 * R); t = np.arange(n) / R; cl = band(rng.normal(0, 1, n), 700, 3000) * (np.exp(-((t - .16) / .10) ** 2) * .05 + np.exp(-((t - 1.0) / .45) ** 2) * .012); air = band(rng.normal(0, 1, n), 140, 900) * np.exp(-((t - 1.15) / .42) ** 2) * .06; kn = np.zeros(n); k = plus((.34, tone(118, 74, .30, .055, .003)), (.20, hiss(.16, 150, 900, .003, .030)), (.05, hiss(.06, 1200, 4200, .001, .010))); i = int(1.92 * R); kn[i:i + len(k)] = k[:n - i]; return cl + air + kn
 def scene():
     """Everything but the music."""
-    o = np.zeros((N, 2)); T = START; S = lambda n, t: T[n] + t; x = .3
-    birds = bed("birds", much=.55, lo=1100, song=True) * curve((0, -12), (3, -9), (7, -9), (12, -7), (13.8, -5), (16, -6), (17, -10), (26, -10), (33.6, -10), (35, -14), (39.5, -10), (41, -5), (47.5, -5), (END, -12))
-    wind = band(bed("wind"), 90, 5000) * curve((0, -11), (2, -7), (7, -9), (12, -15), (22, -13), (28, -12), (33, -10), (35, -17), (41, -15), (END, -26))
-    crick = bed("crickets", much=.4, lo=2500) * curve((0, -30), (.6, -12), (6.6, -12), (7.4, -22), (11.7, -26), (12.2, -80), (40.6, -80), (43, -23), (47, -23), (END, -32))
-    st = bed("stream"); pond = band(st, 160, 1500) * curve((0, -80), (11.6, -80), (12.4, -8), (16.5, -8), (17.2, -80), (40.4, -80), (42, -17), (47, -17), (END, -26)) * (1 + .5 * np.sin(1.45 * (np.arange(N) / R - LEAD - T["pond"])) ** 3)[:, None]
-    jet = (band(st, 900) * .8 + band(np.roll(bed("rain"), 3 * R, 0), 1200) * .9) * curve((0, -80), (34.75, -80), (35.0, -18), (36.0, -5), (38.4, -4), (40.5, -7), (41.4, -22), (44, -36), (45, -80), (END, -80))
-    ra = band(bed("rain"), 250) * curve((0, -80), (21.3, -80), (22.2, -15), (26, -15), (27, -22), (29.5, -20), (30.9, -5), (33.2, -5), (34.0, -28), (34.6, -80), (END, -80)); ra = ra * [.55, 1.25]; o += (birds + wind + crick * [1.1, .8]) * curve((-LEAD, -7), (-1.6, -6), (.1, 0)) + pond + jet * [1.1, .9] + ra
-    for i, n in enumerate(list(T)[1:]): put(o, rustle((1., .93, 1.06, .97, 1.03, .92, .98)[i]), T[n] - 1.04, -7.5, .06)           # its loudest moment as the leaf stands on end
+    o = np.zeros((N, 2)); T = START; S = lambda n, t: T[n] + TIME[n][0] + t * TIME[n][1]; Z = T["slutet"] + ZOOM[0]; gone = curve((-LEAD, 0), (Z + .4, 0), (Z + 3.4, -26), (Z + 4.8, -60), (END, -80))          # the farm goes quiet as its picture is painted over
+    birds = bed("birds", much=.55, lo=1100, song=True) * curve((0, -12), (4, -9), (9.4, -9), (16.6, -7), (19.5, -5), (22.5, -6), (24.5, -11), (35.5, -11), (37, -14), (48, -10), (51, -14), (55.5, -10), (58, -8), (62.6, -8), (63.2, -11), (END, -10))
+    wind = band(bed("wind"), 90, 5000) * curve((0, -11), (3, -7), (9, -9), (16.6, -15), (31, -13), (37.4, -9), (38.6, -6), (40, -11), (47, -10), (51, -17), (58, -15), (END, -15))
+    crick = bed("crickets", much=.4, lo=2500) * curve((0, -30), (.6, -12), (8.6, -12), (10, -22), (15.8, -26), (17.4, -80), (57.4, -80), (60, -23), (END, -23))
+    st = bed("stream"); pond = band(st, 160, 1500) * curve((0, -80), (15.8, -80), (17.6, -8), (22.8, -8), (24.8, -80), (56.8, -80), (59.4, -17), (END, -17)) * (1 + .5 * np.sin(1.45 * (np.arange(N) / R - LEAD - T["pond"])) ** 3)[:, None]
+    on = S("beslut", 1.30); jet = (band(st, 900) * .8 + band(np.roll(bed("rain"), 3 * R, 0), 1200) * .9) * curve((0, -80), (on - .15, -80), (on + .1, -18), (on + 1.1, -5), (on + 3.6, -4), (56.6, -7), (58.6, -20), (61, -34), (62.6, -80), (END, -80))
+    q = lambda t: S("veckan", t); ra = band(bed("rain"), 250) * curve((0, -80), (30.6, -80), (32., -15), (37, -15), (39, -22), (q(3.1), -20), (q(4.5), -5), (46.9, -5), (48.2, -26), (49.4, -80), (END, -80)); ra = ra * [.55, 1.25]; o += ((birds + wind + crick * [1.1, .8]) * curve((-LEAD, -7), (-1.6, -6), (.1, 0)) + pond + jet * [1.1, .9] + ra) * gone
+    for i, n in enumerate(list(T)[1:]): put(o, rustle(i), T[n] - TURNS[i].pre, -5.5, .06)
+    for a, b, c in ((0, .05, .3), (.05, .16, 1.), (.17, .30, 1.), (.31, .47, 1.), (.50, .57, .8), (.58, .63, .7), (.64, .74, .9), (.75, .78, .5), (.79, .88, .9), (.89, 1., .9)): m = MARK[1] - MARK[0]; put(o, stroke(max(.16, (b - a) * m * 1.05), 1100, 4600), T["slutet"] + MARK[0] + a * m, -9 + 4 * (c - 1), -.05 + .3 * a)       # the mark is painted
+    for i, (a, d) in enumerate(((.95, .62), (1.38, .55), (1.75, .70), (2.22, .60), (2.62, .78), (3.10, .70))): put(o, stroke(d, 420, 2900), Z + a, -2 - .7 * i, (-.25, .3, -.35, .2, -.1, .35)[i])                           # and the page painted over, in broad strokes
     put(o, lid(), -1.68, -1.5, -.15)                                                          # the farm is heard from inside the book, and comes out when it is opened
     for i, d in enumerate(Torkan.DROPS): put(o, drip([1., 1.12, .94, 1.05, .88][i]), S("torkan", d + .47), -12, -.1)
     put(o, hiss(1.1, 200, 1400, .35, .22) * .10, S("appen", 0.), -8, .3)                                                                                      # the sleeve as the phone comes up
@@ -102,7 +121,7 @@ def scene():
     r = np.random.default_rng(5)
     for t in np.arange(.5, 4.6, .27): put(o, bubble(r.uniform(520, 1050)), S("groda", t + r.uniform(-.08, .08)), -23 + r.uniform(-4, 2), .2)
     put(o, plus((1, plink(1174.66)), (.5, plink(1760.))), S("veckan", 2.80), -14, .0)
-    put(o, tap(), S("beslut", .80), -10, .35); on = S("beslut", 1.30)
+    put(o, tap(), S("beslut", .80), -10, .35)
     for i in range(int((T["slutet"] + 2.6 - on) * 3.3)):                                                                                                       # the gun, a little more than three beats a second
         t = on + (i + .25) / 3.3; g = -4 + 2 * min(i / 6, 1) - max(0, t - T["slutet"] + .4) * 11; put(o, clack(), t, g, -.35); put(o, spurt(), t + .015, g - 3, -.2)
     return o
@@ -124,7 +143,7 @@ def main():
     os.makedirs(OUT, exist_ok=True); p = lambda n: os.path.join(OUT, n)
     with ProcessPoolExecutor(2) as ex: m, s = ex.submit(piano), ex.submit(scene); m, s = m.result(), s.result()
     write(m * .3, p("music.wav")); a = loud(p("music.wav"))[0]; m *= db(-20.5 - a) * .3
-    duck = curve((0, 0), (1.3, -1.5), (3.8, -1.5), (4.2, 0), (34.2, 0), (34.35, -4), (34.7, -3), (35.6, 0), (END, 0)); m *= duck; x = m + s; w = curve((-LEAD, -30), (-LEAD + .35, 0), (END - 1.9, 0), (END - .7, -9), (END - .08, -34), (END, -60)); x, m, s = x * w, m * w, s * w; write(m, p("music.wav")); write(s, p("scene.wav")); write(x, p("mix.wav")); g = -14. - loud(p("mix.wav"))[0]
+    duck = curve((0, 0), (1.7, -1.5), (4.6, -1.5), (5.1, 0), (51.0, 0), (51.15, -4), (51.5, -3), (52.4, 0), (END, 0)); m *= duck; x = m + s; w = curve((-LEAD, -30), (-LEAD + .35, 0), (END - 1.9, 0), (END - .7, -9), (END - .08, -34), (END, -60)); x, m, s = x * w, m * w, s * w; write(m, p("music.wav")); write(s, p("scene.wav")); write(x, p("mix.wav")); g = -14. - loud(p("mix.wav"))[0]
     q = db(g); look(m * q, s * q, x * q, p("sound.png"))
     for _ in range(3): write(x, p("sound.wav"), ("-af", "volume=%.2fdB,alimiter=limit=0.75:level=false:attack=4:release=120" % g)); I, L, P = loud(p("sound.wav")); g += -14. - I
     print("piano %.1f, farm %.1f before mastering (+%.1f dB); film: %.1f LUFS, range %.1f LU, true peak %.1f dBTP" % (loud(p("music.wav"))[0], loud(p("scene.wav"))[0], g, I, L, P))

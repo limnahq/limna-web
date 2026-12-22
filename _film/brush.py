@@ -121,7 +121,7 @@ class Sheet:
         u, v = max(-x, 0), max(-y, 0); q = s.c[max(y, 0):max(y + top.h, 0), max(x, 0):max(x + top.w, 0)]; t = top.c[v:v + q.shape[0], u:u + q.shape[1]] * k; q *= 1 - t[..., 3:]; q += t; return s
     def rgb(s, bg=(1, 1, 1)): return np.clip(s.c[..., :3] + (1 - s.c[..., 3:]) * np.asarray(bg, np.float32), 0, 1)
 
-INK = hexc("#2A2118")
+INK = hexc("#3B2819")
 def spline(P, k=8, closed=False):
     P = np.asarray(P, float); Q = np.vstack([P[-1], P, P[0], P[1]]) if closed else np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); t = np.linspace(0, 1, k, endpoint=False)[:, None]; out = []
     for i in range(len(P) if closed else len(P) - 1): a, b, c, d = Q[i:i + 4]; out.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
