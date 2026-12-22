@@ -1,449 +1,311 @@
-"""Limna, a paper film. 30 s, 24 fps.
-    blender -b -P _film/film.py -- --t 8.6 --out still.png       one moment
-    blender -b -P _film/film.py -- --frames 1-720 --out _film/out/frames/      a range
-(or plain python with the bpy package installed)
-Options: --res 1920x1080 --samples 256 --device GPU|CPU
-The world is one sheet with a crease as horizon. x is right, y is away, z is up."""
+"""Limna, 30 s, 24 fps. A painted 3D film: Torkan, Beslutet, Bojen.
+    blender -b -P _film/film.py -- --t 6.5 --out still.png                     one moment
+    blender -b -P _film/film.py -- --frames 1-720 --out _film/out/frames/      a range (continues where it stopped)
+(or plain python with the bpy package installed). Options: --res 1920x1080 --samples 96 --device GPU|CPU
+Metres. x right, y away, z up."""
 import sys, os, math, json, time, argparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, numpy as np
 from mathutils import Vector, Matrix
-import paperkit as pk
-from paperkit import *
+import paint as pt
+from paint import *
+FPS = 24
+pt.STAGE.update(Zenith=("RGBA", (.42, .55, .60)), Cloud=("RGBA", (.95, .90, .78)), CloudAmt=("VALUE", .5), Disc=("VALUE", 0.), Glow=("VALUE", .6))
 
-FPS, DUR = 24, 30
-HINGE = 5.2                                  # where the sheet folds up and becomes sky
-ASSETS = os.path.join(HERE, "assets"); META = json.load(open(os.path.join(ASSETS, "meta.json")))
-V3 = lambda *a: np.array(a, float)
+# text: (x, y from the bottom, em) as fractions of the frame height, time in, time out. Fades: .35 s in, .3 s out, at least 2.5 s at full strength
+TEXT = {"a1": (.13, .150, .105, 3.3, 6.5), "a2": (.13, .105, .066, 6.8, 10.5), "c1": (.13, .150, .105, 10.9, 14.1), "c2": (.13, .105, .066, 15.2, 20.2),
+        "b1": (.13, .150, .105, 20.6, 23.8), "b2": (.13, .105, .066, 24.0, 27.3)}
 
-# text key: (left x, baseline-box bottom height on the sky, em size, time in, time out)
-SKY_TEXT = {
-    "a1": (-9.3, 3.35, .92, 3.9, 6.6), "a2": (-9.3, 3.15, .56, 7.0, 11.0),
-    "b1": (-1.75, 2.75, .84, 11.7, 14.5), "b2": (-1.75, 2.55, .47, 14.9, 19.0),
-    "c1": (2.75, 3.25, .86, 19.7, 22.4), "c2": (2.75, 3.05, .52, 22.8, 27.0),
-}
+# The field, seen from above, is the same plan the phone shows. Paths of trodden grass divide it.
+FIELD = np.array([(-13, 5.5), (12.5, 4.2), (15, 34), (-14.5, 36)], float)
+SEEDS = np.array([(-7.2, 11.5), (4.6, 10.0), (-1.4, 20.5), (-9.5, 27.5), (8.2, 25.5)]); TARGET = 1
+def zone(x, y):
+    """Index of the plot at x, y and distance to its edge."""
+    x, y = np.asarray(x, float), np.asarray(y, float); wx = x + .5 * np.sin(y * .31); d = np.stack([np.hypot(wx - a, (y - b) * .95) for a, b in SEEDS], -1); o = np.sort(d, -1); return d.argmin(-1), (o[..., 1] - o[..., 0]) * .5
+def in_field(x, y):
+    a = FIELD; b = np.roll(a, -1, 0); return np.min([(b[i, 0] - a[i, 0]) * (y - a[i, 1]) - (b[i, 1] - a[i, 1]) * (x - a[i, 0]) for i in range(4)], 0) / 26
+POND = V3(36, 13); PR = (11.0, 7.0); WATER = -.62
+def pond_r(x, y): dx, dy = (x - POND[0]) / PR[0], (y - POND[1]) / PR[1]; a = np.arctan2(dy, dx); return np.hypot(dx, dy) / (1 + .07 * np.sin(2 * a + .8) + .05 * np.sin(3 * a + 2) + .02 * np.sin(7 * a))
+def ground(x, y): return .10 * vnoise(x * .22, y * .22, 3) + .9 * sstep(y, 38, 90) * (1 + .6 * np.sin(x * .05)) - 1.5 * (1 - sstep(pond_r(x, y), .78, 1.16))
 
-class Rig:
-    """Rigid group: pieces keep their own mesh, the group is moved as one."""
-    def __init__(s, name): s.e = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(s.e); s.kids = []
-    def add(s, *obs):
-        for o in obs: ob = getattr(o, "ob", o); ob.parent = s.e; s.kids.append(ob)
-        return obs[0]
-    def at(s, loc, rot=(0, 0, 0), scale=1.):
-        s.e.matrix_world = Matrix.Translation(loc) @ Matrix.Rotation(rot[2], 4, "Z") @ Matrix.Rotation(rot[1], 4, "Y") @ Matrix.Rotation(rot[0], 4, "X") @ Matrix.Diagonal((scale, scale, scale, 1))
-    def show(s, on):
-        for k in s.kids: k.hide_render = not bool(on)
+def world_shader():
+    W = bpy.data.worlds.new("sky"); bpy.context.scene.world = W; N = Nodes("", W.node_tree or (setattr(W, "use_nodes", True) or W.node_tree)); N.t.nodes.clear(); out = N.t.nodes.new("ShaderNodeOutputWorld")
+    d = N.vec("NORMALIZE", N.n("TexCoord").outputs["Generated"]); s = N.n("SeparateXYZ", None, Vector=d); z = N.math("MAXIMUM", s.outputs[2], 0.)
+    c = N.mixc(N.smooth(z, .0, .34), N.light("Fog"), N.light("Zenith")); g = N.math("MAXIMUM", N.vec("DOT_PRODUCT", d, N.light("GlowDir")), 0.)
+    pr = N.n("CombineXYZ", None, X=N.add(N.math("DIVIDE", s.outputs[0], N.add(z, .16)), N.mul(N.light("Time"), .012)), Y=N.math("DIVIDE", s.outputs[1], N.add(z, .16)), Z=0.); big = N.noise(pr, .62, 6., .56, .5); m = N.mul(N.smooth(big, .50, .60), N.light("CloudAmt"), N.smooth(z, .03, .16))
+    c = N.mixc(m, c, N.mixc(N.smooth(N.noise(pr, 1.7, 4.), .40, .62), N.light("Cloud"), N.mixc(.35, N.light("Cloud"), N.light("Zenith"))))
+    c = N.mixc(N.mul(N.math("POWER", g, 9.), N.light("Glow")), c, N.light("FogSun")); c = N.mixc(N.mul(N.smooth(g, .99885, .99905), N.light("Disc")), c, (1.35, 1.12, .70)); N.set(out.inputs[0], N.n("Background", None, Color=c, Strength=1.))
 
-def solid(name, V, F, mat, col, puv, smooth=False):
-    me = bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in V], [], [tuple(f) for f in F]); n = len(V)
-    for nm, typ, key, val in (("puv", "FLOAT_VECTOR", "vector", np.c_[puv, np.zeros(n)]), ("col", "FLOAT_COLOR", "color", np.c_[np.tile(col, (n, 1)), np.ones(n)]), ("edge", "FLOAT", "value", np.full(n, 9.)), ("crease", "FLOAT", "value", np.zeros(n))):
-        me.attributes.new(nm, typ, "POINT").data.foreach_set(key, val.astype(np.float32).ravel())
-    me.polygons.foreach_set("use_smooth", np.full(len(F), smooth)); me.materials.append(mat); me.update()
-    ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); return ob
-
-def cyl(name, r, h, mat, col, n=20, r2=None, seam=True):
-    a = np.linspace(0, 2 * math.pi, n + 1); r2 = r if r2 is None else r2; k = np.linspace(1, 1.12, n + 1) if seam else np.ones(n + 1)  # rolled paper with a lap
-    V = np.vstack([np.c_[np.cos(a) * r * k, np.sin(a) * r * k, np.zeros(n + 1)], np.c_[np.cos(a) * r2 * k, np.sin(a) * r2 * k, np.full(n + 1, h)]])
-    F = [(i, i + 1, i + n + 2, i + n + 1) for i in range(n)] + [tuple(range(n + 1, 2 * n + 2))]
-    return solid(name, V, F, mat, col, np.r_[np.c_[a * r, a * 0], np.c_[a * r, a * 0 + h]] + 1.3)
-
-# ================================================================ pieces
-class Field:
-    """Pleated furrows that can crack into shards, curl and change colour."""
-    def __init__(s, name, outline, ang, mat, seed, n, col, under, per=.42, amp=.060, gap=.010, zones=None, torn=.040, corners=()):
-        s.per, s.amp, s.ang, s.seed, s.corners = per, amp, ang, seed, corners; o = resample(outline, .05); s.outline = o
-        cells = zones if zones is not None else shards(o, n, seed, gap)
-        cells = [tear(c, .028, seed * 31 + i, .035) for i, c in enumerate(cells)]
-        s.p = Paper(name, [[c] for c in cells], mat, th=.035, col=col, torn=torn, seed=seed, grid=(ang, per / 4, .10), taper=.04)
-        s.under = Paper(name + "_under", [tear(o + (o.mean(0) - o) * .012, .04, seed + 3)], mat, th=.03, res=.4, col=under, torn=.10, seed=seed + 1); s.under.put(np.c_[s.under.rest, .022 + cockle(s.under.rest, seed, .006)])
-        rng = np.random.default_rng(seed); k = s.p.nparts; s.tilt = rng.normal(0, 1, (k, 2)); s.kc = rng.uniform(.4, 1.25, k); s.tint = rng.uniform(-1, 1, k); s.lift = rng.uniform(0, 1, k)
-        p = s.p; s.v = p.rest - p.centre[p.part]; r = np.linalg.norm(s.v, axis=1); s.R = np.array([r[p.part == i].max() for i in range(k)]); s.r = r / s.R[p.part]
-        s.outer = seg_dist(p.rest, [o]); s.edge0 = p.edge / torn
-        across = np.array([-math.sin(ang), math.cos(ang)]); s.phase = p.rest @ across / per
-    def pleat(s, phase): return np.arcsin(np.sin(phase * 2 * math.pi) * .97) / (math.pi / 2)
-    def pose(s, crack=0., curl_=0., colours=None, amp=None, z=.06):
-        p = s.p; k = p.part; sh = 1 - .075 * crack
-        q = p.centre[k] + s.v * sh; h = z + (amp or s.amp) * (1 + s.pleat(s.phase)) * .8
-        h = h + crack * (.13 * s.kc[k] * s.r ** 2.2 * s.R[k] + .045 * (s.tilt[k] * s.v).sum(1) + .03 * s.lift[k]) + cockle(p.rest, s.seed, .030)
-        P = np.c_[q, h]
-        for (cx, cy), (nx, ny), R, amt in s.corners: P = curl(P, (cx, cy), (nx, ny), R / max(curl_ * amt, .02))
-        p.put(P); p.attr("edge", s.edge0 + 9 * (1 - min(1, crack * 3)) * sstep(s.outer, .05, .2))
-        if colours is not None: p.colour(colours(p, s))
-    def ridges(s, step, seed, region=None):
-        rng = np.random.default_rng(seed); al = np.array([math.cos(s.ang), math.sin(s.ang)]); ac = np.array([-al[1], al[0]]); o = region if region is not None else s.outline; c = o.mean(0)
-        L = np.abs(o - c).max() * 1.6; out = []
-        for k in range(int((c @ ac - L) / s.per), int((c @ ac + L) / s.per) + 1):
-            t = np.arange(-L, L, step) + rng.uniform(-.3, .3, len(np.arange(-L, L, step))) * step; out.append((k + .25) * s.per * ac + (c @ al + t)[:, None] * al)
-        P = np.vstack(out); P = P[inside(P, [o])]; P = P[seg_dist(P, [o]) > .13]; return P
-
-def oval(w, h, n=40, point=1.):
-    t = np.linspace(0, 2 * math.pi, n, endpoint=False); y = (1 - np.cos(t)) / 2; x = np.sin(t) * (1 - .35 * (y - .5) * point); return np.c_[x * w / 2, y * h]
-
-class Tree:
-    """Pop-up tree: cut-outs folded along the trunk, opened towards the camera."""
-    def __init__(s, x, y, h, kind, mat, seed, col):
-        s.rig = Rig(f"tree{seed}"); s.loc = (x, y, 0); s.pieces = []; rng = np.random.default_rng(seed); s.yaw = rng.uniform(-.35, .35)
-        def leafpiece(o, col, z0, y0, op):
-            p = Paper(f"tree{seed}_{len(s.pieces)}", [cut(o, .012, seed + len(s.pieces))], mat, th=.03, res=.11, col=col, seed=seed * 5 + len(s.pieces), taper=.03)
-            x_ = p.rest[:, 0]; p.crease([((0, -9), (0, 9))], .016); p.put(np.c_[x_ * math.cos(op), y0 + np.abs(x_) * math.sin(op) + .03 * p.rest[:, 1] ** 2 * .3, z0 + p.rest[:, 1]]); s.rig.add(p); s.pieces.append(p)
-        trunk = Paper(f"trunk{seed}", [cut(rect(-.045, 0, .045, h * .5), .006, seed)], mat, th=.03, res=.1, col=mix(BONE, OCHRE * .6, .25), seed=seed); trunk.put(np.c_[trunk.rest[:, 0], np.full(trunk.n, .02), trunk.rest[:, 1]]); s.rig.add(trunk)
-        if kind == "gran":
-            n = 3
-            for i in range(n):
-                w = h * (.52 - .12 * i); hh = h * (.50 - .05 * i); z = h * (.14 + .25 * i); j = np.linspace(-1, 1, 9)
-                saw = np.c_[j * w / 2, np.where(np.arange(9) % 2, .045, 0) * h * .6]; leafpiece(np.vstack([saw, [(.02, hh)], [(-.02, hh)]]), mix(col, BONE, .05 * i), z, -.05 * i, .55)
-        else:
-            leafpiece(oval(h * .50, h * .84), col, h * .16, 0, .5); leafpiece(oval(h * .34, h * .60), mix(col, BONE, .16), h * .24, -.10, .62)
-    def pose(s, up=1.): s.rig.at(s.loc, (-(1 - up) * math.pi / 2, 0, s.yaw)); s.rig.show(up > .001)
-
-def panel(rig, name, outline, mat, col, o, u, v, seed, th=.04, bend=0., creases=None, torn=0., amp=.006, res=.16):
-    p = Paper(name, [cut(outline, amp, seed)], mat, th=th, res=res, col=col, seed=seed, torn=torn, taper=.025)
-    if creases: p.crease(creases, .018)
-    p.place(o, u, v, cockle(p.rest, seed, .010, 1.3) + bend * (p.rest[:, 0] - p.rest[:, 0].mean()) ** 2); rig.add(p); return p
-
-class House:
-    def __init__(s, loc, L, W, H, R, mat, col, roof, yaw, seed, windows=2, chimney=True, door=.0):
-        s.rig = Rig("house%d" % seed); s.loc, s.yaw = loc, yaw; r = s.rig; X, Y, Z = V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, 1); trim = BONE * .97; e = .03
-        panel(r, "wf", rect(-L/2, 0, L/2, H), mat, col, (0, -W/2, 0), X, Z, seed); panel(r, "wb", rect(-L/2, 0, L/2, H), mat, col, (0, W/2, 0), X, Z, seed + 1)
-        gable = np.array([(-W/2, 0), (W/2, 0), (W/2, H), (0, H + R), (-W/2, H)])
-        for i, x in enumerate((-L/2, L/2)): panel(r, "wg%d" % i, gable, mat, col * (.96 + .05 * i), (x, 0, 0), Y, Z, seed + 2 + i, creases=[((-W/2, H), (W/2, H))])
-        # roof: one sheet bent over the ridge
-        ov, ln = .16, math.hypot(W / 2, R) + .17; p = Paper("roof", [cut(rect(-L/2 - ov, -ln, L/2 + ov, ln), .012, seed + 5)], mat, th=.05, res=.13, col=roof, seed=seed + 6, taper=.03)
-        a = math.atan2(R, W / 2); d = np.abs(p.rest[:, 1]); sg = np.sign(p.rest[:, 1]); rr = .035; f = np.maximum(d - rr, 0); lift = .05 * sstep(d, ln - .3, ln) + .02 * np.sin(p.rest[:, 0] * 2.1 + sg)
-        p.crease([((-9, 0), (9, 0))], .02); p.put(np.c_[p.rest[:, 0], sg * (np.minimum(d, rr) + f * math.cos(a)), H + R + .045 - f * math.sin(a) + lift]); r.add(p)
-        y = -W/2 - e
-        for i, x in enumerate((-L/2 + .035, L/2 - .035)): panel(r, "kn%d" % i, rect(-.045, 0, .045, H - .02), mat, trim, (x, y, 0), X, Z, seed + 10 + i, th=.025)
-        n = windows; xs = [(-L/2 + L * (i + 1) / (n + 1)) for i in range(n)] if not door else [-L * .30, L * .30, L * .0][:n]
-        for i, x in enumerate(xs):
-            panel(r, "win%d" % i, rect(-.13, 0, .13, .32), mat, trim, (x, y, H * .36), X, Z, seed + 20 + i, th=.025)
-            for a_, b_ in ((-.095, -.012), (.012, .095)): panel(r, "gl%d" % i, rect(a_, .035, b_, .285), mat, DEEP * .8, (x, y - .018, H * .36), X, Z, seed + 30 + i, th=.012)
-        if door: panel(r, "door", rect(-.15, 0, .15, .56), mat, trim, (door - .001, y, 0), X, Z, seed + 40, th=.03); panel(r, "door2", rect(-.10, 0, .10, .50), mat, DEEP, (door, y - .02, 0), X, Z, seed + 41, th=.02)
-        if chimney:
-            for k, (o, u) in enumerate((((L * .2, -.10, H + R * .72), X), ((L * .2 + .12, 0, H + R * .72), Y), ((L * .2 - .12, 0, H + R * .72), Y))): panel(r, "ch%d" % k, rect(-.12 if k == 0 else -.10, 0, .12 if k == 0 else .10, .42), mat, mix(BONE, OCHRE, .12), o, u, Z, seed + 50 + k, th=.03)
-    def pose(s, up=1.): s.rig.at(s.loc, (0, 0, s.yaw), max(up, .001)); s.rig.show(up > .001)
-
+# ---------------------------------------------------------------- people and things
 class Farmer:
-    """A few cut-outs, seen from behind at three quarters, head tipped back at the sky."""
-    def __init__(s, mat, h=1.0):
-        s.rig = r = Rig("farmer"); X, Z = V3(1, 0, 0), V3(0, 0, 1); k = h; S = lambda pts, n=10: smooth(np.array(pts) * k, n)
-        panel(r, "legL", S([(-.125, 0), (-.03, 0), (-.012, .22), (-.006, .42), (-.15, .42), (-.14, .2)]), mat, DEEP * .75, (0, .02, 0), X, Z, 301, th=.03, res=.05)
-        panel(r, "legR", S([(.035, 0), (.135, 0), (.135, .2), (.145, .42), (-.004, .42), (.02, .22)]), mat, DEEP * .75, (0, 0, 0), X, Z, 302, th=.03, res=.05)
-        panel(r, "coat", S([(-.165, .34), (0, .32), (.165, .34), (.165, .52), (.150, .68), (.075, .745), (-.075, .745), (-.150, .68), (-.160, .52)]), mat, mix(TEAL, BONE, .12), (0, -.035, 0), X, Z, 303, th=.035, res=.05, creases=[((0, 0), (0, 9))])
-        panel(r, "armL", S([(-.150, .70), (-.215, .60), (-.225, .47), (-.205, .36), (-.155, .37), (-.165, .48), (-.12, .62)]), mat, mix(TEAL, BONE, .05), (0, -.07, 0), X, Z, 304, th=.03, res=.05)
-        panel(r, "armR", S([(.150, .70), (.255, .60), (.285, .535), (.235, .47), (.135, .425), (.120, .465), (.205, .535), (.12, .62)]), mat, mix(TEAL, BONE, .05), (0, -.07, 0), X, Z, 305, th=.03, res=.05)
-        panel(r, "head", oval(.155, .185, 26, .2) * k + (.012, .745 * k), mat, mix(BONE, OCHRE, .30), (0, -.03, 0), X, Z, 306, th=.03, res=.05)
-        c, si = math.cos(-.30), math.sin(-.30); hat = S([(-.185, .0), (0, -.022), (.185, .0), (.10, .035), (.082, .115), (0, .135), (-.082, .115), (-.10, .035)]) @ np.array([[c, si], [-si, c]])
-        panel(r, "hat", hat + (.035 * k, .872 * k), mat, mix(STRAW, OCHRE, .25), (0, -.062, 0), X, Z, 307, th=.03, res=.05)
-        base = Paper("fbase", [tear(disc(.25, 40), .02, 9)], mat, th=.03, res=.1, col=BONE * .97, torn=.05, seed=308); base.put(np.c_[base.rest * (1, .6), np.full(base.n, .02)]); r.add(base)
-    def pose(s, loc, yaw=0., up=1., rock=0.): s.rig.at(loc, (-(1 - up) * math.pi / 2, rock, yaw)); s.rig.show(up > .001)
+    """Long and quiet: cap, checked shirt sleeves rolled up, braces. Seen from behind. Faces +y."""
+    def __init__(s, M, app=False):
+        T = s.t = Thing("farmer", M["ink"]); cl = M["cloth"]; sk = M["skin"]; navy = lin("#2C4A4C"); shirt = lin("#D9CDB0"); skin = lin("#C98F68"); L = .006
+        def tube(C, R, mat, col, m=14, up=(0, 1, 0), line=L, parent=None): V, F = loft(C, R, m, up, fine=4); return T.add(V, F, mat, col, line=line, parent=parent)
+        for sx in (-1, 1):
+            k = .02 if sx > 0 else -.015
+            tube([(sx * .105, .0, .96), (sx * .118, .01, .78), (sx * .122, .03 + k, .52), (sx * .128, .0 + k, .28), (sx * .135, -.02 + k, .10)], [(.098, .110), (.088, .098), (.068, .074), (.064, .070), (.078, .084)], cl, navy)
+            tube([(sx * .135, -.075 + k, .045), (sx * .137, -.02 + k, .065), (sx * .142, .08 + k, .055), (sx * .148, .19 + k, .035), (sx * .150, .225 + k, .03)], [(.040, .042), (.056, .062), (.056, .050), (.052, .036), (.028, .022)], cl, lin("#4A3527"), up=(0, 0, 1))
+        tube([(0, .0, .97), (0, .0, 1.00), (0, -.01, 1.08), (0, -.015, 1.22), (0, -.02, 1.36), (0, -.01, 1.44), (0, .0, 1.49)], [(.150, .105), (.172, .118), (.168, .115), (.182, .118), (.198, .112), (.150, .090), (.062, .060)], cl, shirt, 20)
+        tube([(0, .0, .835), (0, .0, .850), (0, .0, .885), (0, .0, .935), (0, -.004, 1.0), (0, -.008, 1.035)], [(.050, .050), (.115, .098), (.168, .126), (.187, .136), (.183, .130), (.180, .127)], cl, navy, 20)
+        br = lin("#7A4A2E")
+        for sx in (-1, 1): tube([(sx * .035, -.128, 1.03), (sx * .045, -.136, 1.12), (sx * .080, -.146, 1.28), (sx * .112, -.130, 1.40), (sx * .118, -.060, 1.468), (sx * .115, .02, 1.46)], [(.016, .006)] * 6, cl, br, 8, (0, 1, .2), .004)
+        tube([(0, .0, 1.44), (0, .012, 1.50), (0, .02, 1.57)], [.060, .054, .056], sk, skin)
+        s.head = bpy.data.objects.new("head", None); bpy.context.scene.collection.objects.link(s.head); s.head.parent = T.e; h = s.head
+        V, F = ball((0, .025, .105), (.098, .118, .132), 22, 14); T.add(V, F, sk, skin, line=L, parent=h)
+        for sx in (-1, 1): V, F = ball((sx * .100, .015, .095), (.018, .026, .036), 10, 8); T.add(V, F, sk, skin * .9, line=.004, parent=h)
+        V, F = ball((0, .004, .118), (.104, .116, .120), 22, 14); keep = V[:, 1] < .045; V[~keep, 1] = .045; T.add(V, F, cl, lin("#8A7458"), line=L, parent=h)
+        V, F = lathe([(.112, .135), (.122, .170), (.120, .210), (.095, .243), (.045, .258), (.004, .261)], 26); V[:, 1] = V[:, 1] * 1.12 + .018; T.add(V, F, cl, lin("#1F5451") * 1.05, line=L, parent=h)
+        V, F = loft([(0, .10, .150), (0, .16, .148), (0, .215, .135), (0, .235, .126)], [(.112, .010), (.108, .009), (.080, .008), (.040, .006)], 14, (0, 0, 1)); T.add(V, F, cl, lin("#173F3D"), line=L, parent=h)
+        s.M, s.sk, s.shirt, s.skin = M, sk, shirt, skin
+        if app:
+            s.arm((-.205, -.01, 1.395), (-.285, .02, 1.12), (-.07, .27, 1.19), -1); s.arm((.205, -.01, 1.395), (.290, .02, 1.12), (.05, .30, 1.22), 1); V, F = box(-.042, .335, 1.20, .042, .347, 1.37); c, si = math.cos(.5), math.sin(.5); V = np.c_[V[:, 0], .34 + (V[:, 1] - .34) * c + (V[:, 2] - 1.28) * si, 1.28 - (V[:, 1] - .34) * si + (V[:, 2] - 1.28) * c]; T.add(V, F, cl, lin("#26302F"), False, .003); T.add(V * (.9, 1, 1) + (0, -.008, 0), F, flat("lit2", 1.1), BONE, False, 0); return
+        s.arm((-.205, -.01, 1.395), (-.300, -.075, 1.125), (-.175, .035, .985), -1); s.arm((.205, -.01, 1.395), (.345, .03, 1.52), (.150, .115, 1.735), 1)
+    def arm(s, S, E, H, side):
+        T, cl, S, E, H = s.t, s.M["cloth"], *(V3(*a) for a in (S, E, H)); up = (.2, .3, 1) if side < 0 else (.1, 1, .1)
+        V, F = loft([S + (E - S) * a for a in (-.12, 0, .3, .65, .95)] + [E + (H - E) * .10], [.052, .066, .058, .052, .050, .054], 16, up, fine=3); T.add(V, F, cl, s.shirt)
+        V, F = loft([E + (H - E) * a for a in (.04, .3, .65, .95)], [.041, .040, .033, .027], 14, up, fine=3); T.add(V, F, s.sk, s.skin)
+        d = unit(H - E); f = unit(np.cross(d, (0, 1, .2))); V, F = loft([H - d * .02, H + d * .04, H + d * .10], [(.026, .020), (.042, .020), (.030, .014)], 12, f); T.add(V, F, s.sk, s.skin)
+        for i in range(4): p = H + d * .085 + np.cross(d, f) * (i - 1.5) * .017; V, F = loft([p, p + d * .04, p + d * (.070 - .008 * abs(i - 1.4)) + f * .008], [.0095, .009, .006], 8, f); T.add(V, F, s.sk, s.skin, line=.003)
+    def pose(s, loc, yaw, look_up=.30, turn=0.): s.t.at(loc, (0, 0, yaw)); s.head.matrix_local = Matrix.Translation((0, .012, 1.535)) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Rotation(look_up, 4, "X")
 
-class Buoy:
-    """Shell, ring, mast, panel, antenna. Each part has its own rig so it can fold on piece by piece."""
-    def __init__(s, mat, gold, dark):
-        R, Zr, n, k = .56, .43, 18, 5; ph = np.linspace(-math.pi / 2 * .96, math.pi / 2 * .80, 17); V, F, uv, tone, wear = [], [], [], [], []; rng = np.random.default_rng(4)
-        for g in range(n):                                              # flat gores, folded outward where they meet
-            o = g * len(ph) * k; lo = np.linspace(-1, 1, k); r = R * (1 + .005 * (g % 2)) * math.cos(math.pi / n) / np.cos(lo * math.pi / n); a = (g + .5 + lo * .5 * 1.03) * 2 * math.pi / n
-            for p in ph: V.append(np.c_[np.cos(a) * r * math.cos(p), np.sin(a) * r * math.cos(p), np.full(k, Zr * math.sin(p))]); uv.append(np.c_[lo * .1 + g * .9, np.full(k, p * R)]); tone.append(np.full(k, rng.uniform(.0, 1.) if p == ph[0] else tone[-1][0])); wear.append(np.abs(lo) ** 14 * .55)
-            F += [(o + i * k + j, o + i * k + j + 1, o + (i + 1) * k + j + 1, o + (i + 1) * k + j) for i in range(len(ph) - 1) for j in range(k - 1)]
-        s.shell = solid("shell", np.vstack(V), F, mat, DEEP, np.vstack(uv) + 3, True); tn = (.80 + .22 * np.concatenate(tone))[:, None]; at = s.shell.data.attributes
-        at["col"].data.foreach_set("color", np.c_[mix(DEEP, BONE, .015) * tn, np.ones(len(tn))].astype(np.float32).ravel()); at["crease"].data.foreach_set("value", np.concatenate(wear).astype(np.float32))
-        top = Zr * math.sin(ph[-1])
-        s.collar = cyl("collar", .185, .055, mat, DEEP * .75, 40); s.collar.location.z = top - .005
-        a = np.linspace(0, 2 * math.pi, 65); s.ring = tube("goldring", np.c_[np.cos(a) * .088, np.sin(a) * .088, np.zeros(65)], .017, gold); s.ring.location.z = top + .066
-        s.mast = cyl("mast", .046, .60, mat, mix(BONE, DEEP, .10), 22); s.mast.location.z = top + .03
-        s.panel = Rig("solar"); t = V3(math.cos(.0), 0, 0); u, v = V3(1, 0, 0), V3(0, .62, .785)
-        panel(s.panel, "sp", rect(-.27, -.17, .27, .17), mat, BONE * .95, (0, 0, 0), u, v, 401, th=.03, res=.09); w = np.cross(u, v)
-        panel(s.panel, "cells", rect(-.243, -.143, .243, .143), mat, mix(DEEP, BONE, .0) * .5, w * .024, u, v, 402, th=.014, res=.08, amp=.002)
-        for i in (-1, 1): panel(s.panel, "bar", rect(-.004, -.143, .004, .143), mat, BONE * .8, w * .036 + u * i * .081, u, v, 404 + i, th=.006, res=.05, amp=0)
-        panel(s.panel, "bar", rect(-.243, -.004, .243, .004), mat, BONE * .8, w * .036, u, v, 408, th=.006, res=.05, amp=0)
-        s.arm = cyl("arm", .018, .16, mat, DEEP, 10); s.arm.rotation_euler = (1.25, 0, 0); s.ant = tube("antenna", [(0, 0, 0), (.003, 0, .25), (0, 0, .5)], .0085, dark); s.tip = cyl("tip", .02, .05, mat, DEEP, 12)
-        s.mz = top + .03; s.root = Rig("buoy"); s.root.add(s.shell, s.collar, s.ring, s.mast, s.arm, s.ant, s.tip); s.panel.e.parent = s.root.e; s.root.kids += s.panel.kids
-    def pose(s, loc, tilt=(0, 0, 0), up=1.):
-        s.panel.e.matrix_local = Matrix.Translation((0, -.135, s.mz + .38)); s.arm.location = (0, -.03, s.mz + .36); s.ant.location = (0, 0, s.mz + .60); s.tip.location = (0, 0, s.mz + 1.07)
-        s.root.at(loc, tilt, 1.28); s.root.show(up > .001)
+def house(M):
+    T = Thing("house", M["ink"]); L, W, H, R = 9.5, 6., 2.75, 2.5; red = lin("#9A3B26"); wh = lin("#E9E0CC"); w = M["wall"]; p = M["plain"]
+    V = np.array([(x, y, z) for x in (-L/2, L/2) for y, z in ((-W/2, 0), (W/2, 0), (W/2, H), (0, H + R), (-W/2, H))], float); T.add(V, [(4, 3, 2, 1, 0), (5, 6, 7, 8, 9), (0, 5, 9, 4), (6, 1, 2, 7)], w, red, False, .02, .035)
+    for sg in (-1, 1):
+        a = np.array([0, H + R + .10]); b = np.array([sg * (W/2 + .45), H - .28]); n = unit(np.array([(b - a)[1], -(b - a)[0]])) * -sg * .14; q = [a, b, b + n, a + n]; V = np.array([(x, y, z) for x in (-L/2 - .4, L/2 + .4) for y, z in q]); F = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]; T.add(V, fix_out(V, F), M["roof"], lin("#8E4A32"), False, .02, .035)
+    bx = lambda x0, z0, x1, z1, d, c, m=p, e=.018: T.add(*box(x0, -W/2 - d, z0, x1, -W/2 + .02, z1), m, c, False, 0, e)
+    for x in (-L/2, L/2): bx(x - .13, 0, x + .13, H - .1, .06, wh)
+    for x in (-3.2, -1.55, 1.75, 3.35): bx(x - .52, .85, x + .52, 2.15, .07, wh); [bx(x + a - .20, 1.52 * 0 + z, x + a + .20, z + .50, .09, lin("#33484A")) for a in (-.23, .23) for z in (.95, 1.53)]
+    bx(-.62, 0, .72, 2.35, .07, wh); bx(-.46, .08, .56, 2.18, .10, lin("#2E6E6A") * .8); bx(-1.0, -.1, 1.1, .16, .9, lin("#8D8674"))
+    T.add(*box(1.5, -.35, H + R - .9, 2.2, .35, H + R + .95), w, lin("#9C5640"), False, .02, .03); return T
 
-def blob(discs, n=150):
-    """Outline of overlapping discs, seen from the first one's centre."""
-    c0 = np.array(discs[0][:2], float); a = np.linspace(0, 2 * math.pi, n, endpoint=False); D = np.c_[np.cos(a), np.sin(a)]; r = np.zeros(n)
-    for x, y, R in discs:
-        c = np.array([x, y]) - c0; b = D @ c; q = b * b - (c @ c - R * R); r = np.maximum(r, np.where(q > 0, b + np.sqrt(np.maximum(q, 0)), 0))
-    return c0 + D * r[:, None]
+def birch(name, M, h, seed, tone=0.):
+    """White trunk, thin branches, airy crown."""
+    rng = np.random.default_rng(seed); T = Thing(name, M["ink"]); tr = M["birch"]; top = V3(rng.normal(0, .35), rng.normal(0, .3), h * .86); V, F = limb((0, 0, -.2), top, .030 * h, .010 * h, rng, 14, .035); T.add(V, F, tr, lin("#DDD6C4"), line=.012); bl = []
+    for i in range(9):
+        u = rng.uniform(.32, .92); a = rng.uniform(0, 6.283); r = h * .23 * (1.15 - .55 * abs(u - .55) * 2) * rng.uniform(.75, 1.15); p0 = top * u; p1 = p0 + V3(math.cos(a) * r, math.sin(a) * r, h * .10); V, F = limb(p0, p1, .012 * h * (1.2 - u), .003 * h, rng, 7, .1); T.add(V, F, tr, lin("#8C7F6C"), line=.007); bl.append((*p1, h * rng.uniform(.105, .15)))
+    bl += [(*(top * u + rng.normal(0, .04 * h, 3)), h * r) for u, r in ((1.02, .115), (.84, .15), (.68, .14))]; c = lin("#7F8E3A"), lin("#C7BD5A"); return T, T._own(crown(name + "_leaf", bl, M["leaf"], 330, .19 * (h / 8) ** .5, lerp(c[0], lin("#B08A34"), tone), lerp(c[1], lin("#DDB458"), tone), seed))
 
-class Cloud:
-    def __init__(s, mat, thread, rainmat):
-        s.rig = Rig("cloud"); X, Z = V3(1, 0, 0), V3(0, 0, 1)
-        sets = [[(0, 0, .62), (-.75, -.12, .46), (.72, -.10, .50), (-1.22, -.25, .28), (1.22, -.24, .30), (.30, .28, .46)], [(.10, -.06, .50), (-.52, -.12, .40), (.68, -.16, .38), (-.98, -.27, .24), (1.10, -.30, .22)], [(-.22, -.14, .40), (.34, -.18, .36), (-.70, -.27, .25), (.80, -.30, .22)]]
-        for i, d in enumerate(sets):
-            o = blob(d); o = clip_half(o, np.array([0, -.42]), np.array([0, -1.])); p = Paper(f"cloud{i}", [tear(o, .016, 500 + i, .03)], mat, th=.045, res=.11, col=mix(BONE, DEEP, (.10, .045, .0)[i]), torn=.05, seed=510 + i)
-            p.put(np.c_[p.rest[:, 0], -.20 * i + .05 * np.sin(p.rest[:, 0] * 1.7 + i), p.rest[:, 1] - .05 * i]); s.rig.add(p)
-        for x in (-.72, .78): s.rig.add(tube("cth", [(x, 0, .25), (x, 0, 12)], .006, thread))
-        rng = np.random.default_rng(12); s.rain = []
-        for i in range(11):
-            x = -1.05 + i * .21 + rng.uniform(-.04, .04); y = -.10 - .3 * rng.random(); L = rng.uniform(.75, 1.55); s.rig.add(tube("rth", [(x, y, -.40), (x, y, -.40 - L)], .0035, thread))
-            for k in range(rng.integers(2, 4)):
-                z = -.58 - (L - .25) * (k + rng.uniform(.1, .8)) / 3; q = np.array([(-.017, 0), (.012, -.01), (.022, .17), (-.006, .18)]); p = Paper("drop", [q], rainmat, th=.012, res=.1, col=mix(TEAL, BONE, .15 + .2 * rng.random()), seed=600 + i * 4 + k, taper=.01)
-                a = rng.uniform(-.7, .7); p.place((x, y, z), (math.cos(a), math.sin(a), 0), (0, 0, 1)); s.rig.add(p); s.rain.append(p)
-    def pose(s, loc, sway=0., on=True): s.rig.at(loc, (0, sway, 0)); s.rig.show(on)
+def oak_crown(M, r, seed, c1, c2, dens=300, size=.25):
+    rng = np.random.default_rng(seed); bl = [(0, 0, 0, r * .62)] + [(math.cos(a) * r * .62 * k, math.sin(a) * r * .62 * k, rng.uniform(-.25, .42) * r, r * rng.uniform(.30, .46)) for a, k in zip(np.linspace(0, 6.283, 10)[:-1] + rng.normal(0, .2, 9), rng.uniform(.75, 1.15, 9))]; return crown(f"oak{seed}", bl, M["leaf"], dens, size, c1, c2, seed, link=False)
 
 class Phone:
-    """A folded paper phone: frame, screen, the field as zones. The lit zone is gold paper with light behind it."""
-    def __init__(s, mat, goldmat, zones, target):
-        s.rig = Rig("phone"); X, Z = V3(1, 0, 0), V3(0, 0, 1); W, H = 1.95, 3.75
-        def rr(w, h, r, n=8): return np.vstack([np.c_[cx + r * np.cos(a), cy + r * np.sin(a)] for cx, cy, a0 in ((w/2 - r, h - r, 0), (-w/2 + r, h - r, math.pi/2), (-w/2 + r, r, math.pi), (w/2 - r, r, 1.5 * math.pi)) for a in [np.linspace(a0, a0 + math.pi/2, n)]])
-        folds = [((-9, H * .345), (9, H * .345)), ((-9, H * .675), (9, H * .675))]
-        def wave(y): return .075 * np.abs(np.interp(y, [0, H * .345, H * .675, H], [0, 1, -.6, .3]))
-        def lay(name, o, col, off, seed, th=.03, m=mat, cr=True, torn=0.):
-            p = Paper(name, [o], m, th=th, res=.11, col=col, seed=seed, taper=.025, torn=torn)
-            if cr: p.crease(folds, .022)
-            p.put(np.c_[p.rest[:, 0], -off - wave(p.rest[:, 1]) + cockle(p.rest, seed, .004), p.rest[:, 1]]); s.rig.add(p); return p
-        lay("ph_back", cut(rr(W, H, .24), .006, 700), DEEP * .8, 0, 701, .09); lay("ph_scr", cut(rr(W - .24, H - .30, .15) + (0, .15), .005, 702), BONE, .062, 703)
-        allp = np.vstack(zones); c = (allp.min(0) + allp.max(0)) / 2; k = 1.46 / np.ptp(allp[:, 0]); s.lit = None
+    """The app: tonight's advice. A map of the plots with one of them lit, the plan for the night, one button."""
+    W, H = .0745, .158
+    def __init__(s, M, zones):
+        T = s.t = Thing("phone", M["ink"]); W, H = s.W, s.H
+        def rr(w, h, r, cx=0., cy=0., n=6): return np.vstack([np.c_[cx + sx * (w/2 - r) + r * np.cos(a), cy + sy * (h/2 - r) + r * np.sin(a)] for sx, sy, a0 in ((1, 1, 0), (-1, 1, .5), (-1, -1, 1), (1, -1, 1.5)) for a in [np.linspace(a0, a0 + .5, n) * math.pi]])
+        def slab(o, z0, z1, mat, col, line=0., edges=0., name=None): n = len(o); V = np.r_[np.c_[o, np.full(n, z0)], np.c_[o, np.full(n, z1)]]; F = [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]; return T.add(V, F, mat, col, False, line, edges)
+        slab(rr(W, H, .0125), -.0082, 0, M["cloth"], lin("#26302F"), .0007); scr = M["screen"]; u = iter(np.arange(1, 99) * .00005 + .0001); f = lambda o, c, m=scr: slab(o, 0, next(u), m, c)
+        f(rr(W - .0062, H - .0062, .0098), lin("#F1ECE0")); f(rr(.0615, .073, .005, 0, .0215), lin("#FCFAF5")); f(rr(.020, .0032, .0016, -.0185, .0665), DEEP); f(rr(.009, .009, .0045, .0255, .0665), DEEP)
+        allp = np.vstack(zones); c = (allp.min(0) + allp.max(0)) / 2; k = min(.054 / np.ptp(allp[:, 0]), .064 / np.ptp(allp[:, 1])); s.zone = None; tones = [lin("#C9CDB2"), None, lin("#B4C2AE"), lin("#D8D3B6"), lin("#BCCBBE")]
         for i, z in enumerate(zones):
-            q = (z - c) * k; q = q + (q.mean(0) - q) * .035 + (0, H * .505)
-            p = lay(f"ph_z{i}", cut(q, .004, 710 + i, .03), GOLD if i == target else mix(TEAL, BONE, [.0, .62, .42, .52, .74][i % 5]), .098 if i != target else .125, 720 + i, .028, goldmat if i == target else mat, False)
-            if i == target: s.lit = p
-        for i, r in enumerate((.075, .145, .215)): 
-            o = disc(r, 60); lay(f"ph_r{i}", o + (0, H * .845), TEAL, .092, 730 + i, .014, mat, False) if i == 0 else None
-            if i: p = Paper(f"ph_r{i}", [[disc(r, 60) + (0, H * .845), disc(r - .022, 60) + (0, H * .845)]], mat, th=.014, res=.1, col=TEAL, seed=733 + i, taper=.01); p.put(np.c_[p.rest[:, 0], np.full(p.n, -.098 - .02), p.rest[:, 1]]); s.rig.add(p)
-        lay("ph_btn", cut(rr(1.0, .20, .10) + (0, H * .155), .003, 740), TEAL, .095, 741, .02, mat, False)
-    def pose(s, loc, yaw, up=1.): s.rig.at(loc, (-.16 * up - (1 - up) * math.pi / 2, 0, yaw)); s.rig.show(up > .001)
+            q = (z - c) * k; q = q + (q.mean(0) - q) * .035 + (0, .0215)
+            if i == TARGET: f(q + (q - q.mean(0)) * .05, lin("#B98E2E")); f(q, GOLD, M["lit"])
+            else: f(q, tones[i])
+        for i, (w, y) in enumerate(((.030, -.0265), (.023, -.0365))): f(rr(.0615, .0088, .003, 0, y), lin("#FCFAF5")); f(rr(.0036, .0036, .0018, -.0255, y), GOLD if i == 0 else TEAL); f(rr(w, .0024, .0012, -.0195 + w/2, y), DEEP * 1.2); f(rr(.008, .0024, .0012, .0235, y), TEAL)
+        f(rr(.0615, .0125, .004, 0, -.0525), DEEP); f(np.array([(-.0052, -.0525), (-.0018, -.0560), (.0052, -.0490), (.0042, -.0478), (-.0018, -.0540), (-.0042, -.0514)]), BONE); f(rr(.022, .0016, .0008, 0, -.0695), DEEP)
+        # a hand round it: palm behind, thumb over the edge, four fingers round the other side
+        sk, skin = M["skin"], lin("#DDA982"); add = lambda C, R, up, col=skin, mat=sk, m=14, line=.0010: T.add(*loft(C, R, m + 6, up, fine=6), mat, col, line=line)
+        add([(.050, -.150, -.055), (.040, -.105, -.040), (.028, -.062, -.026), (.018, -.020, -.024), (.010, .010, -.022)], [(.026, .021), (.030, .021), (.040, .020), (.036, .015), (.022, .010)], (0, 0, 1))
+        add([(.030, -.112, -.040), (.037, -.096, -.034), (.045, -.074, -.024), (.050, -.050, -.010), (.0465, -.026, .006), (.036, -.006, .0105), (.0285, .006, .0098)], [(.003, .003), (.013, .011), (.0165, .0155), (.0138, .013), (.0105, .0100), (.0095, .0080), (.0060, .0050)], (0, 0, 1))
+        V, F = ball((.0300, .0035, .0158), (.0050, .0075, .0016), 12, 8); T.add(V, F, sk, lin("#F0CBAE"), line=.0004)
+        for i, (y, l) in enumerate(((.022, 1.), (.0015, 1.06), (-.019, 1.0), (-.0385, .85))): add([(-.012, y - .010, -.020), (-.034, y - .003, -.0185), (-.0445, y + .001, -.008), (-.0425, y + .0025, .0035), (-.0335 - .004 * (1 - l), y + .003, .0068)], [.0100, .0098, .0092, .0085, .0058], (0, 1, 0), m=12)
+        add([(.052, -.158, -.058), (.066, -.215, -.082), (.090, -.310, -.120)], [(.036, .033), (.043, .040), (.055, .050)], (0, 0, 1), lin("#D9CDB0"), M["cloth"], 18, .0014)
 
-class Ribbon:
-    def __init__(s, name, path, w, mat, seed, col, th=.022):
-        s.c = resample(smooth(np.array(path, float)[:, :2], 14, False), .05, False); zc = np.array(path, float)[:, 2]; n = len(s.c); s.L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(s.c, axis=0), axis=1))]
-        s.z = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(zc)), zc); s.z = np.convolve(np.pad(s.z, 6, "edge"), np.ones(13) / 13, "valid"); s.w = w
-        o = tear(rect(0, -.5 * w, s.L[-1], .5 * w), .018, seed, .04); s.p = Paper(name, [o], mat, th=th, res=.07, col=col, torn=.035, seed=seed); s.seed = seed
-    def pose(s, flow=1., phase=0., wave=.03, lift=0.):
-        p = s.p; u = np.clip(p.rest[:, 0], 0, s.L[-1]) * max(flow, .02); x, y, z = (np.interp(u, s.L, a) for a in (s.c[:, 0], s.c[:, 1], s.z)); e = .03
-        tx, ty = np.interp(u + e, s.L, s.c[:, 0]) - np.interp(u - e, s.L, s.c[:, 0]), np.interp(u + e, s.L, s.c[:, 1]) - np.interp(u - e, s.L, s.c[:, 1]); l = np.hypot(tx, ty) + 1e-9; v = p.rest[:, 1]
-        p.put(np.c_[x - ty / l * v, y + tx / l * v, z + lift + wave * np.sin(u * 5.2 - phase + s.seed + v * 2) + .10 * v * np.sin(u * 2.1 + s.seed)]); p.show(flow > .02)
-
-# ================================================================ world
-POND = np.array([2.3, -.25]); STEP, SHR = .165, .115
-def pond_shape(scale, n=150, seed=3):
-    a = np.linspace(0, 2 * math.pi, n, endpoint=False); r = 1 + .055 * np.sin(2 * a + .6) + .045 * np.sin(3 * a + 2.1) + .02 * np.sin(5 * a + seed * scale * 3); return POND + np.c_[np.cos(a) * r * 3.95, np.sin(a) * r * 2.75] * scale
-BUOY = V3(3.05, .10, 0)
-F3 = np.array([(6.75, -2.5), (10.6, -2.8), (10.9, 1.0), (9.3, 2.2), (6.9, 1.7)]); ZSEED = np.array([(7.65, -1.45), (9.7, -1.75), (8.85, .15), (7.45, .85), (10.0, 1.0)]); TARGET = 0
-
-FOLDS = [-14.6, -8.35, .62, 9.6, 15.5]
-def folds(x):
-    """Shallow facets between old creases, a degree or so each."""
-    return np.interp(x, [-20, *FOLDS, 20], [.0, .075, -.03, .07, -.035, .06, 0])
+class Buoy:
+    """As in the identity brief: plain round matte dark teal shell, no seams, short mast, small panel, thin antenna, gold ring."""
+    def __init__(s, M):
+        T = s.t = Thing("buoy", M["ink"]); p = np.linspace(-math.pi / 2, math.pi / 2 * .84, 22); prof = [(max(.002, .36 * math.cos(a) ** .93), .285 * math.sin(a)) for a in p]; V, F = lathe(prof, 44); T.add(V, F, M["shell"], lin("#1F5451") * 1.05, line=.006); z = prof[-1][1]
+        V, F = lathe([(.075, z - .01), (.075, z + .022), (.052, z + .034)], 28); T.add(V, F, M["shell"], lin("#1A4644"), line=.004); a = np.linspace(0, 2 * math.pi, 41); V, F = loft(np.c_[np.cos(a) * .040, np.sin(a) * .040, np.full(41, z + .044)], np.full(41, .0125), 10, (0, 0, 1), False); T.add(V, F, M["ring"], GOLD, line=.003)
+        V, F = lathe([(.021, z + .03), (.021, z + .43), (.016, z + .435)], 18); T.add(V, F, M["shell"], lin("#C9C6B4"), line=.004); T.strokes([((0, 0, z + .43), (0, 0, z + .86))], .013, 1); u, v = V3(1, 0, 0), V3(0, .60, .80); w = np.cross(u, v); o = V3(0, -.055, z + .315)
+        def plate(a, b, c, d, h0, h1, mat, col, e=.004): Q = [(a, c), (b, c), (b, d), (a, d)]; V = np.array([o + u * x + v * y + w * h for h in (h0, h1) for x, y in Q]); T.add(V, box(0, 0, 0, 1, 1, 1)[1], mat, col, False, .004 if e else 0, e)
+        plate(-.17, .17, -.11, .11, -.012, 0, M["shell"], lin("#C9C6B4")); [plate(-.157 + i * .106, -.157 + i * .106 + .101, -.098 + j * .099, -.098 + j * .099 + .096, 0, .003, M["glass"], lin("#1E3438"), 0) for i in range(3) for j in range(2)]
 
 class World:
     def __init__(s):
-        S = bpy.context.scene; [bpy.data.objects.remove(o) for o in list(S.collection.all_objects)]
-        inks = []
-        for k, (x, y, em, *_) in SKY_TEXT.items():
-            im, arr = load_mask(os.path.join(ASSETS, f"text_{k}.png")); inks.append(dict(key=k, image=im, arr=arr, x=x - META[k]["pad"] * em, y=HINGE + y, w=META[k]["w"] * em, h=META[k]["h"] * em))
-        s.inks = inks; s.mat = paper_mat("paper"); s.thick = paper_mat("sheet", .05, .0085, .11, ink=inks); s.leaf = paper_mat("leaf", .32, .008, .16)
-        s.water = vellum_mat("water", .30, bump=.007); s.wtop = vellum_mat("water_top", .30, bump=.007); s.rib = paper_mat("ribbon", .30, .010, .16); s.goldp = paper_mat("goldpaper", .1, .012, .14)
-        s.gold = thread_mat("goldthread", GOLD * .95, .42); s.thread = thread_mat("thread", mix(BONE, DEEP, .45), .8); s.dark = thread_mat("antenna", DEEP * .6, .7)
-        s.goldlit = paper_mat("goldlit", .1, .010, .14); nt = s.goldlit.node_tree; pr = [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"][0]; pr.inputs["Emission Color"].default_value = (*GOLD, 1); s.glow = pr.inputs["Emission Strength"]
-        s.sheet(); s.pond(); s.farm(); s.lights()
-        s.cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); S.collection.objects.link(s.cam); S.camera = s.cam; s.cam.data.dof.use_dof = True; s.cam.data.sensor_width = 36; s.cam.data.dof.aperture_blades = 9; s.cam.data.dof.aperture_rotation = .3
+        S = bpy.context.scene; [bpy.data.objects.remove(o) for o in list(S.collection.all_objects)]; world_shader(); ls = lambda *h: [lin(c) for c in h]
+        M = s.M = dict(ink=pt.ink(), cloth=paint("cloth", .08, .20, 9., .14, wear=None), skin=paint("skin", .10, .12, 12., .07, rim=.45), wall=paint("wall", .10, .25, 1.1, .20, stripes=.30), plain=paint("plain", .10, .2, 2., .10), roof=paint("roof", .1, .3, 1.6, .26), birch=paint("birch", .10, .3, 2.2, .20, wear=(lin("#3A332B"), .35)),
+            leaf=paint("leaf", .16, .22, .9, .12, sn=True, start=.35, rim=0, thru=.55), far=paint("far", .20, .25, .35, .14, sn=True, shadow=False, rim=0, thru=.2), wood=paint("wood", .10, .3, 3., .22), shell=paint("shell", .09, .16, 5., .12, rim=.5), glass=paint("glass", .2, .2, 5., .25, rim=.8), ring=paint("ring", .1, .1, 9., .05, glow=.55), screen=flat("screen", .92, False), lit=flat("lit", 1.15, False), soil=paint("soil", .12, .3, 1.2, .22, cracks=True), path=paint("path", .15, .2, .8, .18))
+        D, G = ls("#5E4522", "#C79C45", "#E2C27C"), ls("#26402C", "#7E9A45", "#B4B85C")
+        def zone_mask(N, P):
+            """Green spreads through one plot first, from the water rill outwards."""
+            a = N.attr("lush", "Fac", "INSTANCER"); return a
+        s.green = zone_mask; M["corn"] = grass_mat("corn", D, G, .85, zone_mask); M["verge"] = grass_mat("verge", ls("#4A3D22", "#A98B45", "#C9AE68"), G, .5, lambda N, P: N.attr("lush", "Fac", "INSTANCER")); M["reed"] = grass_mat("reed", ls("#3E3A22", "#A08A48", "#CDB673"), ls("#1F3B33", "#5F8650", "#A9B260"), 1.6, lambda N, P: N.attr("lush", "Fac", "INSTANCER"))
+        s.land(); s.plants(); s.house = house(M); s.house.at((-12.5, 47, ground(-12.5, 47)), (0, 0, .22)); s.farmer = Farmer(M); s.reader = Farmer(M, True); s.cannon(); cells = s.plan(); s.phone = Phone(M, cells); s.buoy = Buoy(M); s.rings_(); s.threads()
+        s.cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); S.collection.objects.link(s.cam); S.camera = s.cam; d = s.cam.data; d.sensor_width = 36; d.dof.use_dof = True; d.clip_start = .02; d.clip_end = 900
 
-    def sheet(s):
-        X0, X1, Y0 = -17, 17, -13
-        o = tear(rect(X0, Y0, X1, HINGE), .07, 1, .05); o[o[:, 1] > HINGE - .25, 1] = np.where(np.abs(o[o[:, 1] > HINGE - .25, 0]) < 16.8, HINGE, o[o[:, 1] > HINGE - .25, 1])
-        s.ground = Paper("ground", [[o, tear(pond_shape(1.0), .03, 21, .04)]], s.thick, th=.07, res=.20, col=BONE, torn=.10, seed=11, uv=(0, 0), taper=.05)
-        g = s.ground; z = cockle(g.rest, 4, .045, 4.) * sstep(HINGE - g.rest[:, 1], 0, 1.5) + folds(g.rest[:, 0]) * .6
-        s.ground_z = z; g.crease([((-20, HINGE - .02), (20, HINGE - .02)), ((-20, -5.4), (20, -5.4))] + [((x, -20), (x, 20)) for x in FOLDS], .03); g.put(np.c_[g.rest, z])
-        # the sky half: fine grid where type is pressed
-        def lines(lo, hi, zones, fine, coarse):
-            z_ = [(a, b) for a, b in zones]; v = [lo]
-            while v[-1] < hi: v.append(v[-1] + (fine if any(a <= v[-1] <= b for a, b in z_) else min(coarse, min([a - v[-1] for a, b in z_ if a > v[-1]] + [9]) + 1e-4)))
-            return np.array(v)
-        xs = lines(X0, X1, [(i["x"], i["x"] + i["w"]) for i in s.inks], s.fine, .16); hs = lines(0, 13.5, [(min(i["y"] for i in s.inks) - HINGE, max(i["y"] + i["h"] for i in s.inks) - HINGE)], s.fine, .16)
-        X, H = np.meshgrid(xs, hs); s.sx, s.sh = X, H; ny, nx = X.shape; ed = np.minimum(np.minimum(X - X0, X1 - X), 13.5 - H)
-        s.bev = []
-        for i in s.inks:
-            a = i["arr"]; px = a.shape[1] / i["w"]; b = _sepblur(a, .011 * px); u, v = (X - i["x"]) / i["w"] * a.shape[1] - .5, (H + HINGE - i["y"]) / i["h"] * a.shape[0] - .5
-            ok = (u > 0) & (v > 0) & (u < a.shape[1] - 2) & (v < a.shape[0] - 2); ui, vi = np.where(ok, u, 0).astype(int), np.where(ok, v, 0).astype(int); fu, fv = u - ui, v - vi
-            s.bev.append(np.where(ok, (b[vi, ui] * (1 - fu) + b[vi, ui + 1] * fu) * (1 - fv) + (b[vi + 1, ui] * (1 - fu) + b[vi + 1, ui + 1] * fu) * fv, 0))
-        n = nx * ny; idx = np.arange(n).reshape(ny, nx); F = np.stack([idx[:-1, :-1], idx[:-1, 1:], idx[1:, 1:], idx[1:, :-1]], -1).reshape(-1, 4); me = bpy.data.meshes.new("sky")
-        me.vertices.add(n); me.loops.add(F.size); me.polygons.add(len(F)); me.loops.foreach_set("vertex_index", F.astype(np.int32).ravel()); me.polygons.foreach_set("loop_start", np.arange(len(F), dtype=np.int32) * 4); me.update(calc_edges=True)
-        cr = np.maximum(np.exp(-((H - 7.4) / .025) ** 2), np.exp(-(np.min([np.abs(X - x) for x in FOLDS], 0) / .025) ** 2))
-        for nm, typ, key, val in (("puv", "FLOAT_VECTOR", "vector", np.stack([X, H + HINGE, 0 * X], -1)), ("col", "FLOAT_COLOR", "color", np.tile((*BONE, 1), (n, 1))), ("edge", "FLOAT", "value", ed / .1), ("crease", "FLOAT", "value", cr)): me.attributes.new(nm, typ, "POINT").data.foreach_set(key, np.asarray(val, np.float32).ravel())
-        me.materials.append(s.thick); s.sky = me; bpy.context.scene.collection.objects.link(bpy.data.objects.new("sky", me))
-        s.skyz = cockle(np.c_[X.ravel(), H.ravel()], 6, .06, 5.).reshape(ny, nx) * sstep(H, .4, 2.5) + folds(X)
-        t = Paper("table", [rect(-60, -40, 60, 50)], s.mat, th=.02, res=6, col=mix(BONE, DEEP, .10) * .8, seed=2); t.put(np.c_[t.rest, np.full(t.n, -1.35)])
+    def cannon(s):
+        """A travelling irrigation gun on the plot the app chose, and its jet."""
+        M = s.M; T = s.gun = Thing("gun", M["ink"]); st = lin("#2E6E6A") * .8
+        for sx in (-.55, .55): V, F = lathe([(.30, -.05), (.36, -.05), (.36, .05), (.30, .05)], 26); T.add(np.c_[V[:, 2] + sx, V[:, 0], V[:, 1] + .36], F, M["wood"], lin("#3B3A34"), line=.010); T.strokes([((sx, -.3, .36), (sx, .3, .36)), ((sx, 0, .06), (sx, 0, .66))], .03, 3)
+        for C, r in (([(-.6, 0, .36), (.6, 0, .36)], .035), ([(0, -.9, .12), (0, 0, .40), (0, .1, 1.0)], .045), ([(0, .1, .95), (.10, .1, 1.15), (1.05, .1, 1.75)], .050)): V, F = loft(C, np.full(len(C), r), 10, (0, 1, .2)); T.add(V, F, M["wood"], st, line=.010)
+        rng = np.random.default_rng(9); n = 5200; s.jet = dict(u=rng.random(n), sp=rng.normal(0, 1, (n, 3)), k=rng.uniform(.4, 1, n), n=n); s.jet_ob = mesh("jet", np.zeros((n * 4, 3)), np.arange(n * 4).reshape(n, 4), veil("spray", .5), (1.05, 1.0, .88), t=np.repeat(rng.uniform(.25, 1, n), 4))
+    def jet_pose(s, base, yaw, t, power=1., reach=9.5):
+        j = s.jet; u = (j["u"] + t * .55 * j["k"]) % 1; T_ = 1.55 * u; c, si = math.cos(yaw), math.sin(yaw); v0 = np.array([reach / 1.55, 0, 6.6]) * (1 + j["sp"][:, :1] * (.05, 0, .05)); drag = 1 - .22 * u[:, None]; fall = np.array([0, 0, -4.9]) * T_[:, None] ** 2; q = v0 * T_[:, None] * drag + fall + j["sp"] * (.05 + .55 * u[:, None] ** 1.5) * (.6, 1, .55) + (1.0, .1, 1.72)
+        vel = v0 + np.array([0, 0, -9.8]) * T_[:, None]; R = np.array([[c, -si, 0], [si, c, 0], [0, 0, 1]]); q = q @ R.T + base; vel = unit(vel @ R.T); view = unit(q - np.array(s.cam.matrix_world.translation)); w = unit(np.cross(vel, view)) * (.006 + .020 * u * j["k"])[:, None]; l = vel * (.05 + .16 * j["k"] * (1 - .5 * u))[:, None]; w[(q[:, 2] < base[2] + .1) | (u > power)] = 0
+        s.jet_ob.data.vertices.foreach_set("co", np.stack([q - w, q + w, q + w + l, q - w + l], 1).astype(np.float32).ravel()); s.jet_ob.data.update()
+    def plan(s):
+        """Outlines of the plots, traced from the same function that plants them."""
+        out = []
+        for i, c in enumerate(SEEDS):
+            P = []
+            for a in np.linspace(0, 2 * math.pi, 72, endpoint=False):
+                r = np.arange(.2, 24, .1); x, y = c[0] + np.cos(a) * r, c[1] + np.sin(a) * r; z, _ = zone(x, y); ok = (z == i) & (in_field(x, y) > 0); P.append((x[ok.argmin() - 1], y[ok.argmin() - 1]))
+            out.append(np.array(P))
+        return out
+    def bare(s, x, y): return 1 - sstep(np.hypot((x + 1.2) / 7.6, (y + .9) / 4.9) + .10 * vnoise(x * .9, y * .9, 8), .72, 1.0)
+    def land(s):
+        M = s.M; r = np.r_[np.arange(-70, -20, 1.6), np.arange(-20, 56, .22), np.arange(56, 110, 1.6)]; q = np.r_[np.arange(-14, 40, .22), np.arange(40, 130, 1.5)]; X, Y = np.meshgrid(r, q); Z = ground(X, Y); ny, nx = X.shape; zi, e = zone(X, Y); fin = in_field(X, Y)
+        soil, pth, turf = lin("#7A5B36"), lin("#A88B58"), lin("#8A7440"); k = sstep(fin, -.2, .3) * sstep(e, .25, .55); col = turf * (1 - k[..., None]) + soil * k[..., None]; p = sstep(fin, -.3, .2) * (1 - sstep(e, .25, .5)); col = col * (1 - p[..., None]) + pth * p[..., None]; mud = 1 - sstep(pond_r(X, Y), .92, 1.10); col = col * (1 - mud[..., None]) + lin("#6E5C43") * mud[..., None]; far = sstep(Y, 40, 60)[..., None]; col = col * (1 - far) + lin("#A79A55") * far
+        bare = s.bare(X, Y); col = col * (1 - bare[..., None]) + lin("#A8824F") * bare[..., None]; crk = np.maximum(bare, mud * .9)
+        i = np.arange(nx * ny).reshape(ny, nx); F = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4); s.land_ob = mesh("land", np.stack([X, Y, Z], -1).reshape(-1, 3), F, M["soil"], col.reshape(-1, 3), t=crk.ravel())
+        n = 90; a = np.linspace(0, 2 * math.pi, n, endpoint=False); V = np.r_[np.c_[POND[0] + np.cos(a) * PR[0] * 1.2, POND[1] + np.sin(a) * PR[1] * 1.2, np.full(n, WATER)]]; s.water = mesh("water", V, [tuple(range(n))], s.water_mat(), DEEP)
+    def water_mat(s):
+        """Opaque, calm water: a painted teal with real reflections of the painted world, and drawn rings."""
+        N = Nodes("water"); g = N.n("NewGeometry"); P = g.outputs["Position"]; mp = N.n("Mapping", None, Vector=P, Scale=(.55, 2.3, 1)); T = N.light("Time"); drift = N.vec("ADD", mp, N.n("CombineXYZ", None, X=N.mul(T, .10), Y=N.mul(T, .16), Z=0.)); h = N.add(N.mul(N.noise(drift, 1.1, 3.), .7), N.mul(N.noise(drift, 4.2, 2.), .12))
+        bp = N.n("Bump", None, Strength=1., Distance=.032, Height=h); fr = N.n("Fresnel", None, IOR=1.30, Normal=bp); k = N.smooth(fr, .02, .55); dab = N.smooth(N.noise(drift, 2.0, 3., .6), .46, .56); deep = N.mixc(dab, lin("#123B3A"), lin("#1F5A56")); N.set(N.out.inputs[0], N.n("MixShader", None, Fac=N.math("MINIMUM", N.add(k, .06), .80), i1=N.n("Emission", None, Color=fogged(N, deep, .6)), i2=N.n("BsdfGlossy", None, Roughness=.05, Normal=bp, Color=(.86, .95, .92)))); return N.m
+    def rings_(s):
+        """Three drawn rings round the buoy, with the two notches of the Limna icon."""
+        s.ring = []
+        for k in range(3): n = 200; me = mesh(f"ring{k}", np.zeros((n * 2, 3)), np.array([(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]), flat("ringlight", .85), lin("#CFE0D2")); s.ring.append(me)
+    def threads(s):
+        s.thr = []
+        for i, n in enumerate((30, 20)): F = np.arange(n * 6).reshape(n, 6); k = (np.arange(n) + .5) / n; s.thr.append(mesh(f"thread{i}", np.zeros((n * 6, 3)), F, veil(f"threadlight{i}", .95), GOLD * 1.45, t=np.ones(n * 6)))
+        T = s.sensor = Thing("sensor", s.M["ink"]); V, F = loft([(0, 0, -.2), (0, 0, .34)], [.018, .018], 10, (0, 1, 0)); T.add(V, F, s.M["shell"], lin("#C9C6B4"), line=.004); V, F = lathe([(.040, .32), (.046, .34), (.046, .44), (.036, .465)], 20); T.add(V, F, s.M["shell"], lin("#1F5451"), line=.005); T.strokes([((0, 0, .46), (0, 0, .66))], .012, 2); a = np.linspace(0, 2 * math.pi, 31); V, F = loft(np.c_[np.cos(a) * .047, np.sin(a) * .047, np.full(31, .36)], np.full(31, .013), 8, (0, 0, 1), False); T.add(V, F, s.M["ring"], GOLD, line=0); V, F = ball((0, 0, 0), .05, 12, 8); s.spark = mesh("spark", V, F, flat("sparklight", 1.5, False), GOLD)
+    def thread_pose(s, i, a, b, up, t, w=.021, grow=1.):
+        """Readings on their way to the app: short dabs of light along an arc from a to b."""
+        me = s.thr[i].data; n = len(me.polygons); c = (np.arange(n) + (t * 1.1) % 1) / n; h = .27 / n; f = lambda u: V3(*a) + (V3(*b) - V3(*a)) * u[:, None] + np.c_[u * 0, u * 0, up * np.sin(u * math.pi)]
+        P = [f(np.clip(c + h * k, 0, 1)) for k in (-1, -.35, .55, 1)]; d = unit(P[3] - P[0]); v = P[1] - np.array(s.cam.matrix_world.translation); side = unit(np.cross(d, v)) * (w * np.linalg.norm(v, axis=1) / 9 * np.sin(np.clip(c, .08, .92) * math.pi) ** .35 * (c < grow))[:, None]
+        if grow < 1: P = [np.where((c < grow)[:, None], p, P[0]) for p in P]
+        me.vertices.foreach_set("co", np.stack([P[0], P[1] - side * .8, P[2] - side, P[3], P[2] + side, P[1] + side * .8], 1).astype(np.float32).ravel()); me.update()
+    def ring_pose(s, c, rad, wid):
+        n = 200; a = np.linspace(0, 2 * math.pi, n, endpoint=False)
+        for k, ob in enumerate(s.ring):
+            R = rad[k]; ob.hide_render = R <= .3; dip = 0
+            if k == 1:
+                for c0 in (math.radians(137), math.radians(-43)): d = (a - c0 + math.pi) % (2 * math.pi) - math.pi; dip = dip + .16 * np.exp(-(d / .17) ** 4)
+            w = wid[k] * (.62 + .38 * np.sin(a * 2 + k) * np.sin(a * 5 + 2 * k)); V = [np.c_[c[0] + np.cos(a) * r, c[1] + np.sin(a) * r, np.full(n, WATER + .006)] for r in (R * (1 - dip) + w, R * (1 - dip) - w)]; ob.data.vertices.foreach_set("co", np.vstack(V).astype(np.float32).ravel()); ob.data.update()
 
-    def pose_sky(s, fold, press):
-        """fold 0 = flat on the table, 1 = standing sky; press = {text key: 0..1}"""
-        a = fold * math.radians(97); d = -s.skyz.copy()
-        for i, b in zip(s.inks, s.bev):
-            p = press.get(i["key"], 0)
-            if p: d = d + .034 * p * b
-        r = .10; h = s.sh; arc = np.minimum(h / max(r * a, 1e-6), 1) * a if a > 1e-4 else h * 0; ra = r if a > 1e-4 else 0; rest_ = np.maximum(h - r * a, 0) if a > 1e-4 else h
-        y = HINGE + ra * np.sin(arc) + rest_ * math.cos(a); z = ra * (1 - np.cos(arc)) + rest_ * math.sin(a); ny, nz = np.sin(arc), -np.cos(arc)         # the way type is pressed
-        s.sky.vertices.foreach_set("co", np.stack([s.sx, y + ny * d, z + nz * d], -1).astype(np.float32).ravel()); s.sky.update()
-        for i in s.inks: s.thick.node_tree.nodes["press_" + i["key"]].outputs[0].default_value = float(press.get(i["key"], 0))
+    def plants(s):
+        M = s.M; rng = np.random.default_rng(2); s.corn = [grass_patch(f"corn{i}", M["corn"], 1500, 2.0, .74, .0125, .55, .50, 10 + i) for i in range(4)]; s.verge = [grass_patch(f"verge{i}", M["verge"], 1300, 2.0, .34, .013, .05, .9, 20 + i) for i in range(3)]; s.reed = [grass_patch(f"reed{i}", M["reed"], 60, .8, 1.5, .024, .25, .35, 30 + i, 6) for i in range(3)]; s.plots = [[] for _ in range(5)]; s.edge = []
+        for y in np.arange(4.5, 36.5, 1.02):
+            for x in np.arange(-15, 15.5, 1.02):
+                px, py = x + rng.uniform(-.18, .18), y + rng.uniform(-.18, .18); z, e = zone(px, py)
+                if in_field(px, py) > .35 and e > .92: o = inst(s.corn[rng.integers(4)][0], (px, py, ground(px, py) - .02), rng.integers(4) * math.pi / 2, (.72, .72, rng.uniform(.9, 1.08))); o["lush"] = 0.; o["d"] = float(np.hypot(px - 4.0, py - 4.6)); s.plots[int(z)].append(o)
+        def verge(x, y, sc=1., zs=1.): o = inst(s.verge[rng.integers(3)][0], (x, y, ground(x, y) - .02), rng.uniform(0, 6.28), (sc, sc, sc * zs)); o["lush"] = .12; s.edge.append(o)
+        for _ in range(620):
+            x, y = rng.uniform(-22, 48), rng.uniform(-9, 40) if rng.random() < .55 else rng.uniform(-9, 5)
+            if in_field(x, y) < -.6 and pond_r(x, y) > 1.12 and s.bare(x, y) < rng.random() * .5 and not (27 < x < 43 and 0 < y < 9): verge(x, y, rng.uniform(.8, 1.25), rng.uniform(.7, 1.35))
+        for x in np.arange(-9, 9, 1.3): [verge(x + rng.uniform(-.4, .4), y + rng.uniform(-.4, .4), 1.05, rng.uniform(.8, 1.3)) for y in (-6.0, -4.8, -3.6, -2.4, -1.2, 0, 1.2, 2.4, 3.4) if s.bare(x, y) < .4]
+        for _ in range(420):
+            x, y = rng.uniform(-60, 80), rng.uniform(37, 75); o = inst(s.verge[rng.integers(3)][0], (x, y, ground(x, y) - .05), rng.uniform(0, 6.28), (2.4, 2.4, 1.6)); o["lush"] = .2
+        for a in np.r_[rng.uniform(.15, 3.0, 58), rng.uniform(3.6, 4.2, 5), rng.uniform(5.6, 6.2, 8)]:
+            k = rng.uniform(1.0, 1.12); x, y = POND[0] + math.cos(a) * PR[0] * k, POND[1] + math.sin(a) * PR[1] * k
+            if abs(x - 35.4) < .9 and y > 15 or abs(x - 31.3) < .7 and y > 15: continue
+            o = inst(s.reed[rng.integers(3)][0], (x, y, max(ground(x, y), WATER - .1) - .05), rng.uniform(0, 6.28), rng.uniform(.75, 1.25)); o["lush"] = .45
+        for a in np.linspace(.12, 3.02, 84):                         # turf along the far bank
+            k = rng.uniform(1.02, 1.17); verge(POND[0] + math.cos(a) * PR[0] * k, POND[1] + math.sin(a) * PR[1] * k, rng.uniform(.55, .95), rng.uniform(.9, 1.5)); s.edge[-1]["lush"] = float(rng.uniform(.15, .5))
+        M["tuft"] = grass_mat("tuft", [lin(c) for c in ("#8C6A3A", "#B98F4A", "#D6B06A")], [lin(c) for c in ("#26402C", "#7E9A45", "#B4B85C")], .3, lambda N, P: N.attr("lush", "Fac", "INSTANCER")); s.tufts = [grass_patch(f"tuft{i}", M["tuft"], 34, .26, .27, .011, .1, 1.5, 26 + i) for i in range(3)]
+        for _ in range(46):
+            x, y = rng.uniform(-7, 5.5), rng.uniform(-5.0, 3.6); o = inst(s.tufts[rng.integers(3)][0], (x, y, ground(x, y) - .01), rng.uniform(0, 6.28), rng.uniform(.6, 1.3)); o["lush"] = 0.
+        # shade of a tree above the frame, over the bare ground (rays skip objects hidden from camera, so it is kept out of view instead)
+        s.shade = [oak_crown(M, 3.4, 70, lin("#5F7442"), lin("#A3A757"), 240, .36)]; s.shade = [inst(s.shade[0], tuple(V3(x, y, 0) + V3(.62, .50, .52) * 27), r, k) for x, y, r, k in ((-4.6, 1.0, 0., 1.0), (-8.2, 2.6, 2., .95), (-3.2, -3.0, 4., .95))]
+        # wood edge, in haze
+        c = [lin("#4E6146"), lin("#5F6E45"), lin("#46584A")]; sp = [spruce(f"spruce{i}", 9 + 1.6 * i, 2.1 + .2 * i, M["far"], c[i], 40 + i, False) for i in range(3)]; oak = [oak_crown(M, 3.6, 60 + i, *k) for i, k in enumerate(((lin("#71803A"), lin("#B9AE55")), (lin("#8A8438"), lin("#CDB45C")), (lin("#5F7442"), lin("#A3A757"))))]
+        for x in np.arange(-75, 95, 2.6): y = 76 + rng.uniform(-6, 10) + 5 * math.sin(x * .09); k = rng.integers(3); inst(sp[k], (x + rng.uniform(-1, 1), y, ground(x, y) - .3), rng.uniform(0, 6.28), rng.uniform(.8, 1.35))
+        for x, y, k, sc in ((-27, 52, 0, 1.25), (4, 60, 1, 1.0), (9.5, 57, 2, 1.2), (24, 55, 0, 1.15), (31, 60, 1, 1.35), (47, 50, 2, 1.2), (58, 47, 0, 1.4), (-36, 47, 1, 1.3), (-4.5, 58, 2, 1.1)):
+            z = ground(x, y); inst(oak[k], (x, y, z + 5.0 * sc), rng.uniform(0, 6.28), sc); T = Thing("trunk", M["ink"]); V, F = limb((x, y, z - .3), (x + rng.uniform(-.4, .4), y, z + 4.2 * sc), .34 * sc, .20 * sc, rng); T.add(V, F, M["wood"], lin("#5B4A38"), line=.02)
+        s.birch, s.bleaf = birch("birch1", M, 8.6, 5, .35); s.birch.at((-6.4, 42.5, ground(-6.4, 42.5))); b2, _ = birch("birch2", M, 7.4, 8, .25); b2.at((19.0, 38.5, ground(19, 38.5))); b3, _ = birch("birch3", M, 9.0, 11, .1); b3.at((27.5, 23.5, ground(27.5, 23.5)))
+        # simple field fence
+        T = Thing("fence", M["ink"]); xs = np.arange(-30, 22, 2.9)
+        for i, x in enumerate(xs):
+            y = 38.2 + .3 * math.sin(x); z = ground(x, y); V, F = loft([(x, y, z - .1), (x + rng.normal(0, .03), y, z + 1.12)], [.065, .055], 8); T.add(V, F, M["wood"], lin("#8F7F64"), line=.010)
+            if i: [T.add(*loft([(xs[i-1] - .1, 38.2 + .3 * math.sin(xs[i-1]) - .07, ground(xs[i-1], 38.2) + h), (x + .1, y - .07, z + h + rng.normal(0, .03))], [(.02, .055)] * 2, 6, (0, 0, 1)), M["wood"], lin("#9C8B6E"), line=.008) for h in (.50, .92)]
 
-    def pond(s):
-        s.steps = []
-        for j in range(1, 6):
-            o = pond_shape(1 - SHR * j + SHR + .10); i = tear(pond_shape(1 - SHR * j), .035, 40 + j, .04); parts = [[tear(o, .01, 50 + j), i]] if j < 5 else [[o]]
-            p = Paper(f"step{j}", parts, s.mat, th=.055, res=.22, col=mix(BONE, STRAW * .85, .05 + .06 * j), torn=.09, seed=60 + j); p.put(np.c_[p.rest, -STEP * j - .035 + cockle(p.rest, 60 + j, .012, 1.8)]); s.steps.append(p)
-        s.layers = []
-        for i in range(5):
-            o = tear(pond_shape(1.0, seed=5 + i), .03, 80 + i, .04); s.layers.append(Paper(f"water{i}", [o], s.wtop if i == 4 else s.water, th=.016, res=.10, col=mix(TEAL, BONE, .30 - .06 * i), torn=.085, seed=90 + i))
-        s.rings = []
-        for k in range(3):
-            n = 220; a = np.linspace(0, 2 * math.pi, n, endpoint=False); w = .5
-            s.rings.append(Paper(f"ring{k}", [[np.c_[np.cos(a), np.sin(a)] * (1 + w / 2), np.c_[np.cos(a), np.sin(a)] * (1 - w / 2)]], s.mat, th=.014, res=.22, col=mix(TEAL, BONE, .80), torn=.0, seed=110 + k, taper=.03))
-    def pose_pond(s, level, t, rings):
-        """level 0..5 sheets of water; rings = list of (radius, strength)"""
-        s.wz = 0
-        for i, p in enumerate(s.layers):
-            q = min(i + 1, level); depth = 5 - q; sc = (1 - SHR * depth - .012) * (1 - .115 * max(0, i + 1 - level)); P = POND + (p.rest - POND) * sc
-            z = -STEP * depth - .075 + .030 * max(0, i + 1 - level); top = i == 4
-            r = np.hypot(*(P - BUOY[:2]).T); w = .010 * np.sin(P @ (2.1, 3.3) + t * 1.3 + i) + .008 * np.sin(P @ (-3.9, 1.7) - t * 1.1 + 2 * i)
-            if i >= 2:
-                for R, A in rings: w = w + A * .040 * np.exp(-((r - R) / .13) ** 2) - A * .020 * np.exp(-((r - R - .24) / .14) ** 2)
-            p.put(np.c_[P, z + w * (1 if top else .7)])
-            if top: s.wz = z
-        for k, p in enumerate(s.rings):
-            if k >= len(rings) or rings[k][1] < .02: p.show(False); continue
-            R, A = rings[k]; a = np.arctan2(p.rest[:, 1], p.rest[:, 0]); side = (np.hypot(*p.rest.T) - 1) / .25; dip = 0
-            if k == 1:                                                        # the two notches in the icon's middle ring
-                for c0 in (math.radians(137), math.radians(-43)): dd = (a - c0 + math.pi) % (2 * math.pi) - math.pi; dip = dip + .16 * np.exp(-(dd / .17) ** 4)
-            r = R * (1 - dip) + side * .021; p.show().put(np.c_[BUOY[0] + r * np.cos(a), BUOY[1] + r * np.sin(a), s.wz + .058 * A + .012 + .006 * np.sin(a * 5 + k)])
+    # ------------------------------------------------------------ light of each part (colours scene-linear)
+    LIGHT = {"torkan": dict(SunDir=(.62, .50, .52), GlowDir=(.30, .93, .17), SunCol=(1.62, 1.22, .72), Sky=(.40, .42, .40), Bounce=(.26, .19, .11), Fog=(.77, .66, .46), FogSun=(1.0, .84, .55), Zenith=(.50, .60, .60), Cloud=(.88, .82, .68), CloudAmt=.25, FogStart=6., FogDens=.0135, FogTop=.05, Disc=1., Glow=.75),
+             "beslutet": dict(SunDir=(-.66, .42, .50), GlowDir=(-.55, .80, .26), SunCol=(1.50, 1.22, .74), Sky=(.42, .49, .47), Bounce=(.22, .22, .13), Fog=(.70, .70, .54), FogSun=(1.0, .88, .60), Zenith=(.36, .56, .62), Cloud=(1.0, .95, .82), CloudAmt=.9, FogStart=9., FogDens=.014, FogTop=.05, Disc=0., Glow=.7),
+             "bojen": dict(SunDir=(-.50, .66, .34), GlowDir=(-.38, .90, .16), SunCol=(1.30, 1.02, .66), Sky=(.36, .47, .48), Bounce=(.14, .20, .19), Fog=(.62, .68, .60), FogSun=(1.0, .86, .60), Zenith=(.33, .49, .53), Cloud=(.86, .84, .74), CloudAmt=.55, FogStart=7., FogDens=.020, FogTop=.07, Disc=0., Glow=.8)}
+    #       position, target, lens, focus distance, aperture diameter
+    SHOT = {"torkan": ((-1.35, -6.3, 1.28), (-.15, 4, 1.62), 38, 6.5, .070), "beslutet": ((3.5, -1.6, 3.1), (2.9, 9, 1.25), 30, .62, .0062), "bojen": ((33.9, 4.9, .52), (33.9, 14, .74), 34, 8.2, .050)}
+    def pose(s, frame, shot=None):
+        t = ((frame - 1) // 2) * 2 / FPS; shot = shot or ("torkan" if t < 10.7 else "beslutet" if t < 20.5 else "bojen"); s.shot = shot; stage_set(Time=t, Dry=1., **s.LIGHT[shot]); [sway(p, t, a) for ps, a in ((s.corn, .05), (s.verge, .03), (s.reed, .07)) for p in ps]
+        p, q, lens, foc, ap = s.SHOT[shot]; s.look(p, q, lens, foc, ap)
+        s.farmer.pose((.55, .25, ground(.55, .25)), -.20, .34, -.22); s.farmer.t.show(shot == "torkan"); [setattr(o, "hide_render", shot != "torkan") for o in s.shade]
+        lush = shot != "torkan"
+        for i, pl in enumerate(s.plots):
+            for o in pl: o["lush"] = float(clamp01(1.25 - .035 * o["d"])) if lush and i == TARGET else (.0 if not lush else .04); o.update_tag()
+        s.phone.t.show(shot == "beslutet")
+        if shot == "beslutet":
+            cm = s.cam.matrix_world; s.phone.t.e.matrix_world = cm @ Matrix.Translation((.166, -.040, -.60)) @ Matrix.Rotation(-.22, 4, "Y") @ Matrix.Rotation(-.10, 4, "X") @ Matrix.Rotation(-.07, 4, "Z") @ Matrix.Scale(1.42, 4)
+        g = (-1.2, 10.4); s.gun.at((*g, ground(*g)), (0, 0, -.16)); on = shot == "beslutet"; s.gun.show(on); s.jet_ob.hide_render = not on
+        if on: s.jet_pose(np.array([*g, ground(*g)]), -.16, t, reach=8.6)
+        b = (36.15, 11.3); bob = .012 * math.sin(t * 1.9); s.buoy.t.at((b[0], b[1], WATER + .10 + bob), (.03 * math.sin(t * 1.3), -.03, .45)); s.ring_pose(b, (.78, 1.30, 1.90), (.016, .019, .022)); s.reader.pose((31.2, 21.6, ground(31.2, 21.6)), math.pi - .35, -.34, 0.); s.reader.t.show(shot == "bojen")
+        sx, sy = 35.3, 21.5; s.sensor.at((sx, sy, ground(sx, sy)), (0, .05, 0), 1.9); end = np.array(s.reader.t.e.matrix_world @ Vector((0, .34, 1.36)))
+        for o in (*s.thr, s.spark): o.hide_render = shot != "bojen"
+        s.spark.location = end
+        s.thread_pose(0, (b[0], b[1], WATER + 1.22), end, 1.9, t); s.thread_pose(1, (sx, sy, ground(sx, sy) + 1.25), end, .8, t)
+    def look(s, p, q, lens, foc, ap):
+        c = s.cam; d = Vector(q) - Vector(p); c.location = p; c.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); c.data.lens = lens; c.data.dof.focus_distance = foc; c.data.dof.aperture_fstop = lens / 1000 / ap; bpy.context.view_layer.update()
 
-    def farm(s):
-        m = s.mat
-        s.house = House((-3.55, 3.55, 0), 2.25, 1.15, .92, .62, m, REDOCHRE, DEEP * .9, .20, 200, 2, True, .001)
-        s.trees = [Tree(x, y, h, k, m, 130 + i, c) for i, (x, y, h, k, c) in enumerate([(-5.55, 4.25, 1.75, "gran", DEEP), (-6.15, 4.5, 1.30, "lov", TEAL), (-1.80, 4.35, 1.55, "lov", TEAL), (-1.28, 4.6, 1.15, "gran", DEEP), (7.35, 4.45, 1.55, "gran", DEEP), (7.95, 4.6, 1.15, "lov", mix(TEAL, BONE, .1)), (14.0, 4.5, 1.35, "lov", TEAL), (14.8, 4.2, 2.0, "gran", TEAL), (-12.6, 4.3, 1.9, "gran", DEEP), (-13.3, 4.5, 1.4, "lov", TEAL)])]
-        f1 = smooth([(-10.6, -2.6), (-6.6, -3.35), (-3.2, -2.9), (-2.75, -1.0), (-3.6, .75), (-7.0, 1.25), (-10.6, .95)], 12)
-        s.f1 = Field("f1", f1, 1.32, m, 5, 26, STRAW, OCHRE * .40, corners=[((-4.3, -1.9), (.80, -.60), .75, 1.), ((-4.1, .0), (.62, .78), .70, 1.), ((-8.6, .55), (-.3, .95), .8, .8)])
-        s.f2 = Field("f2", smooth([(-13.8, -1.8), (-11.3, -2.2), (-11.2, 1.2), (-13.6, 1.8)], 12), .1, m, 8, 9, STRAW, OCHRE * .55)
-        s.f1s = Blades("stub1", np.c_[s.f1.ridges(.62, 3), np.full(len(s.f1.ridges(.62, 3)), .13)], s.leaf, h=.50, w=.05, leaves=3, seed=5, col=STRAW)
-        cells = []
-        for i in range(5):
-            c = resample(F3, .05)
-            for j in range(5):
-                if j != i: d = ZSEED[j] - ZSEED[i]; L = np.linalg.norm(d); c = clip_half(c, (ZSEED[i] + ZSEED[j]) / 2 - d / L * .045, d / L)
-            cells.append(resample(c, .05))
-        s.zones = cells; s.f3 = Field("f3", F3, 1.25, m, 21, 0, BONE, mix(BONE, STRAW * .6, .5), per=.36, amp=.07, zones=cells, corners=[((10.2, -2.2), (.7, -.7), .6, .7)])
-        g = [s.f3.ridges(.21, 40 + i, cells[i]) for i in range(5)]; s.crop = [Blades(f"crop{i}", np.c_[p, np.full(len(p), .15)], s.leaf, h=.44 if i == TARGET else .34, w=.15, leaves=4, seed=50 + i, col=mix(TEAL, BONE, .24)) for i, p in enumerate(g)]; s.croproots = g
-        s.sun = Rig("sun"); 
-        for i, (r, c, y, tr) in enumerate(((.60, mix(GOLD, BONE, .5), 0, .06), (.50, np.minimum(GOLD * 1.12, 1), -.05, .04))):
-            p = Paper(f"sun{i}", [tear(disc(r, 120), .010 + .008 * (1 - i), 140 + i)], s.goldp, th=.04, res=.08, col=c, torn=tr, seed=141 + i); p.put(np.c_[p.rest[:, 0], y + .05 * (p.rest ** 2).sum(1), p.rest[:, 1]]); s.sun.add(p)
-        s.sun.add(tube("sunthread", [(0, .01, .55), (0, .01, 14)], .011, s.thread))
-        s.farmer = Farmer(m, .88); s.buoy = Buoy(m, s.gold, s.dark); s.cloud = Cloud(m, s.thread, m); s.phone = Phone(m, s.goldlit, cells, TARGET)
-        s.reeds = [Blades(f"reed{i}", np.array(q, float), s.leaf, h=h, w=.10, leaves=3, seed=70 + i, rows=9, col=c) for i, (q, h, c) in enumerate([([(5.05, -4.3, 0), (5.35, -4.55, 0), (5.5, -4.1, 0), (4.85, -4.7, 0)], 1.75, mix(TEAL, BONE, .10)), ([(1.25, -4.6, 0), (1.45, -4.9, 0)], 1.35, mix(TEAL, BONE, .22))])]
-        s.sensors = []
-        for i, (x, y) in enumerate(((7.25, .95), (9.1, .45), (7.5, -1.0))):
-            r = Rig(f"sensor{i}"); X, Z = V3(1, 0, 0), V3(0, 0, 1); panel(r, "stake", np.array([(-.032, -.25), (0, -.36), (.032, -.25), (.036, .42), (-.036, .42)]), m, mix(TEAL, BONE, .30), (0, 0, 0), X, Z, 800 + i, th=.03, res=.08); panel(r, "cap", rect(-.095, .36, .095, .60), m, DEEP, (0, -.03, 0), X, Z, 810 + i, th=.045, res=.08, creases=[((-9, .50), (9, .50))])
-            r.add(tube("sant", [(.055, -.03, .58), (.058, -.03, .85)], .006, s.dark)); s.sensors.append((r, (x, y, .16), .25 * (i - 1)))
-        top = V3(0, 0, 0); s.gt = [tube(f"gold{i}", np.zeros((60, 3)), .0125, s.gold) for i in range(3)]
-        tz = s.zones[TARGET]; al = np.array([math.cos(s.f3.ang), math.sin(s.f3.ang)]); ac = np.array([-al[1], al[0]])
-        s.rib_main = [Ribbon("rib0", [(4.4, -1.2, -.42), (5.1, -1.75, -.05), (5.75, -2.05, .16), (6.45, -1.75, .20), (7.0, -1.45, .26), (7.55, -1.45, .27)], .52, s.rib, 900, TEAL), Ribbon("rib1", [(4.5, -1.05, -.40), (5.2, -1.6, .00), (5.85, -1.88, .22), (6.5, -1.6, .27), (7.05, -1.32, .33), (7.45, -1.30, .33)], .30, s.rib, 901, mix(TEAL, BONE, .28))]
-        s.rib_arm = []; c = tz.mean(0)
-        for i, k in enumerate((-2, -1, 0, 1)):
-            base = (round(c @ ac / s.f3.per) + k + .75) * s.f3.per * ac
-            for sg in (1, -1):
-                p0 = base + (c @ al) * al; pts = [p0 + al * sg * d for d in np.linspace(0, 1.6, 40)]; pts = [q for q in pts if inside(q[None], [tz])[0]]
-                if len(pts) > 6: pts = np.array(pts)[::5]; s.rib_arm.append(Ribbon(f"arm{i}{sg}", np.c_[pts, np.full(len(pts), .115)], .13, s.rib, 910 + i * 2 + sg, mix(TEAL, BONE, .15)))
-
-    def lights(s):
-        S = bpy.context.scene; W = bpy.data.worlds.new("w"); S.world = W; W.use_nodes = True; bg = W.node_tree.nodes.get("Background") or W.node_tree.nodes.new("ShaderNodeBackground"); s.bg = bg
-        bg.inputs[0].default_value = (.86, .93, 1.0, 1); bg.inputs[1].default_value = .20
-        L = bpy.data.lights.new("window", "SUN"); s.key = bpy.data.objects.new("window", L); S.collection.objects.link(s.key); L.angle = math.radians(5.0); L.color = (1., .955, .885); L.energy = 6.0
-        F = bpy.data.lights.new("bounce", "AREA"); s.fill = bpy.data.objects.new("bounce", F); S.collection.objects.link(s.fill); F.shape = "RECTANGLE"; F.size = 16; F.size_y = 9; F.energy = 120; F.color = (.90, .96, 1.); s.fill.location = (13, -17, 13); s.fill.rotation_euler = (Vector((2, 2, 1)) - s.fill.location).to_track_quat("-Z", "Y").to_euler()
-        # the window: panes and glazing bars far off, so they only breathe across the paper
-        bars = [rect(-26, 9.6, 26, 28), rect(-26, -.35, 26, .30)] + [rect(x - .38, -26, x + .38, 26) for x in (-20.5, -13.6, -6.7, .2, 7.1, 14.0, 20.9)]
-        s.win = Rig("windowframe")
-        for i, b in enumerate(bars): q = Paper("bar", [b], s.dark, th=.02, res=9, seed=i); q.ob.visible_camera = False; q.ob.visible_diffuse = False; s.win.add(q)
-    def light_dir(s, az, el):
-        """az: degrees from +x towards +y that the light travels; el: height above the table"""
-        a, e = math.radians(az), math.radians(el); d = Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), -math.sin(e))); q = d.to_track_quat("-Z", "Y"); s.key.rotation_euler = q.to_euler(); s.win.e.matrix_world = Matrix.Translation(Vector((0, 3.2, 1.6)) - d * 24) @ q.to_matrix().to_4x4()
-
-    # ------------------------------------------------------------ time
-    CAM = [  # t, position, target, lens, focus point, aperture diameter
-        (0.0, (-2.0, -9.5, 15.0), (-1.0, .6, 0), 42, (-1, .6, 0), .16),
-        (3.0, (-2.2, -15.5, 7.6), (-1.6, 1.0, .9), 42, (-2, 1, 0), .16),
-        (5.6, (-5.0, -12.4, 5.0), (-4.7, 1.6, 1.85), 40, (-4, 2.4, 1), .26),
-        (8.6, (-4.35, -11.6, 4.45), (-4.2, 1.6, 2.05), 40, (-3, 3.1, 1), .20),
-        (10.8, (-3.2, -11.0, 3.9), (-2.7, 1.6, 1.9), 40, (-1, 2.6, 1), .26),
-        (13.4, (2.6, -8.7, 2.3), (2.9, 1.0, 1.25), 37, (2.7, .9, .5), .20),
-        (16.6, (3.35, -8.3, 2.2), (3.45, 1.0, 1.28), 37, (2.75, 2.1, .5), .095),
-        (18.8, (4.2, -9.0, 2.8), (4.6, 1.0, 1.4), 37, (3.5, 1.2, .5), .20),
-        (21.4, (8.0, -11.4, 4.9), (8.2, 1.0, 1.75), 38, (8.5, 1.6, .5), .24),
-        (24.4, (8.25, -11.4, 5.0), (8.3, 1.0, 1.75), 38, (8.6, 2.2, .8), .15),
-        (27.0, (0.5, -21.0, 11.5), (0, 1.0, .8), 40, (0, 0, 0), .14),
-        (30.0, (0, 1.0, 19.0), (0, 1.6, 0), 40, (0, 1.6, 0), .10)]
-    def camera(s, t):
-        K = s.CAM; T = np.array([k[0] for k in K], float); A = np.array([np.r_[k[1], k[2], k[3], k[4], k[5]] for k in K], float); i = int(np.clip(np.searchsorted(T, t, "right") - 1, 0, len(T) - 2)); h = T[i + 1] - T[i]; u = np.clip((t - T[i]) / h, 0, 1)
-        def slope(j):
-            if j in (0, len(T) - 1): return A[j] * 0
-            a, b = (A[j] - A[j - 1]) / (T[j] - T[j - 1]), (A[j + 1] - A[j]) / (T[j + 1] - T[j]); return np.where(a * b > 0, 2 * a * b / np.where(a + b == 0, 1, a + b), 0)       # monotone: never overshoots
-        m0, m1 = slope(i) * h, slope(i + 1) * h; v = (2*u**3-3*u*u+1)*A[i] + (u**3-2*u*u+u)*m0 + (-2*u**3+3*u*u)*A[i+1] + (u**3-u*u)*m1
-        c = s.cam; d = Vector(v[3:6]) - Vector(v[:3]); c.location = v[:3]; c.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); c.data.lens = v[6]; fwd = d.normalized(); c.data.dof.focus_distance = (Vector(v[7:10]) - Vector(v[:3])).dot(fwd); c.data.dof.aperture_fstop = v[6] / 1000 / v[10]
-
-    def pose(s, frame):
-        """Paper moves on twos, the camera on ones."""
-        tc = (frame - 1) / FPS; t = ((frame - 1) // 2) * 2 / FPS; s.camera(tc)
-        press = {k: ease(t, i, i + .55) * (1 - ease(t, o - .35, o)) for k, (_, _, _, i, o) in SKY_TEXT.items()}
-        s.pose_sky(ease(t, .8, 2.4) * (1 - ease(t, 27, 28.6)), press)
-        s.light_dir(lerp(24, 30, ease(t, 0, 12)), lerp(24, 33, ease(t, 0, 9)))
-        dry = ease(t, 4.2, 8.2); crack = ease(t, 5.0, 8.4); level = 5 - 2.75 * ease(t, 4.5, 10.2)
-        rng = np.random.default_rng(1)
-        def c1(p, f): 
-            k = p.part; base = mix(STRAW, OCHRE, clamp01(.26 + .34 * f.tint[k] + .16 * f.r ** 3))
-            return mix(np.tile(mix(TEAL, BONE, .38), (p.n, 1)), base, np.full(p.n, dry))
-        s.f1.pose(crack, dry, c1); s.f2.pose(crack * .8, dry, c1); s.f1s.put(1., .4 + .9 * dry); s.f1s.colour(mix(TEAL, mix(STRAW, OCHRE, .2), dry))
-        age = t - 14.4; rings = [(min(1.02 + .40 * k + .05 * math.sin(age + k), .80 + .5 * age - .28 * (2 - k)), ease(age, .15 * (2 - k), .8 + .3 * k)) for k in range(3)] if age > 0 else []; s.pose_pond(level, t, rings)
-        s.house.pose(ease(t, 1.4, 2.6)); [tr.pose(ease(t, 1.6 + .08 * i, 2.5 + .08 * i)) for i, tr in enumerate(s.trees)]
-        s.farmer.pose((-1.85, 1.45, .0), -.12, ease(t, 3.2, 4.2), .02 * math.sin(t * 1.4)); s.sun.at((.55, 3.1, lerp(1.2, 4.75, ease(t, 3, 9.5))), (0, 0, -.42 + .06 * math.sin(t * .9))); s.sun.show(t < 13)
-        s.buoy.pose((BUOY[0], BUOY[1], s.wz + .27), (.03 * math.sin(t * 1.7), .035 * math.sin(t * 1.3 + 1), .35), 1. if t > 12.8 else 0.)
-        cx = lerp(lerp(13.5, 7.75, ease(t, 14.5, 17)), 11.7, ease(t, 19, 21.5)); s.cloud.pose((cx, 3.0, lerp(3.30, 4.75, ease(t, 19, 21.5))), .015 * math.sin(t), t > 14)
-        for i, (r, loc, yaw) in enumerate(s.sensors): d = settle(t, 15 + .3 * i, 15.7 + .3 * i, .03); r.at((loc[0], loc[1], loc[2] + 2.5 * (1 - d)), (0, .04 * (i - 1), yaw)); r.show(t > 15 + .3 * i)
-        [r.put(ease(t, 11.5, 12.8) * (1 - ease(t, 18.6, 19.8)), .55 + .05 * math.sin(t * 1.5), .4) for r in s.reeds]
-        flow = ease(t, 22.2, 23.8); green = [ease(t, 23.2 + (0 if i == TARGET else 1.6 + .25 * i), 24.6 + (0 if i == TARGET else 1.6 + .25 * i)) for i in range(5)]
-        def c3(p, f): 
-            g = np.array(green)[p.part]; return mix(mix(BONE, STRAW * .8, .20 + .05 * f.tint[p.part]), np.tile(mix(TEAL, BONE, .30), (p.n, 1)), g * .85)
-        s.f3.pose(.35, .8, c3)
-        for i, b in enumerate(s.crop): d = np.linalg.norm(s.croproots[i] - V3(6.8, -1.5), axis=1); b.put(clamp01(green[i] * 1.6 - .16 * d) if i == TARGET else green[i], .95 - .25 * green[i], .55); b.ob.hide_render = bool(green[i] < .02)
-        [r.pose(flow, t * 5) for r in s.rib_main]; [r.pose(ease(t, 23.2, 24.3), t * 4, .008) for r in s.rib_arm]
-        yawp = -.26; pl = V3(12.35, .35, .0); s.phone.pose(pl, yawp, settle(t, 20.2, 21.6)); s.glow.default_value = .55 * ease(t, 21.8, 22.4)
-        hub = np.array(s.phone.rig.e.matrix_world @ Vector((0, -.02, 3.76))); src = [BUOY + V3(0, 0, 1.55), V3(9.1, .42, 1.0), V3(cx - .4, 2.9, 4.6)]
-        for i, (o, a) in enumerate(zip(s.gt, src)):
-            g = ease(t, 19.2 + .2 * i, 21.6); u = np.linspace(0, 1, 60)[:, None] * max(g, .01); P = a + (hub - a) * u; P[:, 2] += [1.0, .55, -.25][i] * np.sin(u[:, 0] * math.pi); tube_set(o, P); o.hide_render = bool(g < .01)
-
-def _sepblur(a, s):
-    r = int(3 * s) + 1; k = np.exp(-.5 * (np.arange(-r, r + 1) / s) ** 2); k /= k.sum()
-    for ax in (0, 1):
-        m = a.shape[ax]; n = 1 << int(math.ceil(math.log2(m + 2 * r))); K = np.fft.rfft(k, n).reshape((-1, 1) if ax == 0 else (1, -1))
-        a = np.take(np.fft.irfft(np.fft.rfft(a, n, ax) * K, n, ax), np.arange(r, r + m), ax)
-    return a
-
-def setup(res, samples, device, scale=1.):
-    S = bpy.context.scene; S.render.engine = "CYCLES"; c = S.cycles; S.render.resolution_x, S.render.resolution_y = res; S.render.resolution_percentage = 100; S.render.fps = FPS
-    c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .015; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_prefilter = "ACCURATE"; c.max_bounces = 7; c.diffuse_bounces = 4; c.glossy_bounces = 2; c.transmission_bounces = 4; c.transparent_max_bounces = 14; c.sample_clamp_indirect = 6; c.caustics_reflective = c.caustics_refractive = False; c.seed = 0
-    S.view_settings.view_transform = "Khronos PBR Neutral"; S.view_settings.look = "None"; S.view_settings.exposure = 0; S.render.image_settings.file_format = "PNG"; S.render.image_settings.color_depth = "16"; S.render.image_settings.compression = 15; S.render.use_persistent_data = False
+# ---------------------------------------------------------------- render and finish
+def setup(res, samples, device):
+    S = bpy.context.scene; S.render.engine = "CYCLES"; c = S.cycles; S.render.resolution_x, S.render.resolution_y = res; S.render.resolution_percentage = 100; S.render.fps = FPS; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 3; c.diffuse_bounces = 0; c.glossy_bounces = 2; c.transparent_max_bounces = 12; c.caustics_reflective = c.caustics_refractive = False
+    S.view_settings.view_transform = "Standard"; S.view_settings.look = "None"; S.render.image_settings.file_format = "PNG"; S.render.image_settings.color_depth = "16"; S.render.image_settings.compression = 15; c.device = "CPU"
     if device == "GPU":
         P = bpy.context.preferences.addons["cycles"].preferences
         for k in ("OPTIX", "CUDA", "HIP", "METAL", "ONEAPI"):
             try: P.compute_device_type = k; P.get_devices()
             except Exception: continue
-            if any(d.type == k for d in P.devices): [setattr(d, "use", d.type == k) for d in P.devices]; c.device = "GPU"; print("GPU:", k); return
-        print("No GPU found, using CPU")
-    c.device = "CPU"
+            if any(d.type == k for d in P.devices): [setattr(d, "use", d.type == k) for d in P.devices]; c.device = "GPU"; print("GPU:", k); break
+    S.render.compositor_device = "CPU"
+    g = bpy.data.node_groups.new("finish", "CompositorNodeTree"); S.compositing_node_group = g; g.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor"); rl, gl, ku, out = (g.nodes.new(n) for n in ("CompositorNodeRLayers", "CompositorNodeGlare", "CompositorNodeKuwahara", "NodeGroupOutput")); rl.scene = S
+    def put(nd, **kw):
+        for k, v in kw.items():
+            try: nd.inputs[k.replace("_", " ")].default_value = v
+            except Exception as e: print("finish:", nd.name, k, e)
+    put(gl, Type="Bloom", Threshold=.92, Strength=.32, Size=.55, Smoothness=.3); put(ku, Type="Anisotropic", Size=res[1] / 1080 * 4.2, Uniformity=4, Sharpness=.75, Eccentricity=1.2); g.links.new(rl.outputs["Image"], gl.inputs["Image"]); g.links.new(gl.outputs[0], ku.inputs["Image"]); g.links.new(ku.outputs[0], out.inputs[0])
+
+def pixels(path):
+    im = bpy.data.images.load(path, check_existing=False); im.colorspace_settings.name = "Non-Color"; a = np.empty(im.size[0] * im.size[1] * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(im.size[1], im.size[0], 4)[..., :3].copy(); bpy.data.images.remove(im); return a
+def shrink(a, w, h):
+    """Area-average resize."""
+    for ax, n in ((0, h), (1, w)): c = np.concatenate([np.zeros_like(np.take(a, [0], ax)), np.cumsum(a, ax, dtype=np.float64)], ax); e = np.linspace(0, a.shape[ax], n + 1); i = np.minimum(e.astype(int), a.shape[ax] - 1); f = (e - i).reshape((-1, 1) if ax == 0 else (1, -1)); v = np.take(c, i, ax) * (1 - f) + np.take(c, i + 1, ax) * f; a = np.diff(v, axis=ax) / (a.shape[ax] / n)
+    return a
+def soften(a, r):
+    for ax in (0, 1):
+        for _ in range(3): k = int(r) | 1; c = np.cumsum(np.pad(a, [(k // 2 + 1, k // 2) if i == ax else (0, 0) for i in range(2)], "edge"), ax); a = (np.take(c, range(k, c.shape[ax]), ax) - np.take(c, range(0, c.shape[ax] - k), ax)) / k
+    return a
+_txt = {}
+def finish(path, frame, texts):
+    """Vignette, type in warm bone, light film grain. Works on display values."""
+    a = pixels(path); H, W = a.shape[:2]; y, x = np.mgrid[0:H, 0:W]; r = np.hypot((x / W - .5) * 1.05, (y / H - .5) * .95); a *= (1 - .26 * sstep(r, .40, .80))[..., None]
+    for k, o in texts:
+        if o <= 0: continue
+        px, py, em, *_ = TEXT[k]; m = META[k]; w, h = int(m["w"] * em * H), int(m["h"] * em * H)
+        if (k, w) not in _txt: q = shrink(pixels(os.path.join(ASSETS, f"text_{k}.png"))[..., 0], w, h); _txt[k, w] = q, soften(np.pad(q, H // 12), H // 60)
+        q, sh = _txt[k, w]; x0, y0 = int(px * H - m["pad"] * em * H), int(py * H - m["pad"] * em * H); p = H // 12
+        def lay(b, x0, y0, col, k_):
+            ya, yb, xa, xb = max(0, y0), min(H, y0 + b.shape[0]), max(0, x0), min(W, x0 + b.shape[1]); c = (b[ya - y0:yb - y0, xa - x0:xb - x0] * k_)[..., None]; a[ya:yb, xa:xb] = a[ya:yb, xa:xb] * (1 - c) + col * c
+        lay(np.minimum(sh * 1.3, 1), x0 - p, y0 - p, np.array([.10, .11, .09]), .55 * o); lay(q, x0, y0, np.array([.957, .945, .914]), o)
+    rng = np.random.default_rng(frame); g = rng.standard_normal((H, W)); g = .6 * g + .4 * (np.roll(g, 1, 0) + np.roll(g, 1, 1)); a += (g * .011 * (1 - .5 * np.abs(a.mean(-1) * 2 - 1)))[..., None]
+    im = bpy.data.images.new("out", W, H, float_buffer=False, is_data=True); im.pixels.foreach_set(np.dstack([np.clip(a, 0, 1), np.ones((H, W))]).astype(np.float32).ravel()); im.filepath_raw = path; im.file_format = "PNG"; im.save(); bpy.data.images.remove(im)
 
 def main():
-    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-    p = argparse.ArgumentParser(); p.add_argument("--t", type=float, nargs="*"); p.add_argument("--frames"); p.add_argument("--out", default=os.path.join(HERE, "out", "")); p.add_argument("--res", default="1920x1080"); p.add_argument("--samples", type=int, default=256); p.add_argument("--device", default="GPU"); p.add_argument("--fine", type=float, default=.0125); p.add_argument("--cam", help="override camera: x,y,z,tx,ty,tz,lens")
-    p.add_argument("--crop", help="x0,x1,y0,y1 as fractions, y from the bottom"); a = p.parse_args(argv); World.fine = a.fine; t0 = time.time(); w = World(); print("built in %.1f s" % (time.time() - t0)); setup([int(v) for v in a.res.split("x")], a.samples, a.device); S = bpy.context.scene
-    if a.crop: r = S.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = [float(v) for v in a.crop.split(",")]
-    if a.t: fr = [int(round(t * FPS)) + 1 for t in a.t]
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]; p = argparse.ArgumentParser(); p.add_argument("--t", type=float); p.add_argument("--shot"); p.add_argument("--frames"); p.add_argument("--out", default=os.path.join(HERE, "out", "")); p.add_argument("--res", default="1920x1080"); p.add_argument("--samples", type=int, default=96); p.add_argument("--device", default="GPU"); p.add_argument("--cam"); p.add_argument("--raw", action="store_true")
+    a = p.parse_args(argv); t0 = time.time(); w = World(); print("built in %.1f s" % (time.time() - t0), flush=True); setup([int(v) for v in a.res.split("x")], a.samples, a.device); S = bpy.context.scene
+    if a.t is not None: fr = [int(round(a.t * FPS)) + 1]
     else: b, *e = (a.frames or "1-720").split("-"); fr = range(int(b), int(e[0] if e else b) + 1)
     os.makedirs(os.path.dirname(os.path.abspath(a.out + "x")), exist_ok=True)
     for f in fr:
         path = a.out if a.out.endswith(".png") else os.path.join(a.out, f"f{f:04d}.png")
-        if a.frames and os.path.exists(path): continue                    # lets an interrupted render continue
-        t1 = time.time(); w.pose(f)
-        if a.cam: v = [float(x) for x in a.cam.split(",")]; w.cam.location = v[:3]; d = Vector(v[3:6]) - Vector(v[:3]); w.cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); w.cam.data.lens = v[6]; w.cam.data.dof.focus_distance = d.length
-        S.frame_set(f); S.render.filepath = path; t2 = time.time(); bpy.ops.render.render(write_still=True); print("frame %d  pose %.1f s  render %.1f s" % (f, t2 - t1, time.time() - t2), flush=True)
-
+        if a.frames and os.path.exists(path): continue
+        t1 = time.time(); w.pose(f, a.shot)
+        if a.cam: v = [float(x) for x in a.cam.split(",")]; w.look(v[:3], v[3:6], *v[6:9])
+        S.render.filepath = path; t2 = time.time(); bpy.ops.render.render(write_still=True); t = (f - 1) / FPS; t3 = time.time()
+        if not a.raw: finish(path, f, [(k, float(ease(t, v[3], v[3] + .35) * (1 - ease(t, v[4] - .3, v[4])))) for k, v in TEXT.items()])
+        print("frame %d  pose %.1f s  render %.1f s  finish %.1f s" % (f, t2 - t1, t3 - t2, time.time() - t3), flush=True)
+META = json.load(open(os.path.join(ASSETS, "meta.json")))
 if __name__ == "__main__": main()
