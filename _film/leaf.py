@@ -35,7 +35,7 @@ def turn(A, B, e):
     # its shadow on what lies under it, on the flat part and on the inside of the bend alike
     M = np.maximum(m2, m3) if m3 is not None else m2; q = 8; Ms = cv2.resize(M.astype(np.float32), (w * SS // q, h * SS // q), interpolation=cv2.INTER_AREA); g = r * w * SS / q; Ms = np.pad(Ms, 40, mode="edge"); Ms = cv2.warpAffine(cv2.GaussianBlur(Ms, (0, 0), .30 * g), np.float32([[1, 0, -.22 * g], [0, 1, .20 * g]]), Ms.shape[::-1], borderMode=cv2.BORDER_REPLICATE)[40:-40, 40:-40]; under = 1 - .50 * cv2.resize(Ms, (w * SS, h * SS), interpolation=cv2.INTER_LINEAR)
     m = px(-s0 + .5 / w)[..., None]; O = O * (1 - m) + lit(cv2.resize(A, (w * SS, h * SS), interpolation=cv2.INTER_LINEAR), under) * m                  # the part that still lies flat
-    f, U, V, m1 = bend(-1); q = edge(U, V); C = lit(look(A, U, V), np.clip(.54 + .26 * np.sin(f) + .46 * np.cos(f), .25, 1.08) * under) * (1 - q) + hexc("#5A4326") * q; m = m1[..., None]; O = O * (1 - m) + C * m
+    f, U, V, m1 = bend(-1); q = np.exp(-((1 - U) * w / 1.7) ** 2)[..., None] * .75; C = lit(look(A, U, V), np.clip(.54 + .26 * np.sin(f) + .46 * np.cos(f), .25, 1.08) * under) * (1 - q) + hexc("#5A4326") * q; m = m1[..., None]; O = O * (1 - m) + C * m
     m = m2[..., None]; O = O * (1 - m) + C2 * m
     if m3 is not None: m = m3[..., None]; O = O * (1 - m) + C3 * m
     return cv2.resize(O.astype(np.float32), (w, h), interpolation=cv2.INTER_AREA)
