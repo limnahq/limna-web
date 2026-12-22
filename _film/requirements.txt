@@ -1,0 +1,8 @@
+bpy>=5.1
+numpy
+numba
+opencv-python-headless
+OpenEXR
+pillow
+fonttools
+brotli
