@@ -21,23 +21,22 @@
 
 Varje rad står kvar färdigskriven i minst 2,5 sekunder.
 
-**Boken** (`book.py`, målad i `bookart.py`): filmen berättas i en bok som ligger på ett köksbord. Under 3,2 sekunder före första takten ligger den stängd med den målade loggan på omslaget och öppnas, så tiderna i tabellen räknas från att första bilden börjar. Varje bild är en högersida. Vänstersidorna har egna små målningar: stövlar, termos, cykel, hund, säd, droppar, blommor.
+**Boken** (`book.py`, målad i `bookart.py`): filmen berättas i en bok som ligger på ett köksbord. Under 3,2 sekunder före första takten ligger den stängd med den målade loggan på omslaget och öppnas, så tiderna i tabellen räknas från att första bilden börjar. Det är en bild på varje sida, så boken har inga tomma blad. Först ligger torkan ensam till höger om pärmens insida, sedan kommer uppslagen appen + bojen, sensorn + grödan och dagarna + beslutet. Slutet ligger till vänster om det blå försättsbladet, bokens sista sida.
 
-**Sju vändningar, ingen lik en annan** (`TURNS` i `book.py`), 2,5 till 3,9 sekunder var:
+**Fyra vändningar, ingen lik en annan** (`TURNS` i `book.py`), 2,8 till 3,9 sekunder var. Nästa bild sitter på bladets baksida och lever redan medan bladet är på väg:
 
-1. Nedre hörnet lyfts, som man brukar göra.
-2. En hand i övre hörnet, i en vid båge.
-3. Bladet lyfts för att kika på nästa bild, sjunker tillbaka och går sedan över.
-4. Hela kanten rullas över som en våg.
-5. Vinden tar bladet. Det reser sig, står och darrar och faller.
-6. Bladet dras snett över sidan.
-7. Sista bladet, långsamt och tungt, landar på en luftkudde.
+1. Torkan till appen: nedre hörnet lyfts, som man brukar göra.
+2. Bojen till sensorn: bladet lyfts för att kika på nästa bild, sjunker tillbaka och går sedan över.
+3. Grödan till dagarna: vinden tar bladet. Det reser sig, står och darrar och faller.
+4. Beslutet till slutet: sista bladet, långsamt och tungt, landar på en luftkudde.
 
-Farten räknas längs vägen som hörnen går, så att handen rör sig jämnt. Inget händer i nästa bild förrän bladet har lagt sig (`TIME` i `film.py`).
+**Tre glidningar** inom uppslagen, från vänster sida till höger (`OVER` i `film.py`), cirka 3 sekunder var: en vanlig, en nära och rakt genom jorden från sensorn till rödbetan, och en där kameran drar sig ut så att man ser båda sidorna.
+
+Farten räknas längs vägen som hörnen går, så att handen rör sig jämnt. Inget händer i nästa bild förrän bladet har lagt sig eller kameran är framme (`TIME` i `film.py`).
 
 **Loggan** (`mark.py`): formen kommer från `img/limna-logga.svg`. Den målade versionen är samma form med darr på handen, torra borst och färg som samlas i kanten. På slutet går kanten från den målade till den riktiga, och sista bilden är originalet utan ändringar.
 
-**Kameran** (`way()` i `film.py`) går in mot boken när den öppnas, smyger närmare under varje bild och följer bladet vid varje vändning, aldrig likadant två gånger. Sist går den in på loggan.
+**Kameran** (`way()` i `film.py`) går in mot boken när den öppnas, smyger närmare under varje bild följer med bladet över till vänstersidan vid varje vändning och glider sedan över till högersidan. Sist går den in på loggan.
 
 **Musiken** går i tretakt, 75 slag i minuten, och varje bild börjar på en takt. Tummen trycker vid 51,2 s, vattnet når marken vid 52,8 s (plus 3,2 s i den färdiga filen) och där öppnar pianot upp. Sista ackordet kommer när den riktiga loggan står stilla. Källor och licenser för ljudet: `audio/CREDITS.md`.
 

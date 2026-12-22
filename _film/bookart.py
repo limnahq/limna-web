@@ -1,4 +1,4 @@
-"""What the book itself is painted with: the table it lies on, the cover, the inside of the cover and the small pictures on the left pages.
+"""What the book itself is painted with: the table it lies on, the cover, and the paper inside it.
     python _film/bookart.py [name ...]      -> cache/book-<name>.npy"""
 import os, sys, math, time
 from concurrent.futures import ProcessPoolExecutor
@@ -55,21 +55,10 @@ def inside():
     for j, y in enumerate(np.arange(-20, H + 100, 118)):
         for x in np.arange(-40 + (j % 2) * 70, W + 100, 140): [T.ink(at(disc(x, y, R, 1., 30) + disc(x, y, R, 1., 30)[:1]), 2.6, hexc("#8DB7A6"), .55, .05, .4) for R in (9, 19, 30)]
     k = 1920 / (1 + EDGE); m = np.zeros((S.h, S.w), np.float32); o = (CH - H) // 2; y0 = PAD - o + int(.022 * k); m[y0:y0 + int(HP * k), :PAD + int(k)] = 1; S.c[:] = S.c * (1 - m[..., None]) + T.c * m[..., None]; return cropped(S)
-def leaf(i):
-    """The back of a leaf: warm paper with one small picture from the farm. Seen the right way round when it has been turned."""
-    S = sheet(230 + i, PAPER); r = S.rng; n = 2600; x, y = r.uniform(0, S.w, n), r.uniform(0, S.h, n); g = fbm((S.h, S.w), 200, 240 + i, 4); q = g[y.astype(int), x.astype(int)] + r.normal(0, .05, n); S.dabs(x, y, r.normal(0, .25, n), r.uniform(70, 170, n), r.uniform(18, 44, n), np.where((q < .45)[:, None], hexc("#E9DCBD"), np.where((q < .6)[:, None], PAPER, hexc("#F7EEDA"))), .55, tv=.06, jit=.012, hue=.006)
-    x, y, ground = ((1330, 820, 1), (1250, 700, 0), (1270, 800, 1), (1420, 850, 1), (1290, 860, 0), (1240, 600, 0), (1330, 900, 0))[i]                    # not two in the same place
-    n = 46; a, b = x + r.normal(0, 190, n), y - 170 + r.normal(0, 100, n); S.dabs(a + PAD, b + PAD, r.normal(-.15, .25, n), r.uniform(120, 300, n), r.uniform(40, 80, n), [hexc("#D9C48E"), hexc("#C9CFA6"), hexc("#CBB98C"), hexc("#DCCB97"), hexc("#E3CC86"), hexc("#B5CDC4"), hexc("#D6D2A2")][i], .16, tv=.10)      # a thin wash behind it
-    if ground: a = np.r_[r.normal(x, 150, 70), r.normal(x + 170, 60, 30)]; [S.ink(at([(b, y + r.normal(0, 8)), (b + r.normal(2, 10), y - r.uniform(16, 66))]), 4.2, [hexc("#557238"), hexc("#86993F"), hexc("#A9A24E")][r.integers(0, 3)], .85, .8, .3) for b in a]
-    if i == 0: boots(S, x - 40, y, 1060)
-    elif i == 1: S.fill(mask(S, disc(x + 70, y - 4, 190, .10), 12) * .45, hexc("#A8946A")); thermos(S, x, y, 1080)
-    elif i == 2: bicycle(S, x - 60, y, 400)
-    elif i == 3: dog_sitting(S, x, y, 560)
-    elif i == 4: wheat(S, x + r.uniform(-60, 90, 9), y + r.uniform(-8, 30, 9), r.uniform(380, 560, 9), np.full(9, 17.), .16, 2.1)
-    elif i == 5: [drop(S, x + a, y + b, R, .10) for a, b, R in ((-120, -190, 40), (30, -70, 66), (-40, 120, 96), (170, 60, 34), (190, 230, 52))]
-    else: [(S.ink(at([(x + a * .3, y + 60), (x + a * .8 + 16, y - h * .5), (x + a, y - h)]), 8, hexc("#4D6A36"), 1., .2, .3), f(S, x + a, y - h, k)) for a, h, f, k in ((-70, 250, cornflower, 50), (40, 430, poppy, 92))]
-    return S.c[PAD:PAD + H, PAD:PAD + W, :3]
-ART = {"table": (table,), "cover": (cover,), "inside": (inside,), **{"leaf%d" % i: (leaf, i) for i in range(7)}}
+def endpaper():
+    """The last page: the same teal paper as inside the cover."""
+    k = 1920 / (1 + EDGE); a = np.clip(inside(), 0, 1).astype(np.float32); o = int(.022 * k); a = a[o:o + int(HP * k), :int(k)]; return cv2.resize(a, (W, H), interpolation=cv2.INTER_CUBIC)[:, ::-1]
+ART = {"table": (table,), "cover": (cover,), "inside": (inside,), "end": (endpaper,)}
 def run(n): cv2.setNumThreads(1); t = time.time(); f, *a = ART[n]; np.save(path(n), np.clip(f(*a), 0, 1.2).astype(np.float16)); return "%s %.0f s" % (n, time.time() - t)
 def prepare(sel=()):
     todo = [n for n in ART if n in sel or not os.path.exists(path(n))]

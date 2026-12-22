@@ -1,11 +1,11 @@
-"""The book the film is told in. It lies open on a table; every shot is the picture on the right-hand page. A leaf is held by the back of the
-book: the lower outer corner is lifted, the paper bends, lets the light through as it stands, and settles on the left with its own small picture.
+"""The book the film is told in. It lies open on a table, with a shot on every page, left and right. A leaf is held by the back of the book: it is
+lifted, the paper bends, lets the light through as it stands, and settles on the left with the next picture on its other side.
 Lengths are in page widths: x from the back of the book to the right, y down the page, z up from the table. The eye moves, the book is really there."""
 import math
 import numpy as np, cv2, numba as nb
 from live import hexc, clamp, ease
 from bookart import path as art, HP, EDGE, TX, TY, TK
-SS = 2; RIM, BOARD = .022, .014; LFALL = .040; N = 7                # drawn at twice the size; cover outside the pages, its thickness; how fast the pages rise from the back; leaves turned
+SS = 2; RIM, BOARD = .022, .014; LFALL = .040; N = 4                # drawn at twice the size; cover outside the pages, its thickness; how fast the pages rise from the back; leaves turned
 SUN = np.array([-.50, -.40, .77]); SUN = SUN / np.linalg.norm(SUN); TABLE, INSIDE, SIDE, EDGES, RIGHT, LEFT, FRONT, BACK, COVER = range(1, 10)
 INKC = hexc("#4A3520"); WARM = np.array([1.05, 1.0, .91], np.float32)
 
@@ -91,7 +91,7 @@ def rise(h):
 def walk(F):
     """Follow the paper out from the back: the angle at each place -> x and z."""
     d = np.diff(SG)[:, None]; m = (F[1:] + F[:-1]) / 2; o = np.zeros((1, F.shape[1])); return np.r_[o, np.cumsum(np.cos(m) * d, 0)], np.r_[o, np.cumsum(np.sin(m) * d, 0)]
-def thick(i): return .040 - .0026 * i, .0045 + .0026 * i               # the pages that are left, and those that have been turned
+def thick(i): return .036 - .0058 * i, .0050 + .0058 * i               # the pages that are left, and those that have been turned
 def soft(x, w=.10): return w * np.logaddexp(0, x / w)
 def pace(*P):
     """How far a turn has come at each moment, through a few points, without a jerk."""
@@ -101,13 +101,10 @@ def pace(*P):
 #   grip: how far in the paper is bent as it is lifted, tilt: how askew, bend: how much; trail: how much the outer edge hangs behind on the way down; stir: quivering in the wind
 class Turn:
     def __init__(s, pre, post, go=None, lead=.08, grip=.52, tilt=.55, bend=2.3, trail=1.75, stir=0., fold=.07): s.pre, s.post, s.go, s.lead, s.grip, s.tilt, s.bend, s.trail, s.stir, s.fold = pre, post, go or pace((0, 0), (.15, .055), (.35, .27), (.65, .69), (.85, .93), (1, 1)), lead, grip, tilt, bend, trail, stir, fold
-TURNS = [Turn(1.15, 1.35),                                                                                   # the lower corner, as one usually does
-         Turn(1.20, 1.60, lead=-.13, grip=.56, tilt=-.75, bend=2.2, trail=1.3),                               # a hand at the upper corner, in a wide bow
+TURNS = [Turn(1.20, 1.60),                                                                                   # the lower corner, as one usually does
          Turn(1.95, 1.90, pace((0, 0), (.05, .012), (.20, .155), (.33, .205), (.46, .15), (.58, .25), (.73, .57), (.87, .90), (1, 1)), lead=.05, grip=.60, tilt=.70, bend=2.5, trail=1.6),     # a peek at what comes next, back a little, then over
-         Turn(1.20, 1.70, lead=.015, grip=.34, tilt=.10, bend=2.75, trail=2.2, fold=.10),                     # the whole edge at once, rolled over like a wave
          Turn(1.25, 1.95, pace((0, 0), (.16, .08), (.36, .42), (.56, .54), (.72, .69), (.87, .93), (1, 1)), lead=-.05, grip=.42, tilt=-.20, bend=1.7, trail=1.5, stir=.62),   # the wind takes it: up it goes, stands there quivering, and falls
-         Turn(1.45, 1.50, lead=.20, grip=.40, tilt=1.05, bend=2.7, trail=1.9),                                # drawn slantwise across the page
-         Turn(1.50, 2.10, pace((0, 0), (.10, .03), (.30, .22), (.60, .60), (.82, .88), (.92, .97), (1, 1)), lead=.04, grip=.50, tilt=.40, bend=2.0, trail=2.3)]    # the last one, slow and heavy, comes to rest on a cushion of air
+         Turn(1.50, 2.10, pace((0, 0), (.10, .03), (.30, .22), (.60, .60), (.82, .88), (.92, .97), (1, 1)), lead=-.10, grip=.50, tilt=-.55, bend=2.1, trail=2.3)]    # the last one, by the upper corner, slow and heavy, comes to rest on a cushion of air
 _way = {}
 def way_over(i, e):
     """How far the leaf has come at e of its time, so that the hand moves evenly: measured along the way the outer corners travel."""
@@ -150,17 +147,22 @@ class Book:
         """The cut edges of the pages: many thin sheets, not quite even."""
         if s._ed is None: r = np.random.default_rng(8); a = np.repeat(r.uniform(.62, 1.02, 90)[:, None], 400, 1); a[r.integers(0, 90, 16)] *= .62; a = cv2.GaussianBlur(a + r.normal(0, .05, a.shape), (0, 0), sigmaX=9, sigmaY=.5); s._ed = (a[..., None] * hexc("#E9D8B2")).astype(np.float32)
         return s._ed
-    def draw(s, R, i, eye, F=None, e=0., lid=1.):
-        """R on the right-hand page, i leaves turned; F on the leaf that is on its way over (e), or the cover (lid 0 shut .. 1 open)."""
+    def draw(s, L, R, i, eye, F=None, B=None, e=0., lid=1.):
+        """L and R on the pages that lie still, i leaves turned; F and B on the two sides of the leaf that is on its way over (e), or the cover (lid 0 shut .. 1 open). Every picture is a function, called only if some of it is seen."""
         turning = F is not None and 0 < e < 1; key = (i, eye.k)
         if not turning and lid >= 1:
-            if key not in s.still: s.still.clear(); s.still[key] = s.rest(R, i, eye)
-            L, B, U, V = s.still[key]; h, w = R.shape[:2]; return B + L * cv2.remap(R.astype(np.float32), U * w - .5, V * h - .5, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-        return cv2.resize(s.paint(R, i, eye, F if turning else None, e, lid)[0], (s.w, s.h), interpolation=cv2.INTER_AREA)
-    def rest(s, R, i, eye):
-        """Nothing moves but the picture: how much of it, and from where, each point of the frame takes; and everything round it."""
-        one = np.ones_like(R, np.float32); O, I, A = s.paint(one, i, eye); d = lambda a: cv2.resize(a, (s.w, s.h), interpolation=cv2.INTER_AREA); m = (I == RIGHT).astype(np.float32); c = np.maximum(d(m), 1e-6); return d(O * m[..., None]), d(O * (1 - m[..., None])), d(A[..., 0] * m) / c, d(A[..., 1] * m) / c
-    def paint(s, R, i, eye, F=None, e=0., lid=1.):
+            if key not in s.still: s.still.clear(); s.still[key] = s.rest(i, eye)
+            O, *P = s.still[key]; O = O.copy()
+            for I, (l, U, V) in zip((L, R), P):
+                if I and l.max() > 0: I = I(); h, w = I.shape[:2]; O += l * cv2.remap(I.astype(np.float32), U * w - .5, V * h - .5, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+            return O
+        return cv2.resize(s.paint(L, R, i, eye, F if turning else None, B, e, lid)[0], (s.w, s.h), interpolation=cv2.INTER_AREA)
+    def rest(s, i, eye):
+        """Nothing moves but the pictures: how much of each, and from where, each point of the frame takes; and everything round them."""
+        one = lambda: np.ones((s.h, s.w, 3), np.float32); O, I, A = s.paint(one, one, i, eye); d = lambda a: cv2.resize(a, (s.w, s.h), interpolation=cv2.INTER_AREA); M = [(I == q).astype(np.float32) for q in (LEFT, RIGHT)]
+        def part(m): c = np.maximum(d(m), 1e-6); return d(O * m[..., None]), d(A[..., 0] * m) / c, d(A[..., 1] * m) / c
+        return d(O * (1 - M[0] - M[1])[..., None]), *map(part, M)
+    def paint(s, L, R, i, eye, F=None, B=None, e=0., lid=1.):
         w, h = s.w * SS, s.h * SS; Zb, I, A = np.zeros((h, w), np.float32), np.zeros((h, w), np.uint8), np.zeros((h, w, 4), np.float32); r, l = thick(i + (F is not None))[0], thick(i)[1]; lf = i > 0
         still = base() + block(r, 1, RIGHT) + (block(l, -1, LEFT) if lf else []) + (cover(r, 1.) if lid >= 1 else []); move = [leaf(i, e)] if F is not None else cover(r, lid) if lid < 1 else []
         for m in [BOARDS] + still + move: x, y, z = eye.see(m.P, w, h); _raster(Zb, I, A, np.column_stack([x, y, z, m.A * z[:, None]]), m.T, *m.id)
@@ -182,12 +184,12 @@ class Book:
         if (q := box(COVER)): b, M, U, V, nl, nz = q; put(b, M, pen(lit(look(s.art("cover"), U, V), day(nl, nz)), np.minimum(np.minimum(1 - U, V * .6), (1 - V) * .6)))
         rim = lambda U, V: np.minimum(np.minimum(1 - U, V * HP), (1 - V) * HP)
         if (q := box(RIGHT)):
-            b, M, U, V, nl, nz = q; v = day(nl, nz) * (1 - .55 * np.exp(-U / .010) - .16 * np.exp(-U / .045)); v = v * (1 - .50 * shade(on, U, V * HP)) if on is not None else v; put(b, M, pen(lit(look(R.astype(np.float32), U, V, cv2.INTER_CUBIC), v), rim(U, V)))
-        if (q := box(LEFT)): b, M, U, V, nl, nz = q; v = day(nl, nz) * (1 - .55 * np.exp(-(1 - U) / .010) - .20 * np.exp(-(1 - U) / .05)); v = v * (1 - .50 * shade(on, U - 1, V * HP)) if on is not None else v; put(b, M, pen(lit(look(s.art("leaf%d" % (i - 1)), U, V), v), rim(1 - U, V)))
+            b, M, U, V, nl, nz = q; v = day(nl, nz) * (1 - .55 * np.exp(-U / .010) - .16 * np.exp(-U / .045)); v = v * (1 - .50 * shade(on, U, V * HP)) if on is not None else v; put(b, M, pen(lit(look(R().astype(np.float32), U, V, cv2.INTER_CUBIC), v), rim(U, V)))
+        if (q := box(LEFT)): b, M, U, V, nl, nz = q; v = day(nl, nz) * (1 - .55 * np.exp(-(1 - U) / .010) - .20 * np.exp(-(1 - U) / .05)); v = v * (1 - .50 * shade(on, U - 1, V * HP)) if on is not None else v; put(b, M, pen(lit(look(L().astype(np.float32), U, V, cv2.INTER_CUBIC), v), rim(1 - U, V)))
         if F is not None:
-            Fb = cv2.GaussianBlur(F.astype(np.float32), (0, 0), 3.2 * s.k); near = lambda U: 1 - .45 * np.exp(-U / .012) - .16 * np.exp(-U / .05)
+            F = F(); Fb = cv2.GaussianBlur(F.astype(np.float32), (0, 0), 3.2 * s.k); near = lambda U: 1 - .45 * np.exp(-U / .012) - .16 * np.exp(-U / .05)
             if (q := box(FRONT)): b, M, U, V, nl, nz = q; C = look(F.astype(np.float32), U, V, cv2.INTER_CUBIC); put(b, M, pen(lit(C, day(nl, nz) * near(U)) + C * (np.clip(-nl, 0, 1.2) * .30)[..., None] * WARM ** 3, rim(U, V)))
             if (q := box(BACK)):
-                b, M, U, V, nl, nz = q; P = look(s.art("leaf%d" % i), 1 - U, V); T = look(Fb, U, V); C = lit(P * (.93 + .07 * T), (.72 * (.88 + .12 * np.clip(-nz, -1, 1)) + .28 * np.clip(-nl, 0, 1.2)) * near(U)) * (1 + (np.array([.05, .0, -.09], np.float32) * np.clip(1 + nl, 0, 1)[..., None])); g = np.clip(nl, 0, 1.25)[..., None]                       # light from behind: the picture on the other side glows through the paper
+                b, M, U, V, nl, nz = q; P = look(B().astype(np.float32), 1 - U, V, cv2.INTER_CUBIC); T = look(Fb, U, V); C = lit(P * (.93 + .07 * T), (.72 * (.88 + .12 * np.clip(-nz, -1, 1)) + .28 * np.clip(-nl, 0, 1.2)) * near(U)) * (1 + (np.array([.05, .0, -.09], np.float32) * np.clip(1 + nl, 0, 1)[..., None])); g = np.clip(nl, 0, 1.25)[..., None]                       # light from behind: the picture on the other side glows through the paper
                 put(b, M, pen(C + P * (.42 + .58 * T) * g * .66 * np.array([1.16, 1., .66], np.float32), rim(U, V)))
         x = (np.arange(w, dtype=np.float32) + .5) / w * 2 - 1; y = (np.arange(h, dtype=np.float32) + .5) / h * 2 - 1; far = clamp((eye.k[2] - 1.12) / .5); O *= (1 - .20 * far * (x[None] ** 2 * .6 + y[:, None] ** 2 * .4))[..., None]; return O, I, A

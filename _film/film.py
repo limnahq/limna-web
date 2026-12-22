@@ -13,9 +13,9 @@ from book import Book, Eye, HP, TURNS, SG, thick, rise, walk, LFALL
 import bookart, mark
 FPS = 24; BEAT = .8
 START = dict(torkan=0., appen=9.6, pond=16.8, sensorn=24., groda=31.2, veckan=38.4, beslut=48., slutet=57.6); END = 75.6; LEAD = 3.2             # seconds; three beats of .8 s to the bar, every shot begins on a bar. Before it the leaf is on its way for as long as book.TURNS says. For LEAD seconds before the first bar the book lies shut and is opened
-TIME = dict(torkan=(0., 1.), appen=(.75, 1.), pond=(.75, 1.), sensorn=(1.2, 1.), groda=(.83, 1.), veckan=(1.2, 1.1), beslut=(2.4, 1.), slutet=(1.5, 1.))          # a shot waits until the leaf has come to rest before anything happens in it: (wait, how much slower it runs)
+TIME = dict(torkan=(0., 1.), appen=(1.2, 1.), pond=(.75, 1.), sensorn=(1.4, 1.), groda=(1.1, 1.), veckan=(1.4, 1.), beslut=(2.4, 1.), slutet=(1.6, 1.))          # a shot waits until the leaf has come to rest before anything happens in it: (wait, how much slower it runs)
 TONE = dict(torkan=(1.02, 1., .95), appen=(1., 1.01, 1.07), pond=(1., 1., 1.), sensorn=(.97, 1., 1.13), groda=(.99, 1.01, 1.13), veckan=(.96, 1., 1.11), beslut=(1.03, 1., .99), slutet=(1.05, .975, .95))       # the light of the hour: hot dust, a fresh morning, a clear day, evening
-MARK, ZOOM = (2.25, 4.75), (9.7, 14.3)                                # in the last shot: when the mark is painted, and when the eye goes in on it and it becomes the real one
+MARK, ZOOM = (2.4, 4.8), (9.7, 14.3)                                # in the last shot: when the mark is painted, and when the eye goes in on it and it becomes the real one
 NAMES = list(START); LEN = {n: (list(START.values()) + [END])[i + 1] - START[n] for i, n in enumerate(NAMES)}
 def layer(name, k, blur=0.): return Piece(np.load(os.path.join(CACHE, name + ".npy")), 0, 0, k, blur)
 class Bits(dict):
@@ -207,24 +207,30 @@ class Slutet(Shot):
 SHOTS = dict(torkan=Torkan, appen=Appen, pond=Pond, sensorn=Sensorn, groda=Groda, veckan=Veckan, beslut=Beslut, slutet=Slutet); _S = {}
 def shot(n, k):
     if (n, k) not in _S:
-        for o in [q for q in _S if q[0] not in (NAMES[max(NAMES.index(n) - 1, 0)], NAMES[min(NAMES.index(n) + 1, 7)])]: del _S[o]
+        for o in [q for q in _S if abs(NAMES.index(q[0]) - NAMES.index(n)) > 3]: del _S[o]           # four shots at most are seen at once
         _S[n, k] = SHOTS[n](k)
     return _S[n, k]
 _B = {}
 M = HP / 2; REST0 = (.500, M, 1.12, 5., 0.)                          # where the eye looks (x, y), how wide it sees, how it leans and turns: when it has come to a page
-NEAR = dict(torkan=(.515, M, 1.025, 0., 0.), appen=(.525, M, .985, 0., 0.), pond=(.500, M, .975, 0., 0.), sensorn=(.508, M + .004, .970, 0., 0.), groda=(.515, M, .985, 0., 0.), veckan=(.500, M, 1.000, 0., 0.), beslut=(.520, M, .985, 0., 0.))        # and when it leaves it, a little closer to what the page is about
-OVER = [((.44, .30, 1.24, 23., 5.), (.30, .29, 1.30, 21., 2.)), ((.46, .26, 1.20, 15., -6.), (.29, .27, 1.29, 20., -5.)), ((.56, .34, 1.02, 22., 3.), (.34, .30, 1.24, 25., 6.)), ((.42, .28, 1.25, 27., 0.), (.23, .28, 1.36, 27., -2.)),
-        ((.47, .30, 1.26, 17., 7.), (.27, .29, 1.42, 24., 6.)), ((.42, .29, 1.16, 21., -7.), (.28, .28, 1.24, 26., -5.)), ((.42, .29, 1.34, 20., 3.), (.24, .27, 1.52, 22., 5.))]       # as the leaf is lifted, and as it goes over; no two alike
-CX, CY, CW = pt.SLUTET.logo; FAR, CLOSE = (.500, M, 1.045, 0., 0.), .56                                                                  # the last page: before the eye goes in, and how wide it sees when only the mark is left
+NEAR = dict(torkan=(.515, M, 1.025, 0., 0.), appen=(-.500, M, .985, 0., 0.), pond=(.500, M, .975, 0., 0.), sensorn=(-.505, M + .004, .980, 0., 0.), groda=(.515, M, .985, 0., 0.), veckan=(-.500, M, 1.000, 0., 0.), beslut=(.520, M, .985, 0., 0.))        # and when it leaves it, a little closer to what the page is about
+#   on the way to each page: as its leaf is turned (how far the turn has come, where the eye is), or as the eye goes across the back of the book (seconds from the new bar)
+OVER = dict(appen=[(.30, (.38, .30, 1.25, 22., 4.)), (.60, (-.12, .29, 1.36, 22., 1.))], sensorn=[(.30, (.45, .32, 1.12, 19., -5.)), (.50, (.40, .31, 1.18, 21., -4.)), (.75, (-.14, .29, 1.38, 23., -3.))],
+            veckan=[(.28, (.40, .29, 1.32, 23., 5.)), (.50, (.16, .28, 1.45, 26., 5.)), (.78, (-.26, .28, 1.40, 24., 1.))], slutet=[(.28, (.43, .28, 1.20, 21., -5.)), (.58, (.00, .27, 1.50, 25., -3.)), (.86, (-.33, .28, 1.36, 17., 1.))],
+            pond=[(0., (.00, .285, 1.36, 14., -3.))], groda=[(0., (.00, .30, 1.16, 7., 0.))], beslut=[(0., (.00, .285, 1.56, 16., 2.))])
+ACROSS = 1.55                                                         # how long before and after the bar the eye is on its way across
+CX, CY, CW = pt.SLUTET.logo; FAR, CLOSE = (-.500, M, 1.045, 0., 0.), .56                                                                  # the last page: before the eye goes in, and how wide it sees when only the mark is left
 def way():
-    """The way of the eye through the film: in towards the book as it is opened, slowly closer while a page is told, along with every leaf, and at last in on the painted mark."""
+    """The way of the eye through the film: in towards the book as it is opened, slowly closer while a page is told, over with every leaf, across from the left page to the right, and at last in on the painted mark."""
     from scipy.ndimage import gaussian_filter1d
-    K = [(-LEAD - 1, (.56, .29, 1.80, 15., -4.)), (-LEAD + .5, (.55, .29, 1.72, 16., -3.5)), (-1.2, (.49, .28, 1.42, 21., 0.)), (-.1, (.42, .28, 1.30, 19., 4.)), (1.35, REST0)]
-    for i, (a, (p, q)) in enumerate(zip(NAMES[1:], OVER)): T, b = START[a], TURNS[i]; K += [(T - b.pre - .30, NEAR[NAMES[i]]), (T - .30 * b.pre, p), (T + .30 * b.post, q), (T + b.post + .55, REST0)]
-    K += [(START["slutet"] + ZOOM[0] - .4, FAR), (END + 3, FAR)]; t, P = zip(*K); g = np.arange(int((LEAD + END + 3) * FPS)) / FPS - LEAD - 1; P = np.array(P); return g, np.stack([gaussian_filter1d(np.interp(g, t, P[:, i]), .26 * FPS, mode="nearest") for i in range(5)], 1)
+    from scipy.interpolate import PchipInterpolator
+    K = [(-LEAD - 1, (.56, .29, 1.80, 15., -4.)), (-LEAD + .3, (.55, .29, 1.74, 16., -3.5)), (-1.2, (.49, .28, 1.42, 21., 0.)), (-.1, (.42, .28, 1.30, 19., 4.)), (1.35, REST0)]
+    for i, n in enumerate(NAMES[1:]):
+        T, b = START[n], TURNS[i // 2]; p, q = (b.pre + .15, b.post + .35) if i % 2 == 0 else (ACROSS, ACROSS); rest = (REST0[0] - (i % 2 == 0),) + REST0[1:]
+        K += [(T - p, NEAR[NAMES[i]])] + [(T - b.pre + u * (b.pre + b.post) if i % 2 == 0 else T + u, P) for u, P in OVER[n]] + [(T + q, rest)]
+    K += [(START["slutet"] + ZOOM[0] - .4, FAR), (END + 3, FAR)]; t, P = zip(*K); g = np.arange(int((LEAD + END + 3) * FPS)) / FPS - LEAD - 1; P = np.array(P); return g, np.stack([gaussian_filter1d(PchipInterpolator(t, P[:, i])(g), .22 * FPS, mode="nearest") for i in range(5)], 1)
 _W = way()
 def soften(x): x = clamp(x); return x ** 3 * (x * (6 * x - 15) + 10)
-_z = [float(np.interp(.5, SG, v[:, 0])) for v in walk(rise(thick(7)[0]) * np.exp(-SG / LFALL)[:, None])]; LIE = (_z[0] - .5, _z[1])         # how the last page lies: moved sideways, and its height
+_z = [float(np.interp(.5, SG, v[:, 0])) for v in walk(rise(thick(len(TURNS))[1]) * np.exp(-SG / LFALL)[:, None])]; LIE = (-_z[0] - .5, _z[1])         # how the last page, a left one, lies: moved sideways, and its height
 def eye(t):
     P = [float(np.interp(t, _W[0], _W[1][:, i])) for i in range(5)]; u = soften((t - START["slutet"] - ZOOM[0]) / (ZOOM[1] - ZOOM[0]))
     if u > 0: w0 = P[2]; w = math.exp((1 - u) * math.log(w0) + u * math.log(CLOSE)); v = (w0 - w) / (w0 - CLOSE); P = [P[0] + (CX / W + LIE[0] - P[0]) * v, P[1] + (CY / W - P[1]) * v, w, P[3] * (1 - u), P[4] * (1 - u)]
@@ -249,14 +255,19 @@ def _wash():
         S = Sheet(1460, 1040, 77, np.zeros(3)); r = S.rng; late = lambda x, y: np.clip((np.hypot(np.maximum(np.abs(x * 2 - 500 - CX) - CW * .44, 0), np.maximum(np.abs(y * 2 - 500 - CY) - 50, 0) * 1.3) / 1180) ** .8, 0, 1); y, x = np.mgrid[0:1040, 0:1460]; S.c[..., :3] = (late(x, y) * .93)[..., None]; n = 5200; x, y = r.uniform(0, 1460, n), r.uniform(0, 1040, n); v = np.clip(late(x, y) * .93 + r.normal(0, .035, n), 0, 1); S.dabs(x, y, r.normal(-.12, .28, n), r.uniform(70, 190, n), r.uniform(18, 44, n), np.repeat(v[:, None], 3, 1), 1., bend=r.normal(0, .15, n), tv=.03, jit=0., hue=0.); _F.append(np.clip(S.c[..., 1], 0, 1).astype(np.float32))
     return _F[0]
 def picture(n, k):
-    """Frame n of the film, 0..1. From one shot to the next the leaf is turned, with both pictures alive."""
-    t = n / FPS - LEAD; B = _B.setdefault(k, None) or _B.__setitem__(k, Book(k)) or _B[k]; i = max(j for j, q in enumerate(NAMES) if START[q] <= max(t, 0) + 1e-6); draw = lambda j: shot(NAMES[j], k).draw((t - START[NAMES[j]] - TIME[NAMES[j]][0]) / TIME[NAMES[j]][1], n) * np.float32(TONE[NAMES[j]])
-    if t < .3: return B.draw(draw(0), 0, eye(t), lid=(lambda x: x * x * (3 - 2 * x))(clamp((t + 1.65) / 1.95)))
-    if i + 1 < len(NAMES) and START[NAMES[i + 1]] - t < TURNS[i].pre: j = i
-    elif i and t - START[NAMES[i]] < TURNS[i - 1].post: j = i - 1
-    elif i == 7: u = t - START["slutet"]; e = eye(t); return ending(B.draw(draw(7), 7, e) if u < ZOOM[1] else np.broadcast_to(hexc("#F4F1E9"), (int(H * k), int(W * k), 3)), e, u, k)
-    else: return B.draw(draw(i), i, eye(t))
-    return B.draw(draw(j + 1), j, eye(t), draw(j), (t - START[NAMES[j + 1]] + TURNS[j].pre) / (TURNS[j].pre + TURNS[j].post))
+    """Frame n of the film, 0..1. There is a shot on every page; with i leaves turned, shot 2i - 1 lies on the left and 2i on the right. All that is seen is alive."""
+    t = n / FPS - LEAD; e = eye(t); B = _B.setdefault(k, None) or _B.__setitem__(k, Book(k)) or _B[k]
+    def page(j):
+        if j < 0: return None
+        if j > 7: return lambda: B.art("end")
+        q = NAMES[j]; return lambda: shot(q, k).draw((t - START[q] - TIME[q][0]) / TIME[q][1], n) * np.float32(TONE[q])
+    if t < .3: return B.draw(None, page(0), 0, e, lid=(lambda x: x * x * (3 - 2 * x))(clamp((t + 1.65) / 1.95)))
+    for i, K in enumerate(TURNS):
+        u = t - START[NAMES[2 * i + 1]]
+        if -K.pre < u < K.post: return B.draw(page(2 * i - 1), page(2 * i + 2), i, e, page(2 * i), page(2 * i + 1), (u + K.pre) / (K.pre + K.post))
+    i = sum(t >= START[q] for q in NAMES[1::2]); u = t - START["slutet"]
+    if i < 4: return B.draw(page(2 * i - 1), page(2 * i), i, e)
+    return ending(B.draw(page(7), page(8), 4, e) if u < ZOOM[1] else np.broadcast_to(hexc("#F4F1E9"), (int(H * k), int(W * k), 3)), e, u, k)
 def segment(a):
     i, n0, n1, k, out_ = a; cv2.setNumThreads(1); w, h = int(W * k), int(H * k); t = time.time(); p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-qp", "0", "-pix_fmt", "yuv444p", out_ + ".part.mkv"], stdin=subprocess.PIPE)
     for n in range(n0, n1): p.stdin.write((np.clip(picture(n, k), 0, 1) * 255 + .5).astype(np.uint8).tobytes())
