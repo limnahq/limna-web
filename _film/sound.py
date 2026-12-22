@@ -4,16 +4,16 @@ import os, sys, subprocess, math
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve, stft, istft
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); SRC, OUT = os.path.join(HERE, "audio"), os.path.join(HERE, "out"); R = 48000
-from film import START, END, BEAT, Torkan
-N = int(END * R); rng = np.random.default_rng(12)
+from film import START, END, LEAD, BEAT, Torkan
+N = int((LEAD + END) * R); rng = np.random.default_rng(12)
 def load(n): return np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", os.path.join(SRC, n + ".ogg"), "-ac", "2", "-ar", str(R), "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).astype(np.float64)
 def band(x, lo=None, hi=None, order=2): return sosfilt(butter(order, [lo, hi] if lo and hi else (lo or hi), "bandpass" if lo and hi else "highpass" if lo else "lowpass", fs=R, output="sos"), x, axis=0)
 def db(v): return 10 ** (v / 20)
 def curve(*P):
     """Level over the whole film from points (second, dB)."""
-    t, v = zip(*P); return db(np.interp(np.arange(N) / R, t, v))[:, None]
+    t, v = zip(*P); return db(np.interp(np.arange(N) / R - LEAD, t, v))[:, None]
 def put(mix, x, t, gain=0., pan=0.):
-    x = np.column_stack([x, x]) if x.ndim == 1 else x; i = int(round(t * R)); j = max(0, -i); i = max(i, 0); n = min(len(x) - j, len(mix) - i)
+    x = np.column_stack([x, x]) if x.ndim == 1 else x; i = int(round((t + LEAD) * R)); j = max(0, -i); i = max(i, 0); n = min(len(x) - j, len(mix) - i)
     if n > 0: mix[i:i + n] += x[j:j + n] * db(gain) * [math.cos((pan + 1) * math.pi / 4) * 1.414, math.sin((pan + 1) * math.pi / 4) * 1.414]
 def even(x, much, T=.35):
     """Ride the level: loud stretches down, quiet ones up. much = 0 leaves it, 1 makes it quite even."""
@@ -52,6 +52,7 @@ def piano():
         if full: put(o, note(K[0][:-1] + str(int(K[0][-1]) + 1), hold, v * .55), t + .01, -4, -.1)
         for j, (q, n) in enumerate(TUNE[b]):
             nx = [p for p, _ in TUNE[b] if p > q + .3]; d = ((nx[0] if nx else 3) - q) * BEAT + .45; tap = b == 14 and q == 0; put(o, note(n, 4.2 if last else d, v * (1.05 if q == 0 else .92) * (.7 if tap else 1) * rng.uniform(.96, 1.05)), t + q * BEAT + hum() + .012, 0, .12)
+    for q, k, v in ((-2, "F#3", .24), (-1, "B3", .26), (-.5, "D4", .28)): put(o, note(k, -q * BEAT + .9, v), q * BEAT, -1.5, -.1)        # three soft notes as the book is opened
     n = int(1.9 * R); w = rng.normal(0, 1, (n, 2)) * np.exp(-np.arange(n) / R / .42)[:, None]; w = band(band(w, 180, None), None, 4200); w /= np.sqrt((w ** 2).sum(0)); wet = np.column_stack([fftconvolve(o[:, i], w[:, i])[:len(o)] for i in (0, 1)]); return (o + .20 * np.roll(wet, int(.018 * R), 0))[:N]
 
 # ---------------------------------------------------------------- small sounds made by hand
@@ -73,19 +74,23 @@ def lap(): n = int(1.1 * R); t = np.arange(n) / R; e = np.sin(np.pi * np.clip(t 
 def bubble(f): return tone(f, f * 1.9, .09, .022, .004) * .35
 
 def rustle(rate):
-    """A leaf turned slowly: a recorded page, a breath of air with it, and the soft landing."""
-    x = band(load("leaf").mean(1), 320); q = np.arange(0, len(x) - 2, rate); i = q.astype(int); x = x[i] * (1 - (q - i)) + x[i + 1] * (q - i); x = x / np.sqrt((x[int(.5 * R):int(1.25 * R)] ** 2).mean()) * .05; t = np.arange(int(1.5 * R)) / R
-    air = band(rng.normal(0, 1, len(t)), 500, 2600) * np.exp(-((t - .98) / .24) ** 2) * .035; land = np.r_[np.zeros(int(1.36 * R)), hiss(.14, 110, 520, .012, .035) * .22]; return plus((1, x), (1, air), (1, land))
+    """A leaf turned slowly: a recorded page, a breath of air as it goes over, and the soft landing on the other side."""
+    x = band(load("leaf").mean(1), 320); q = np.arange(0, len(x) - 2, rate); i = q.astype(int); x = x[i] * (1 - (q - i)) + x[i + 1] * (q - i); x = x / np.sqrt((x[int(.5 * R):int(1.25 * R)] ** 2).mean()) * .05; t = np.arange(int(2.2 * R)) / R
+    air = band(rng.normal(0, 1, len(t)), 420, 2300) * (np.exp(-((t - 1.02) / .30) ** 2) * .032 + np.exp(-((t - 1.66) / .16) ** 2) * .026); land = np.r_[np.zeros(int(1.76 * R)), hiss(.20, 110, 620, .014, .045) * .26]; return plus((1, x), (1, air), (1, land))
+def lid():
+    """The stiff cover: cloth against the table, air under the board, a dull knock when it lies down. 2.3 s, the knock at 1.93."""
+    n = int(2.3 * R); t = np.arange(n) / R; cl = band(rng.normal(0, 1, n), 700, 3000) * (np.exp(-((t - .16) / .10) ** 2) * .05 + np.exp(-((t - 1.0) / .45) ** 2) * .012); air = band(rng.normal(0, 1, n), 140, 900) * np.exp(-((t - 1.15) / .42) ** 2) * .06; kn = np.zeros(n); k = plus((.34, tone(118, 74, .30, .055, .003)), (.20, hiss(.16, 150, 900, .003, .030)), (.05, hiss(.06, 1200, 4200, .001, .010))); i = int(1.92 * R); kn[i:i + len(k)] = k[:n - i]; return cl + air + kn
 def scene():
     """Everything but the music."""
     o = np.zeros((N, 2)); T = START; S = lambda n, t: T[n] + t; x = .3
     birds = bed("birds", much=.55, lo=1100, song=True) * curve((0, -12), (3, -9), (7, -9), (12, -7), (13.8, -5), (16, -6), (17, -10), (26, -10), (33.6, -10), (35, -14), (39.5, -10), (41, -5), (47.5, -5), (END, -12))
     wind = band(bed("wind"), 90, 5000) * curve((0, -11), (2, -7), (7, -9), (12, -15), (22, -13), (28, -12), (33, -10), (35, -17), (41, -15), (END, -26))
     crick = bed("crickets", much=.4, lo=2500) * curve((0, -30), (.6, -12), (6.6, -12), (7.4, -22), (11.7, -26), (12.2, -80), (40.6, -80), (43, -23), (47, -23), (END, -32))
-    st = bed("stream"); pond = band(st, 160, 1500) * curve((0, -80), (11.6, -80), (12.4, -8), (16.5, -8), (17.2, -80), (40.4, -80), (42, -17), (47, -17), (END, -26)) * (1 + .5 * np.sin(1.45 * (np.arange(N) / R - T["pond"])) ** 3)[:, None]
+    st = bed("stream"); pond = band(st, 160, 1500) * curve((0, -80), (11.6, -80), (12.4, -8), (16.5, -8), (17.2, -80), (40.4, -80), (42, -17), (47, -17), (END, -26)) * (1 + .5 * np.sin(1.45 * (np.arange(N) / R - LEAD - T["pond"])) ** 3)[:, None]
     jet = (band(st, 900) * .8 + band(np.roll(bed("rain"), 3 * R, 0), 1200) * .9) * curve((0, -80), (34.75, -80), (35.0, -18), (36.0, -5), (38.4, -4), (40.5, -7), (41.4, -22), (44, -36), (45, -80), (END, -80))
-    ra = band(bed("rain"), 250) * curve((0, -80), (21.3, -80), (22.2, -15), (26, -15), (27, -22), (29.5, -20), (30.9, -5), (33.2, -5), (34.0, -28), (34.6, -80), (END, -80)); ra = ra * [.55, 1.25]; o += birds + wind + crick * [1.1, .8] + pond + jet * [1.1, .9] + ra
-    for i, n in enumerate(list(T)[1:]): put(o, rustle((1., .93, 1.06, .97, 1.03, .92, .98)[i]), T[n] - 1.12, -4, .12)           # its loudest moment as the leaf stands on end
+    ra = band(bed("rain"), 250) * curve((0, -80), (21.3, -80), (22.2, -15), (26, -15), (27, -22), (29.5, -20), (30.9, -5), (33.2, -5), (34.0, -28), (34.6, -80), (END, -80)); ra = ra * [.55, 1.25]; o += (birds + wind + crick * [1.1, .8]) * curve((-LEAD, -7), (-1.6, -6), (.1, 0)) + pond + jet * [1.1, .9] + ra
+    for i, n in enumerate(list(T)[1:]): put(o, rustle((1., .93, 1.06, .97, 1.03, .92, .98)[i]), T[n] - 1.04, -7.5, .06)           # its loudest moment as the leaf stands on end
+    put(o, lid(), -1.68, -1.5, -.15)                                                          # the farm is heard from inside the book, and comes out when it is opened
     for i, d in enumerate(Torkan.DROPS): put(o, drip([1., 1.12, .94, 1.05, .88][i]), S("torkan", d + .47), -12, -.1)
     put(o, hiss(1.1, 200, 1400, .35, .22) * .10, S("appen", 0.), -8, .3)                                                                                      # the sleeve as the phone comes up
     for t, f in ((1.06, 587.33), (1.34, 739.99), (1.46, 880.), (1.58, 987.77), (1.88, 1174.66)): put(o, plink(f), S("appen", t), -16, .35)
@@ -112,15 +117,15 @@ def look(m, s, x, p):
         q = np.abs(y[:k * w]).max(1).reshape(w, k); a = np.minimum(q.max(1) / .9, 1) * (h / 2 - 8); b = np.minimum(np.sqrt((y[:k * w] ** 2).mean(1).reshape(w, k).mean(1)) / .9, 1) * (h / 2 - 8); o = 30 + i * h + h // 2
         for u in range(w): cv2.line(A, (u, int(o - a[u])), (u, int(o + a[u])), tuple(int(255 - (255 - v) * .45) for v in c), 1); cv2.line(A, (u, int(o - b[u])), (u, int(o + b[u])), c, 1)
         cv2.putText(A, n, (8, o - h // 2 + 20), 0, .55, (20, 20, 20), 1, cv2.LINE_AA)
-    for n, t in START.items(): u = int(t / END * w); cv2.line(A, (u, 0), (u, A.shape[0]), (60, 60, 200), 1); cv2.putText(A, "%s %.1f" % (n, t), (u + 5, 18), 0, .5, (60, 60, 200), 1, cv2.LINE_AA)
+    for n, t in START.items(): u = int((t + LEAD) / (END + LEAD) * w); cv2.line(A, (u, 0), (u, A.shape[0]), (60, 60, 200), 1); cv2.putText(A, "%s %.1f" % (n, t), (u + 5, 18), 0, .5, (60, 60, 200), 1, cv2.LINE_AA)
     cv2.imwrite(p, A)
 def main():
     from concurrent.futures import ProcessPoolExecutor
     os.makedirs(OUT, exist_ok=True); p = lambda n: os.path.join(OUT, n)
     with ProcessPoolExecutor(2) as ex: m, s = ex.submit(piano), ex.submit(scene); m, s = m.result(), s.result()
     write(m * .3, p("music.wav")); a = loud(p("music.wav"))[0]; m *= db(-20.5 - a) * .3
-    duck = curve((0, 0), (1.3, -1.5), (3.8, -1.5), (4.2, 0), (34.2, 0), (34.35, -4), (34.7, -3), (35.6, 0), (END, 0)); m *= duck; x = m + s; w = curve((0, -30), (.35, 0), (END - 1.9, 0), (END - .7, -9), (END - .08, -34), (END, -60)); x, m, s = x * w, m * w, s * w; write(m, p("music.wav")); write(s, p("scene.wav")); write(x, p("mix.wav")); g = -14. - loud(p("mix.wav"))[0]
+    duck = curve((0, 0), (1.3, -1.5), (3.8, -1.5), (4.2, 0), (34.2, 0), (34.35, -4), (34.7, -3), (35.6, 0), (END, 0)); m *= duck; x = m + s; w = curve((-LEAD, -30), (-LEAD + .35, 0), (END - 1.9, 0), (END - .7, -9), (END - .08, -34), (END, -60)); x, m, s = x * w, m * w, s * w; write(m, p("music.wav")); write(s, p("scene.wav")); write(x, p("mix.wav")); g = -14. - loud(p("mix.wav"))[0]
     q = db(g); look(m * q, s * q, x * q, p("sound.png"))
-    for _ in range(3): write(x, p("sound.wav"), ("-af", "volume=%.2fdB,alimiter=limit=0.79:level=false:attack=4:release=120" % g)); I, L, P = loud(p("sound.wav")); g += -14. - I
+    for _ in range(3): write(x, p("sound.wav"), ("-af", "volume=%.2fdB,alimiter=limit=0.75:level=false:attack=4:release=120" % g)); I, L, P = loud(p("sound.wav")); g += -14. - I
     print("piano %.1f, farm %.1f before mastering (+%.1f dB); film: %.1f LUFS, range %.1f LU, true peak %.1f dBTP" % (loud(p("music.wav"))[0], loud(p("scene.wav"))[0], g, I, L, P))
 if __name__ == "__main__": main()

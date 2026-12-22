@@ -9,9 +9,10 @@ from live import *
 import parts as pt
 from parts import PARTS, hexc
 from loose import path, prepare
-from leaf import turn
+from book import Book, Eye, HP
+import bookart
 FPS = 24; BEAT = .8
-START = dict(torkan=0., appen=7.2, pond=12., sensorn=16.8, groda=21.6, veckan=26.4, beslut=33.6, slutet=40.8); END = 49.8; LIFT, LAND = .80, .50                       # seconds; three beats of .8 s to the bar, every shot begins on a bar; the leaf is lifted before it and has landed after it
+START = dict(torkan=0., appen=7.2, pond=12., sensorn=16.8, groda=21.6, veckan=26.4, beslut=33.6, slutet=40.8); END = 50.6; LEAD = 3.2; LIFT, LAND = .85, .80             # seconds; three beats of .8 s to the bar, every shot begins on a bar; the leaf is lifted before it and has landed after it. For LEAD seconds before the first bar the book lies shut and is opened
 NAMES = list(START); LEN = {n: (list(START.values()) + [END])[i + 1] - START[n] for i, n in enumerate(NAMES)}
 def layer(name, k, blur=0.): return Piece(np.load(os.path.join(CACHE, name + ".npy")), 0, 0, k, blur)
 class Bits(dict):
@@ -207,26 +208,38 @@ def shot(n, k):
         for o in [q for q in _S if q[0] not in (NAMES[max(NAMES.index(n) - 1, 0)], NAMES[min(NAMES.index(n) + 1, 7)])]: del _S[o]
         _S[n, k] = SHOTS[n](k)
     return _S[n, k]
+_B = {}
+M = HP / 2; REST0, REST1 = (.500, M, 1.13, 4., 0.), (.512, M, 1.045, 0., 0.)        # where the eye looks (x, y), how wide it sees, how it leans and turns: when it has come to a page, and when it leaves it
+OVER = [((.44, .30, 1.24, 23., 5.), (.30, .29, 1.30, 21., 2.)), ((.42, .29, 1.18, 17., -5.), (.27, .28, 1.27, 23., -6.)), ((.47, .33, 1.16, 27., 4.), (.33, .30, 1.24, 25., 6.)), ((.40, .28, 1.27, 15., -3.), (.24, .27, 1.33, 19., -6.)),
+        ((.46, .31, 1.17, 25., 6.), (.31, .30, 1.25, 22., 3.)), ((.42, .29, 1.20, 19., -6.), (.28, .28, 1.26, 24., -4.)), ((.42, .29, 1.30, 20., 3.), (.24, .27, 1.44, 22., 5.))]       # as the leaf is lifted, and as it goes over; no two alike
+def way():
+    """The way of the eye through the film: in towards the book as it is opened, slowly closer while a page is told, along with every leaf, and at last back to the whole table."""
+    from scipy.ndimage import gaussian_filter1d
+    K = [(-LEAD - 1, (.56, .29, 1.78, 15., -4.)), (-LEAD + .5, (.55, .29, 1.70, 16., -3.5)), (-1.2, (.49, .28, 1.40, 21., 0.)), (-.2, (.42, .28, 1.30, 19., 4.)), (1.05, REST0)]
+    for a, (p, q) in zip(NAMES[1:], OVER): T = START[a]; K += [(T - 1.25, REST1), (T - .25, p), (T + .35, q), (T + 1.50, REST0)]
+    K += [(END - 3.7, REST1), (END - .2, (.57, M + .01, 1.60, 14., 3.)), (END + 2, (.575, M + .01, 1.64, 14., 3.2))]; t, P = zip(*K); g = np.arange(int((LEAD + END + 3) * FPS)) / FPS - LEAD - 1; P = np.array(P); return g, np.stack([gaussian_filter1d(np.interp(g, t, P[:, i]), .20 * FPS, mode="nearest") for i in range(5)], 1)
+_W = way()
+def eye(t): return Eye(*[np.interp(t, _W[0], _W[1][:, i]) for i in range(5)])
 def picture(n, k):
     """Frame n of the film, 0..1. From one shot to the next the leaf is turned, with both pictures alive."""
-    t = n / FPS; i = max(j for j, q in enumerate(NAMES) if START[q] <= t + 1e-6); a, b = NAMES[i], None
-    if i + 1 < len(NAMES) and START[NAMES[i + 1]] - t < LIFT: b = NAMES[i + 1]
-    elif i and t - START[a] < LAND: a, b = NAMES[i - 1], a
-    A = shot(a, k).draw(t - START[a], n)
-    if b: A = turn(A, shot(b, k).draw(t - START[b], n), (t - START[b] + LIFT) / (LIFT + LAND))
-    return A * ease(t, -.05, .45) + (1 - ease(t, -.05, .45)) * hexc("#F4F1E9") if t < .5 else A
+    t = n / FPS - LEAD; B = _B.setdefault(k, None) or _B.__setitem__(k, Book(k)) or _B[k]; i = max(j for j, q in enumerate(NAMES) if START[q] <= max(t, 0) + 1e-6); draw = lambda j: shot(NAMES[j], k).draw(t - START[NAMES[j]], n)
+    if t < .3: return B.draw(draw(0), 0, eye(t), lid=(lambda x: x * x * (3 - 2 * x))(clamp((t + 1.65) / 1.95)))
+    if i + 1 < len(NAMES) and START[NAMES[i + 1]] - t < LIFT: j = i
+    elif i and t - START[NAMES[i]] < LAND: j = i - 1
+    else: return B.draw(draw(i), i, eye(t))
+    return B.draw(draw(j + 1), j, eye(t), draw(j), (t - START[NAMES[j + 1]] + LIFT) / (LIFT + LAND))
 def segment(a):
     i, n0, n1, k, out_ = a; cv2.setNumThreads(1); w, h = int(W * k), int(H * k); t = time.time(); p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-qp", "0", "-pix_fmt", "yuv444p", out_ + ".part.mkv"], stdin=subprocess.PIPE)
     for n in range(n0, n1): p.stdin.write((np.clip(picture(n, k), 0, 1) * 255 + .5).astype(np.uint8).tobytes())
     p.stdin.close(); assert p.wait() == 0; os.replace(out_ + ".part.mkv", out_ + ".mkv"); return "%d: frames %d-%d, %.2f s a frame" % (i, n0, n1 - 1, (time.time() - t) / (n1 - n0))
 def main():
-    q = argparse.ArgumentParser(); q.add_argument("--k", type=float, default=.5); q.add_argument("--at", type=float, nargs="*"); q.add_argument("--shots", nargs="*"); q.add_argument("--jobs", type=int, default=4); q.add_argument("--name", default="limna"); a = q.parse_args(); os.makedirs(OUT, exist_ok=True); prepare(); from concurrent.futures import ProcessPoolExecutor; from brush import save
+    q = argparse.ArgumentParser(); q.add_argument("--k", type=float, default=.5); q.add_argument("--at", type=float, nargs="*"); q.add_argument("--shots", nargs="*"); q.add_argument("--jobs", type=int, default=4); q.add_argument("--name", default="limna"); a = q.parse_args(); os.makedirs(OUT, exist_ok=True); prepare(); bookart.prepare(); from concurrent.futures import ProcessPoolExecutor; from brush import save
     if a.at is not None:
         with ProcessPoolExecutor(min(a.jobs, len(a.at))) as ex: [ex.submit(one, v, a.k) for v in a.at]
         return
-    d = os.path.join(OUT, "seg-%g" % a.k); os.makedirs(d, exist_ok=True); N = int(round(END * FPS)); J = []
+    d = os.path.join(OUT, "seg-%g" % a.k); os.makedirs(d, exist_ok=True); J = []
     for s in NAMES:                                                  # two or three pieces a shot, so that a shot can be made again on its own
-        n0 = int(round(START[s] * FPS)); n1 = n0 + int(round(LEN[s] * FPS)); m = max(2, round((n1 - n0) / 60)); c = np.linspace(n0, n1, m + 1).round().astype(int); J += [(s, i, c[i], c[i + 1]) for i in range(m)]
+        n0 = int(round((START[s] + LEAD) * FPS)) if s != NAMES[0] else 0; n1 = int(round((START[s] + LEN[s] + LEAD) * FPS)); m = max(2, round((n1 - n0) / 50)); c = np.linspace(n0, n1, m + 1).round().astype(int); J += [(s, i, c[i], c[i + 1]) for i in range(m)]
     seg = [os.path.join(d, "%02d-%s-%d" % (NAMES.index(s), s, i)) for s, i, _, _ in J]; todo = [(j, int(J[j][2]), int(J[j][3]), a.k, seg[j]) for j in range(len(J)) if (a.shots and J[j][0] in a.shots) or not os.path.exists(seg[j] + ".mkv")]; t = time.time()
     with ProcessPoolExecutor(a.jobs, max_tasks_per_child=1) as ex: [print(r, flush=True) for r in ex.map(segment, todo)]
     print("%d frames in %.0f s" % (sum(q[2] - q[1] for q in todo), time.time() - t)); join(a, seg)

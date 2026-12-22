@@ -1,4 +1,4 @@
-# Limna, cirka 50 sekunder: bildlista
+# Limna, cirka 54 sekunder: bildlista
 
 **Tanken:** filmen ställer en fråga och svarar på den. Vattnet räcker inte till allt, så var gör det mest nytta? Appen är svaret. Mitten av filmen visar hur den kan veta: bojen, sensorn, vädret, jordarten, grödan och en prognos för dagarna som kommer. Sedan är vi tillbaka vid mobilen, och bonden bestämmer.
 
@@ -14,15 +14,17 @@
 | 21,6–26,4 s | **Väder, jord, gröda.** En planta mellan sol, regnfront och tre sorters jord. Vattnet går in genom rötterna och ut genom bladen. | Limna väger in väder, jordart och gröda. | Att det är mer än en sensor. | `groda` |
 | 26,4–33,6 s | **Dagarna som kommer.** Vattnet i jorden sjunker dag för dag, guldlinjen är Limnas uträkning. Ringen sitter där man ska vattna, innan bladen hänger. | Och ser törsten innan den syns. | Prognosen: man hinner före. | `veckan` |
 | 33,6–40,8 s | **Beslutet.** Tillbaka vid mobilen. Tummen trycker, vattnet kommer, fältet blir grönt. | Du bestämmer. | Beslutet är bondens, Limna är hjälpen. | `appen-2` |
-| 40,8–49,8 s | **Slutet.** Kväll över hela gården, fältet i mitten är grönt. | Logga, Vatten där det gör nytta., limna.se, Under utveckling vid LTH | Svaret på frågan från början. | `slutet` |
+| 40,8–50,6 s | **Slutet.** Kväll över hela gården, fältet i mitten är grönt. | Logga, Vatten där det gör nytta., limna.se, Under utveckling vid LTH | Svaret på frågan från början. | `slutet` |
 
 **Underlag i demo-appen:** väder från SMHI, sex jordarter, sex grödor med utvecklingsstadier och en vattenbalans som räknas dag för dag framåt (`app/js/weather.js`, `soil.js`, `crops.js`, `calc.js`).
 
 Varje rad står kvar färdigskriven i minst 2,5 sekunder.
 
-**Övergångarna** är blad som vänds i en bok (`leaf.py`): nedre högra hörnet lyfts 0,8 s före taktslaget och bladet har landat 0,5 s efter. Båda bilderna lever under tiden.
+**Boken** (`book.py`, målad i `bookart.py`): filmen berättas i en bok som ligger på ett köksbord. Under 3,2 sekunder före första takten ligger den stängd med loggan på omslaget och öppnas, så tiderna i tabellen räknas från att första bilden börjar. Varje bild är en högersida. Mellan bilderna lyfts bladet i nedre hörnet 0,85 s före taktslaget, böjer sig, släpper igenom ljuset och landar på vänstersidan 0,8 s efter. Vänstersidorna har egna små målningar: stövlar, termos, cykel, hund, säd, droppar, blommor.
 
-**Musiken** går i tretakt, 75 slag i minuten, och varje bild börjar på en takt. Tummen trycker vid 34,4 s, vattnet når marken vid 36,0 s och där öppnar pianot upp. Källor och licenser för ljudet: `audio/CREDITS.md`.
+**Kameran** (`way()` i `film.py`) går in mot boken när den öppnas, smyger närmare under varje bild och följer bladet i en båge vid varje vändning, aldrig likadant två gånger. I slutet backar den tills hela bordet syns.
+
+**Musiken** går i tretakt, 75 slag i minuten, och varje bild börjar på en takt. Tummen trycker vid 34,4 s, vattnet når marken vid 36,0 s (plus 3,2 s i den färdiga filen) och där öppnar pianot upp. Källor och licenser för ljudet: `audio/CREDITS.md`.
 
 Mobilens skärm visar bara bilder: fältet som ska få vatten först, tre droppar av fem, och kväll i stället för mitt på dagen.
 

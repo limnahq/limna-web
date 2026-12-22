@@ -30,5 +30,5 @@ Taken from https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds, by way of
 ## Made in `sound.py`
 
 - The music: an own piece in three-four, 75 beats a minute, written for this film.
-- The air and the soft landing of the turning leaf.
+- The air and the soft landing of the turning leaf, and the cover that is opened.
 - Drops, the tap on the phone, the small notes on the screen, the dog's sniffs, the click and spurt of the irrigation gun, the lapping and the bubbles.
