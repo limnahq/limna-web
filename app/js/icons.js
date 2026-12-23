@@ -22,6 +22,7 @@ const PATHS = {
   minus: '<path d="M5 12h14"/>',
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   map: '<path d="M3 6.500 9 4l6 2.500 6-2.500v13.500L15 20l-6-2.500-6 2.500z"/><path d="M9 4v13.500M15 6.500V20"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   battery: '<rect x="2.500" y="7.500" width="16" height="9" rx="2"/><path d="M21.500 11v2"/><path d="M6 10.500v3M9.500 10.500v3"/>',
