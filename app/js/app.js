@@ -28,7 +28,7 @@ const ui = { accountMode: 'login', pondMetric: 'lvl', pondRange: 'week', balance
 
 const NAV = [
   { route: 'oversikt', label: 'Översikt', icon: 'home' },
-  { route: 'damm', label: 'Dammen', icon: 'pond' },
+  { route: 'vatten', label: 'Vatten', icon: 'pond' },
   { route: 'aker', label: 'Åkern', icon: 'field' },
   { route: 'plan', label: 'Bevattning', icon: 'plan' },
   { route: 'vader', label: 'Väder', icon: 'cloudsun' },
@@ -48,6 +48,8 @@ const ALIAS = { installningar: 'konto' };
 
 function currentRoute() {
   const [raw, param] = location.hash.replace(/^#\/?/, '').split('/');
+  // The pond page used to be #/damm: old links and bookmarks land on the pond under Vatten.
+  if (raw === 'damm') return { route: 'vatten', param: state.config.pond.id };
   const route = ALIAS[raw] ?? raw;
   return { route: NAV.some((n) => n.route === route) || HIDDEN[route] ? route : 'oversikt', param };
 }
@@ -98,7 +100,7 @@ function render({ keepScroll = true, inPlace = false } = {}) {
   renderShell(snapshot, route, setHtml);
 
   let html;
-  if (route === 'damm') html = views.pond(snapshot, ui);
+  if (route === 'vatten') html = param ? views.waterDetail(snapshot, param, ui) : views.water(snapshot);
   else if (route === 'aker') html = param ? views.fieldDetail(snapshot, param) : views.fields(snapshot, ui);
   else if (route === 'plan') html = views.plan(snapshot, ui);
   else if (route === 'ekonomi') html = views.economy(snapshot, ui);

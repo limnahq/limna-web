@@ -1006,3 +1006,71 @@ span.ob-mapbtn, .ob-mapbtn:disabled { color: var(--ink-2); font-weight: 500; poi
   .livetag i::after { animation: none; }
   .card--link:hover, .btn:active, .btn:hover .icon:last-child, .brand:hover .brand__ic { transform: none; }
 }
+
+/* Vatten: every water source, the whole first */
+.watersum h1 { margin: 10px 0 14px; font-size: var(--fs-xl); font-weight: 400; line-height: 1.08; letter-spacing: -0.03em; }
+.watersum--bad h1 { color: var(--bad); }
+.watersum--warn h1 { color: var(--warn); }
+.watersum__facts { display: grid; gap: 10px; }
+.watersum__facts li { display: flex; align-items: center; gap: 10px; color: var(--ink-2); }
+.watersum__facts .icon { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.watersum__facts b { color: var(--ink); font-weight: 600; }
+.waterlist { padding: 0 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line-soft); box-shadow: var(--shadow); }
+.waterlist li + li .watercard { border-top: 1px solid var(--line); }
+.watercard { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 12px 0; color: inherit; text-decoration: none; }
+.watercard__name { display: grid; flex: 1; min-width: 0; gap: 2px; }
+.watercard__name b { font-weight: 600; }
+.watercard__name span, .watercard__value span { color: var(--muted); font-size: var(--fs-s); }
+.watercard__value { display: grid; justify-items: end; text-align: right; gap: 2px; }
+.watercard__value b { font-size: var(--fs-l); font-weight: 400; letter-spacing: -0.02em; white-space: nowrap; }
+.watercard:hover .watercard__name b { text-decoration: underline; text-underline-offset: 0.18em; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 12px; }
+.pager__all { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ink-2); font-weight: 600; text-decoration: none; }
+.pager__all .icon { width: 18px; height: 18px; }
+.pager__arrows { display: inline-flex; align-items: center; gap: 4px; }
+.pager__count { min-width: 4.5em; text-align: center; color: var(--muted); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
+.pager__btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); color: var(--ink); background: var(--surface); }
+.pager__btn .icon { width: 20px; height: 20px; }
+.pager__btn:hover { border-color: var(--line-strong); }
+.map-well { cursor: pointer; outline: none; }
+.map-well:hover .map-edge, .farmmap--photo .map-well:hover .map-edge { stroke: #fff; stroke-width: 2.6; }
+.map-well:focus-visible .map-edge { stroke: var(--gold); stroke-width: 3.5; }
+.map-well.is-selected .map-edge { stroke: var(--gold); stroke-width: 3.5; }
+@media (max-width: 420px) { .watercard__value b { font-size: var(--fs-m); } }
+
+/* Water cards: a picture of the pond or well, drawn to its level, and one figure. */
+.watergrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.watertile { display: grid; height: 100%; overflow: hidden; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line-soft); box-shadow: var(--shadow); color: inherit; text-decoration: none; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.watertile:hover { transform: translateY(-2px); }
+.watertile:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.watertile--warn { border-color: var(--warn-line); }
+.watertile--bad { border-color: var(--bad-line); }
+.watertile__art { display: block; height: 150px; }
+.watertile__art svg { display: block; width: 100%; height: 100%; }
+.watertile__body { display: grid; gap: 4px; padding: 14px 18px 16px; }
+.watertile__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.watertile__head b { font-weight: 600; min-width: 0; }
+.watertile__where { color: var(--muted); font-size: var(--fs-s); }
+.watertile__value { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; }
+.watertile__value b { font-size: var(--fs-xl); font-weight: 400; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }
+.watertile__value span { color: var(--muted); font-size: var(--fs-s); }
+.watertile:hover .watertile__head b { text-decoration: underline; text-underline-offset: 0.18em; }
+@media (max-width: 640px) { .watergrid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .watertile { transition: none; } .watertile:hover { transform: none; } }
+
+.wart__sky { fill: #e7eee9; }
+.wart__soil { fill: #c9b98f; }
+.wart__layer { stroke: #b5a273; stroke-width: 1.5; opacity: 0.7; }
+.wart__grass { fill: #7fa36a; }
+.wart__bank { fill: none; stroke: #b5a273; stroke-width: 3; }
+.wart__water { fill: var(--water); }
+.wart__full { stroke: var(--water-deep); stroke-dasharray: 4 4; opacity: 0.35; }
+.wart__min { stroke: var(--warn-solid); stroke-dasharray: 3 3; stroke-width: 1.5; }
+.wart__shaft { fill: #efe9da; stroke: var(--water-deep); stroke-width: 2.5; }
+.wart__pipe { stroke: var(--water-deep); stroke-width: 2; }
+.wart__pump, .wart__mast { fill: var(--water-deep); }
+.wart__panel { fill: var(--ink-2); }
+.wart__buoy { fill: var(--gold); }
+.watertile--warn .wart__water { fill: #4f978d; }
+.watertile--bad .wart__water { fill: #6aa79e; }
+.grid .mapcard { grid-column: 1 / -1; margin-bottom: 0; }

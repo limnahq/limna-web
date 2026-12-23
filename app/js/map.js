@@ -230,8 +230,12 @@ function photoGeometry(s) {
     return { id: f.id, points, cx: cx / (3 * a), cy: cy / (3 * a), w: Math.max(...xs) - Math.min(...xs) };
   });
   const pondAt = s.config.pond.location ? pr.toXY(s.config.pond.location) : null;
+  const wellsAt = (s.wells || []).filter((w) => Array.isArray(w.location)).map((w) => {
+    const [cx, cy] = pr.toXY(w.location);
+    return { id: w.id, cx, cy };
+  });
 
-  const all = parcels.flatMap((p) => p.points).concat(pondAt ? [pondAt] : []);
+  const all = parcels.flatMap((p) => p.points).concat(pondAt ? [pondAt] : [], wellsAt.map((w) => [w.cx, w.cy]));
   const minX = Math.min(...all.map((q) => q[0])) - 40;
   const maxX = Math.max(...all.map((q) => q[0])) + 40;
   const minY = Math.min(...all.map((q) => q[1])) - 40;
@@ -239,7 +243,7 @@ function photoGeometry(s) {
   const world = { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
 
   const missing = s.config.fields.length - withShape.length;
-  return { world, parcels, pond: pondAt && { cx: pondAt[0], cy: pondAt[1] }, missing, origin: [loc.lat, loc.lon] };
+  return { world, parcels, pond: pondAt && { cx: pondAt[0], cy: pondAt[1] }, wells: wellsAt, missing, origin: [loc.lat, loc.lon] };
 }
 
 function photoLayer(g, s, ui) {
@@ -253,18 +257,30 @@ function photoLayer(g, s, ui) {
       <polygon class="map-edge" points="${pts(p)}"/>
     </g>`;
   }).join('');
-  const pond = g.pond ? `<g class="map-pond map-pond--photo${ui.mapSelected === 'pond' ? ' is-selected' : ''}" data-map-id="pond" tabindex="0" role="button"
+  const pond = g.pond ? `<g class="map-pond map-pond--photo${['pond', s.config.pond.id].includes(ui.mapSelected) ? ' is-selected' : ''}" data-map-id="pond" tabindex="0" role="button"
       aria-label="${esc(s.pond.name)}, ${fmt0(s.pond.usableShare * 100)} procent användbart vatten kvar">
       <circle cx="${n1(g.pond.cx)}" cy="${n1(g.pond.cy)}" r="16" fill="#3d8a81" fill-opacity="0.35"/>
       <circle class="map-edge" cx="${n1(g.pond.cx)}" cy="${n1(g.pond.cy)}" r="16"/>
       <circle cx="${n1(g.pond.cx)}" cy="${n1(g.pond.cy)}" r="3.5" fill="#e3c567" stroke="#1d4743" stroke-width="1"/>
     </g>` : '';
+  const wellById = new Map((s.wells || []).map((w) => [w.id, w]));
+  const wells = (g.wells || []).map((p) => {
+    const w = wellById.get(p.id);
+    const r = ui.mapSelected === w.id ? 16 : 10;
+    return `<g class="map-well${ui.mapSelected === w.id ? ' is-selected' : ''}" data-map-id="${w.id}" tabindex="0" role="button"
+        aria-label="${esc(w.name)}, ${fmt1(w.margin)} meter vatten över pumpen">
+      <circle cx="${n1(p.cx)}" cy="${n1(p.cy)}" r="${r}" fill="#3d8a81" fill-opacity="0.55"/>
+      <circle class="map-edge" cx="${n1(p.cx)}" cy="${n1(p.cy)}" r="${r}"/>
+      <circle cx="${n1(p.cx)}" cy="${n1(p.cy)}" r="3" fill="#e3c567" stroke="#1d4743" stroke-width="1"/>
+    </g>`;
+  }).join('');
   const labels = g.parcels.map((p) => {
     const f = byId.get(p.id);
     return label(p.cx, p.cy, p.w, [f.name, f.statusText]);
-  }).join('') + (g.pond ? label(g.pond.cx, g.pond.cy + 34, 120, ['Dammen', `${fmt0(s.pond.usableShare * 100)} % kvar`]) : '');
+  }).join('') + (g.pond ? label(g.pond.cx, g.pond.cy + 34, 120, ['Dammen', `${fmt0(s.pond.usableShare * 100)} % kvar`]) : '')
+    + (g.wells || []).filter((p) => ui.mapSelected === p.id).map((p) => label(p.cx, p.cy + 26, 120, [wellById.get(p.id).name])).join('');
   return `${photoBackdrop}
-    <g class="map-photo"></g>${parcels}${pond}${labels}`;
+    <g class="map-photo"></g>${parcels}${pond}${wells}${labels}`;
 }
 
 // --- Drawing ---------------------------------------------------------------
@@ -393,7 +409,7 @@ function drawnLayer(g, s, ui) {
 }
 
 /** The map card for the fields view: a satellite photo when the farm has boundaries, else a drawing. */
-export function farmMap(s, ui) {
+export function farmMap(s, ui, { title = 'Fälten på kartan', intro = '', info = true } = {}) {
   const photo = photoGeometry(s);
   const usePhoto = Boolean(photo) && ui.mapView !== 'drawn';
   const g = usePhoto ? photo : geometry(s);
@@ -408,7 +424,8 @@ export function farmMap(s, ui) {
     ? `<p class="hint">${photo.missing === 1 ? 'Ett fält' : `${photo.missing} fält`} saknar gräns och syns bara på den ritade kartan.</p>` : '';
 
   return `<section class="card mapcard">
-    <header class="card__head"><h2>${icon('map')}Fälten på kartan</h2>${toggle}</header>
+    <header class="card__head"><h2>${icon('map')}${esc(title)}</h2>${toggle}</header>
+    ${intro}
     <div class="farmmap${usePhoto ? ' farmmap--photo' : ''}" data-map data-key="${usePhoto ? 'photo' : 'drawn'}-${n1(g.world.w)}x${n1(g.world.h)}" data-world="${[g.world.x, g.world.y, g.world.w, g.world.h].map(n1).join(' ')}"${usePhoto ? ` data-origin="${g.origin.join(' ')}"` : ''}>
       ${svg}
       <div class="farmmap__tools">
@@ -425,7 +442,7 @@ export function farmMap(s, ui) {
       <li><i class="dot dot--good" aria-hidden="true"></i>Bra</li>
     </ul>
     ${missing}
-    ${mapInfo(s, ui)}
+    ${info ? mapInfo(s, ui) : ''}
   </section>`;
 }
 
@@ -436,13 +453,21 @@ const seg = (key, current, options) =>
 
 /** What is shown under the map for the field or pond that has been tapped. */
 function mapInfo(s, ui) {
-  if (ui.mapSelected === 'pond') {
+  const well = (s.wells || []).find((w) => w.id === ui.mapSelected);
+  if (well) {
+    return `<div class="mapinfo">
+      <div class="mapinfo__head"><b>${esc(well.name)}</b><span class="pill pill--${well.status}">${icon(well.status)}<span>${{ ok: 'Bra', warn: 'Håll koll', bad: 'Åtgärd krävs' }[well.status]}</span></span></div>
+      <p>${fmt1(well.margin)} m vatten över pumpen. Vattnet står ${fmt1(well.reading.depth)} m ner.</p>
+      <a class="btn btn--ghost" href="#/vatten/${well.id}">Visa brunnen ${icon('chevron')}</a>
+    </div>`;
+  }
+  if (ui.mapSelected === 'pond' || ui.mapSelected === s.config.pond.id) {
     const p = s.pond;
     const word = { ok: 'Bra', warn: 'Håll koll', bad: 'Åtgärd krävs' }[p.status];
     return `<div class="mapinfo">
       <div class="mapinfo__head"><b>${esc(p.name)}</b><span class="pill pill--${p.status}">${icon(p.status)}<span>${word}</span></span></div>
       <p>${fmtM3(p.usable)} m³ användbart vatten, ${fmt0(p.usableShare * 100)} % kvar. Nivå ${fmt2(p.level)} m.</p>
-      <a class="btn btn--ghost" href="#/damm">Visa dammen ${icon('chevron')}</a>
+      <a class="btn btn--ghost" href="#/vatten/${s.config.pond.id}">Visa dammen ${icon('chevron')}</a>
     </div>`;
   }
   const f = s.fields.find((x) => x.id === ui.mapSelected);

@@ -6,6 +6,9 @@ import { normalizeSoil } from './soil.js';
 
 const KEY = 'limna.demo.v1';
 const clone = (x) => JSON.parse(JSON.stringify(x));
+const near = (a, b) => a && b && Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
+/** Still the made-up demo farm, not one the farmer has put in with the guide. */
+const isDemoFarm = (config) => config.farm?.name === DEFAULT_CONFIG.farm.name && near(config.farm?.location, DEFAULT_CONFIG.farm.location);
 
 // Soil used to be a class name; now it is an object that says where it came from (soil.js).
 const withSoil = (fields) => fields.map((f) => ({ ...f, soil: normalizeSoil(f.soil) }));
@@ -40,6 +43,10 @@ export function fromSaved(saved) {
         return f.polygon || !d?.polygon ? f : { ...f, polygon: d.polygon };
       });
       state.config.fields = withSoil(state.config.fields);
+      // Wells came later. A saved farm without them keeps the demo's wells only if it is still
+      // the demo farm, where they belong; a farm put in with the guide has none until the guide asks.
+      if (Array.isArray(saved.config.wells)) state.config.wells = saved.config.wells;
+      else if (!isDemoFarm(saved.config)) state.config.wells = [];
       state.log = Array.isArray(saved.log) ? saved.log : [];
       state.demo = { ...state.demo, ...saved.demo };
       if (!SCENARIOS[state.demo.scenario]) state.demo.scenario = DEFAULT_DEMO.scenario;

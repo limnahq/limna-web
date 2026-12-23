@@ -383,6 +383,8 @@ function save() {
   const aMax = Number(ob.pond.aMax);
   c.farm = { ...c.farm, name: ob.name.trim(), location: { lat: ob.farmPoint[0], lon: ob.farmPoint[1] }, areaHa: round2(totalHa()) };
   c.fields = fields;
+  // The guide does not ask for wells yet: a new farm must not keep the demo farm's.
+  c.wells = Array.isArray(ob.wells) ? ob.wells : [];
   c.pond = {
     ...c.pond,
     location: ob.pond.location,

@@ -46,6 +46,19 @@ export const DEFAULT_CONFIG = {
     table: null,   // optional [[level, volume], ...]
     location: [55.679611, 13.318239],
   },
+  // Wells, each with a buoy that measures the depth to the water. Made up for the demo,
+  // like the rest of the farm; the farm guide will let the farmer add the real ones.
+  //   restDepthM   depth to water below the top when the pump is off
+  //   pumpDepthM   depth of the pump intake: the water must stay above it
+  //   drawdownM    how far the water sinks while the pump runs (the demo pumps at night)
+  wells: [
+    { id: 'w1', name: 'Brunnen vid Hemåkern', buoyId: 'LIMNA-B01', location: [55.6751, 13.3077],
+      depthM: 42, pumpDepthM: 9, restDepthM: 3.8, drawdownM: 1.4, capacityM3h: 6 },
+    { id: 'w2', name: 'Backens brunn', buoyId: 'LIMNA-B02', location: [55.6733, 13.3062],
+      depthM: 60, pumpDepthM: 12, restDepthM: 5.2, drawdownM: 1.8, capacityM3h: 9 },
+    { id: 'w3', name: 'Gårdsbrunnen', buoyId: 'LIMNA-B03', location: [55.6778, 13.3110],
+      depthM: 28, pumpDepthM: 8.5, restDepthM: 6.4, drawdownM: 0.6, capacityM3h: 2 },
+  ],
   fields: [
     { id: 'f1', name: 'Hemåkern', areaHa: 3, crop: 'potatis', sowDate: '2026-05-02', soil: 'mo', yieldTHa: 40, sensorId: 'LIMNA-S01',
       polygon: [[55.675965, 13.30418], [55.676026, 13.306806], [55.674172, 13.307826], [55.674049, 13.30418]] },
