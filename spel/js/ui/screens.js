@@ -57,13 +57,13 @@ const copy = (src) => {
 /** A ready <span class="pf-ikon">. Icon canvases are shared, so each use gets its own copy. */
 export const ikon = (name, cls = '') => h('span.pf-ikon' + (cls ? '.' + cls : ''), { 'aria-hidden': 'true' }, copy(icon(ICONS.includes(name) ? name : 'stjarna')));
 
-/** Any pixel canvas shown at a whole multiple of its size. scale: number or CSS var name. */
+/** Any pixel canvas shown at a whole multiple of its size. scale: css length of one art pixel. */
 export const bild = (canvas, scale = 'var(--px)', cls = '') => {
   const c = copy(canvas);
   c.setAttribute('aria-hidden', 'true');
   c.className = 'pf-bild' + (cls ? ' ' + cls : '');
-  c.style.width = `calc(${c.width}px * ${scale})`;
-  c.style.height = `calc(${c.height}px * ${scale})`;
+  c.style.width = `calc(${c.width} * ${scale})`;
+  c.style.height = `calc(${c.height} * ${scale})`;
   return c;
 };
 
@@ -128,7 +128,7 @@ export function dialog({ name, label, panel, esc = null, ljus = false, vid = nul
   el.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); esc?.(api); }
     // Focus starts on the box itself so it is read from the top. Enter then means "the main button".
-    if (e.key === 'Enter' && e.target === panel) { e.preventDefault(); panel.querySelector('[data-primar]:not(:disabled)')?.click(); }
+    if (e.key === 'Enter' && (e.target === panel || e.target === el)) { e.preventDefault(); panel.querySelector('[data-primar]:not(:disabled)')?.click(); }
     if (e.key !== 'Tab') e.stopPropagation();             // the farm's shortcuts must not react behind a dialog
   });
   el.addEventListener('cancel', (e) => { e.preventDefault(); esc?.(api); });
@@ -293,15 +293,15 @@ function tidning({ again = false } = {}) {
       h('p.tidning-namn', bild(hornPicture(), 'var(--px)', 'tidning-horn'), T?.namn || 'Byahornet'),
       h('p.tidning-ora.hoger', `År ${hud.year}, vecka ${w.week + 1}`)),
     h('section.tidning-topp',
-      h('div.tidning-bild', bild(newsPicture(w, first), 'var(--nyhets-px)')),
+      h('div.tidning-bild', bild(newsPicture(w, first), 'var(--nyhets)')),
       h('div', h('h2', { id: 'tid-h' }, p.title), h('p', p.lead))),
-    h('section.tidning-vader', h('h3', 'Vädret i veckan', h('small', 'mm regn, prickigt = kanske')), prognos(p.forecast)),
+    h('section.tidning-vader', h('h3', 'Vädret', h('small', 'mm regn, prickigt = kanske')), prognos(p.forecast)),
     h('section.tidning-notiser', p.items.slice(0, 2).map((it) => h('div', h('h3', it.head), h('p', it.body)))),
     r && h('section.tidning-tavling',
       h('h3', 'Skörden i byn'),
       h('div.sackar',
         [['Du', r.you, 'du'], ['Bengt-Åke', r.him, 'han']].map(([who, v, tone]) => h('div.sack',
-          bild(sackPicture(v / max, tone), 'var(--px)'),
+          bild(sackPicture(v / max, tone), '2px'),
           h('span', h('b.pf-siffra', ton(v) + ' ton'), h('span', who))))),
       h('p', max <= 1 && !r.you && !r.him ? 'Inget är skördat än. Ingen leder, alla är trevliga.'
         : lead > 0 ? `Du leder med ${ton(lead)} ton.` : lead < 0 ? `Bengt-Åke leder med ${ton(-lead)} ton. Han nämner det gärna.` : 'Exakt lika. Det blir en lång söndag.')),
@@ -333,7 +333,7 @@ function valjBestallning(list) {
     d.close(o.id);
   };
   const panel = h('article.tavla.pf-tra',
-    h('header', h('h2', { id: 'best-h' }, 'Tre vill ha din skörd'), h('p', 'Du hinner med en. Läs vad de behöver och när.')),
+    h('header', h('h2', { id: 'best-h' }, `${['', 'En', 'Två', 'Tre'][list.length] || 'Flera'} vill ha din skörd`), h('p', list.length > 1 ? 'Du hinner med en. Läs vad de behöver och när.' : 'Läs vad som behövs och när.')),
     h('div.pf-dialog-kropp.lappar', list.map((o, i) => {
       const btn = knapp('Lova den här', () => pick(o, note, btn), { attrs: { 'aria-describedby': `lapp-${i}` } });
       const note = h(`section.lapp.${NOTE[i % 3]}`, { id: `lapp-${i}`, 'aria-label': `Beställning från ${o.sender}` },
@@ -422,14 +422,16 @@ async function handelse() {
   let tap = () => tw.end();
   d.el.addEventListener('click', () => tap());
   // Enter on the box completes the text, just like a tap does.
-  d.el.addEventListener('keydown', (ev) => { if (ev.target === panel && (ev.key === 'Enter' || ev.key === ' ')) tap(); });
+  d.el.addEventListener('keydown', (ev) => { if ((ev.target === panel || ev.target === d.el) && (ev.key === 'Enter' || ev.key === ' ')) tap(); });
   await tw.done;
   box.hidden = false;
+  const shown = performance.now();
   if (panel === document.activeElement) buttons[0].focus({ preventScroll: true });
 
   let chosen;
   const answer = new Promise((r) => { chosen = r; });
   const choose = (i) => {
+    if (performance.now() - shown < 250) return;          // the tap that hurried the text must not also decide
     ljud('klick');
     chosen({ i, res: G.do('choose', i) });
   };
@@ -536,7 +538,7 @@ async function rapport() {
       el: h('li.skord' + (x.top ? '.topp' : ''),
         ikon(x.crop, 'pf-ikon-2'),
         h('span.skord-namn', h('b', x.fieldName || names[x.field] || x.field), h('small', x.top ? 'Toppskörd' : `${Math.round(x.pct)} % av full skörd`)),
-        h('span.skord-sackar', { 'aria-hidden': 'true' }, Array.from({ length: sacks }, () => bild(sackPicture(1, x.crop, true), '2'))),
+        h('span.skord-sackar', { 'aria-hidden': 'true' }, Array.from({ length: sacks }, () => bild(sackPicture(1, x.crop, true), '2px'))),
         h('span.skord-tal.pf-siffra', h('b', ton(x.ton) + ' ton'), h('small', kr(x.kr)))),
     };
   });
@@ -548,11 +550,12 @@ async function rapport() {
   const drops = droppar(r.drops);
   const rv = typeof r.rival === 'object' && r.rival ? r.rival : { you: r.ton, him: r.rival };
   const max = Math.max(rv.you || 0, rv.him || 0, 1);
-  const ends = h('div.rapport-slut',
+  const late = [
     h('section.rapport-betyg', drops, h('ul', (r.goals || []).map((g) => h('li' + (g.done ? '.klart' : ''), ikon(g.done ? 'bock' : 'droppe-tom', 'pf-ikon-1'), h('span', g.text, h('span.pf-dold', g.done ? ', klart' : ', inte klart')))))),
     rv.him != null && h('section.rapport-granne', h('h3', 'Skörden i byn'),
-      [['Du', rv.you, 'du'], ['Bengt-Åke', rv.him, 'han']].map(([who, v, t]) => h('div.matt', h('span', who), h('i.' + t, { style: { '--del': String(v / max) } }), h('b.pf-siffra', ton(v) + ' ton')))),
-    r.closing && h('p.rapport-ord', r.closing));
+      [['Du', rv.you, 'du'], ['Bengt-Åke', rv.him, 'han']].map(([who, v, t]) => h('div.matt', h('span', who), h('span.matt-spar', h('i.' + t, { style: { '--del': String(v / max) } })), h('b.pf-siffra', ton(v) + ' ton')))),
+    r.closing && h('p.rapport-ord', r.closing),
+  ].filter(Boolean);
   const run = steg(G.reduced);
   const go = knapp(year >= 5 ? 'Till skördefesten' : 'Vintern kommer', () => d.close(), { gron: true });
   const skip = knapp('Räkna klart', () => run.skip());
@@ -562,7 +565,7 @@ async function rapport() {
     h('div.pf-dialog-kropp.rapport-kropp', { tabindex: '0', role: 'group', 'aria-label': 'Årets skörd' },
       h('div.rapport-lista', h('ol', rows.map((x) => x.el)), rows.length > 0 && h('p.rapport-enhet', `En säck är ${unit} ton.`)),
       h('dl.rapport-summa', sums.map((s) => s.el)),
-      ends),
+      late),
     foot);
   const d = dialog({ name: 'rapport', label: 'rap-h', panel, esc: () => run.skip() });
 
@@ -588,8 +591,8 @@ async function rapport() {
       if (from) s.v.textContent = s === sums[0] ? ton(s.value) : tal(s.value);
       else await run.rakna(s.value, 700, (n) => { s.v.textContent = tal(n, dec); });
     }
-    ends.classList.add('i');
-    if (!run.fast) ends.scrollIntoView({ block: 'nearest' });
+    late.forEach((x) => x.classList.add('i'));
+    if (!run.fast) late[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     await fyllDroppar(drops, run);
     foot.replaceChildren(go);
     if (!panel.contains(document.activeElement) || document.activeElement === document.body) panel.focus({ preventScroll: true });
@@ -897,20 +900,23 @@ function sackPicture(share, tone, small = false) {
       '.kmmmmdddk.',
       '..kkkkkkk..'], { k: PAL.ink, c: C[3], d: C[2], l: B[5], m: B[4] }).toCanvas();
   }
-  const W = 34, H = 40, px = new Px(W, H), hh = Math.round(13 + 22 * Math.max(0, Math.min(1, share))), top = H - 2 - hh, w = Math.round(17 + 11 * share);
+  const W = 40, H = 42, px = new Px(W, H), k = Math.max(0, Math.min(1, share));
+  const hh = Math.round(14 + 19 * k), w = 20 + 14 * k, top = H - 2 - hh, mid = W / 2;
+  // Narrow at the string, quickly round, heaviest low down, and it sags a little where it stands.
+  const half = (t) => (w / 2) * (t < 0.3 ? 0.42 + 0.5 * Math.sqrt(t / 0.3) : 0.92 + 0.08 * Math.sin((t - 0.3) * 2.6) - (t > 0.9 ? 0.05 : 0));
   for (let y = 0; y < hh; y++) {
-    const t = y / (hh - 1), bulge = Math.sin(Math.min(1, t * 1.15 + 0.12) * Math.PI) ** 0.45;
-    const half = Math.max(5, (w / 2) * (0.62 + 0.38 * bulge));
-    for (let x = Math.round(W / 2 - half); x < Math.round(W / 2 + half); x++) {
-      const u = (x + 0.5 - W / 2) / half, lit = 3.3 - u * 1.3 - t * 0.9 + ((x + y * 2) % 4 === 0 ? -0.45 : 0);
-      px.set(x, top + y, B[Math.max(1, Math.min(4, Math.round(lit)))]);
+    const t = y / (hh - 1), r = half(t);
+    for (let x = Math.round(mid - r); x < Math.round(mid + r); x++) {
+      const u = (x + 0.5 - mid) / r, weave = (x + y) % 3 === 0 && (x - y) % 2 === 0 ? 0.4 : 0;
+      const fold = t < 0.34 && Math.abs(u * 5 % 2) < 0.5 ? 0.7 : 0;
+      px.set(x, top + y, B[Math.max(1, Math.min(5, Math.round(4.1 - Math.max(0, u + 0.25) * 2 - t * 0.7 - weave - fold)))]);
     }
   }
-  const band = Math.round(top + hh * 0.52);
-  px.map((x, y) => (y >= band && y < band + 4 ? (x < W / 2 + 3 ? C[2] : C[1]) : undefined));
-  const neck = top - 1;
-  px.rect(W / 2 - 5, neck - 2, 10, 3, (i) => (i % 3 ? B[4] : B[2]));
-  px.rect(W / 2 - 4, neck + 1, 8, 1, PAL.falu[2]);
+  // the tuft above the string, with two ears
+  px.text(mid - 6, top - 6, ['.l.......l..', 'lml.ll..lmd.', '.lmllmllmd..', '..lmmlmmd...', '...lmmmd....', '...rrrrs....'], { l: B[5], m: B[4], d: B[2], r: PAL.falu[2], s: PAL.falu[1] });
+  // a sewn-on label in the owner's colour
+  const ly = Math.round(top + hh * 0.46), lh = Math.max(5, Math.round(hh * 0.3)), lw = Math.round(w * 0.46);
+  px.rect(mid - (lw >> 1), ly, lw, lh, (i, j) => ((i === 0 || j === 0 || i === lw - 1 || j === lh - 1) ? ((i + j) % 2 ? C[1] : C[3]) : C[2]));
   px.outline();
   return px.toCanvas();
 }

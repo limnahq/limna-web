@@ -97,6 +97,8 @@ export const TAPES = {
   vintervind: () => new Tape(3.4, 19).noise({ d: 3.3, f: [[0, 520], [0.35, 1250], [0.65, 800], [1, 480]], q: 3.2, a: 1.1, r: 1.5 }).noise({ d: 3.3, f: 5200, q: 0.8, g: 0.08, a: 1.4, r: 1.5 }).peak(0.45).ends(),
   bjallra: () => { const t = new Tape(0.35, 20); for (const [r1, g] of [[1, 1], [1.13, 0.7], [1.31, 0.5], [1.5, 0.4]]) ring(t, { f: 3300 * r1, g, a: 0.002, parts: [[1, 1, 0.22]] }); return t.peak(0.45).ends(); },
 
+  fro: () => crackle(new Tape(0.42, 30).noise({ d: 0.36, f: [4800, 3000], q: 0.7, g: 0.25, a: 0.08, k: 3 }), 0.02, 0.32, 34, 2600, 7000, 0.6).peak(0.45).ends(),
+
   // the animals
   grodan: () => {
     const t = new Tape(0.62, 24);
@@ -160,8 +162,8 @@ let lastTalk = 0, talk = [];
 const jit = (x) => 1 + (Math.random() - 0.5) * x;
 
 export const ACTS = {
-  klick: (E, t, o) => E.shot('klick', { t, vel: 0.5 * o.vel, rate: jit(0.06) }),
-  tra: (E, t, o) => E.shot('tra', { t, vel: 0.5 * o.vel }),
+  klick: (E, t, o) => E.shot('klick', { t, vel: 0.3 * o.vel, rate: jit(0.06) }),
+  tra: (E, t, o) => E.shot('tra', { t, vel: 0.36 * o.vel }),
   oppna: (E, t, o) => { E.shot('svep', { t, vel: 0.26 * o.vel }); E.note('harpa', tone(E, 0, 66), t + 0.03, 0.5, 0.36 * o.vel, E.near); E.note('harpa', tone(E, 3, 66), t + 0.1, 0.7, 0.4 * o.vel, E.near); },
   stang: (E, t, o) => { E.shot('svep', { t, vel: 0.2 * o.vel, rate: 0.8 }); E.note('harpa', tone(E, 3, 66), t, 0.3, 0.32 * o.vel, E.near); E.note('harpa', tone(E, 0, 66), t + 0.07, 0.5, 0.36 * o.vel, E.near); },
   papper: (E, t, o) => E.shot('papper', { t, vel: 0.5 * o.vel, rate: jit(0.1), room: 0.05 }),
@@ -170,35 +172,35 @@ export const ACTS = {
   'ruta-10': (E, t, o) => drops(E, t, o, [0]),
   'ruta-20': (E, t, o) => drops(E, t, o, [0, 2]),
   'ruta-30': (E, t, o) => drops(E, t, o, [0, 2, 3]),
-  'ruta-0': (E, t, o) => { E.shot('sug', { t, vel: 0.5 * o.vel, rate: jit(0.04) }); E.shot('tra', { t: t + 0.05, vel: 0.12 * o.vel, rate: 0.8 }); },
+  'ruta-0': (E, t, o) => { E.shot('sug', { t, vel: 0.32 * o.vel, rate: jit(0.04) }); E.shot('tra', { t: t + 0.05, vel: 0.12 * o.vel, rate: 0.8 }); },
 
   'traktor-start': (E, t, o) => E.shot('traktor-start', { t, vel: 0.5 * o.vel, pan: o.pan, room: 0.06 }),
   tuta: (E, t, o) => E.shot(o.variant === 'epa' || o.variant === 2 ? 'tuta-epa' : o.variant ? 'tuta-bil' : Math.random() < 0.5 ? 'tuta-epa' : 'tuta-bil', { t, vel: 0.24 * o.vel, pan: o.pan, rate: jit(0.05), room: 0.25 }),
-  torkare: (E, t, o) => E.shot('torkare', { t, vel: 0.42 * o.vel, pan: o.pan, rate: jit(0.06) }),
-  'kanon-start': (E, t, o) => E.shot('kanon-start', { t, vel: 0.5 * o.vel, pan: o.pan, room: 0.12 }),
+  torkare: (E, t, o) => E.shot('torkare', { t, vel: 0.32 * o.vel, pan: o.pan, rate: jit(0.06) }),
+  'kanon-start': (E, t, o) => E.shot('kanon-start', { t, vel: 0.36 * o.vel, pan: o.pan, room: 0.12 }),
   'kanon-tick': (E, t, o) => E.shot('kanon-tick-' + (1 + Math.floor(Math.random() * 3)), { t, vel: 0.4 * o.vel, pan: o.pan, room: 0.08 }),
-  plask: (E, t, o) => E.shot('plask', { t, vel: 0.5 * o.vel, pan: o.pan, rate: jit(0.12), room: 0.1 }),
+  plask: (E, t, o) => E.shot('plask', { t, vel: 0.4 * o.vel, pan: o.pan, rate: jit(0.12), room: 0.1 }),
 
   // the harvest sweep: every tile is the next step of the ladder, past the top it plays on up there
   skord: (E, t, o) => {
     const s = Math.max(0, Math.floor(o.step || 0)), i = s < 13 ? s : [10, 12, 11, 13][s % 4];
     E.shot('skar', { t, vel: 0.34 * o.vel, rate: jit(0.25), pan: o.pan });
-    E.note('kalimba', tone(E, i, 66), t + 0.01, 0.5, 0.5 * o.vel, E.near);
+    E.note('kalimba', tone(E, i, 66), t + 0.01, 0.5, 0.42 * o.vel, E.near);
   },
   'skord-klar': (E, t, o) => {
     E.dip(t); E.shot('stamp', { t, vel: 0.5 * o.vel }); E.shot('tamburin', { t, vel: 0.2 * o.vel, room: 0.2 });
     [0, 2, 3, 5].forEach((s, i) => E.note('harpa', tone(E, s, 60), t + i * 0.035, 1.6, 0.6 * o.vel, E.near));
     [3, 5, 7].forEach((s, i) => E.note('kalimba', tone(E, s, 72), t + 0.12 + i * 0.1, i === 2 ? 1.4 : 0.5, 0.62 * o.vel, E.near));
   },
-  topp: (E, t, o) => { E.dip(t, 0.6, 0.8); [0, 2, 3, 5, 7, 8].forEach((s, i) => E.note('speldosa', tone(E, s, 84), t + i * 0.055, 0.9, (0.36 + i * 0.05) * o.vel, E.near)); E.shot('glitter', { t: t + 0.24, vel: 0.3 * o.vel, room: 0.35 }); },
+  topp: (E, t, o) => { E.dip(t, 0.6, 0.8); [0, 2, 3, 5, 7, 8].forEach((s, i) => E.note('speldosa', tone(E, s, 84), t + i * 0.055, 0.9, (0.28 + i * 0.04) * o.vel, E.near)); E.shot('glitter', { t: t + 0.24, vel: 0.3 * o.vel, room: 0.35 }); },
   mynt: (E, t, o) => E.shot('mynt', { t, vel: 0.36 * o.vel, rate: jit(0.08), room: 0.06 }),
   kaffe: (E, t, o) => E.shot('kaffe', { t, vel: 0.5 * o.vel, room: 0.05 }),
-  larm: (E, t, o) => { for (const [x, s, v] of [[0, 3, 1], [0.24, 0, 0.9], [1.15, 3, 0.5], [1.39, 0, 0.45]]) E.shot('ping', { t: t + x, vel: 0.36 * v * o.vel, rate: hz(tone(E, s, 72)) / hz(76), room: 0.2 }); },
+  larm: (E, t, o) => { for (const [x, s, v] of [[0, 3, 1], [0.24, 0, 0.9], [1.15, 3, 0.5], [1.39, 0, 0.45]]) E.shot('ping', { t: t + x, vel: 0.28 * v * o.vel, rate: hz(tone(E, s, 72)) / hz(76), room: 0.2 }); },
   'boj-ping': (E, t, o) => E.shot('ping', { t, vel: 0.3 * o.vel, rate: hz(tone(E, 2, 74)) / hz(76), pan: o.pan, room: 0.3 }),
   lacka: (E, t, o) => E.shot('lacka', { t, vel: 0.55 * o.vel, pan: o.pan }),
 
   'bestallning-ny': (E, t, o) => {
-    E.shot('tra', { t, vel: 0.42 * o.vel, rate: 0.82 }); E.shot('tra', { t: t + 0.13, vel: 0.5 * o.vel, rate: 0.86 });
+    E.shot('tra', { t, vel: 0.3 * o.vel, rate: 0.82 }); E.shot('tra', { t: t + 0.13, vel: 0.36 * o.vel, rate: 0.86 });
     E.shot('papper', { t: t + 0.3, vel: 0.22 * o.vel, rate: 1.3 });
     E.note('kalimba', tone(E, 3, 72), t + 0.34, 0.3, 0.55 * o.vel, E.near); E.note('kalimba', tone(E, 5, 72), t + 0.48, 1.1, 0.6 * o.vel, E.near);
   },
@@ -218,16 +220,33 @@ export const ACTS = {
     [7, 5, 3, 5, 2, 0].forEach((s, i) => E.note('speldosa', tone(E, s, 80), t + 0.5 + i * 0.24, 1.6, (0.55 - i * 0.03) * o.vel, E.near));
     [0.5, 0.98, 1.46, 1.94].forEach((x, i) => E.shot('bjallra', { t: t + x, vel: 0.14 * o.vel * (1 - i * 0.15), room: 0.3 }));
   },
-  kop: (E, t, o) => { E.shot('kista', { t, vel: 0.6 * o.vel }); E.shot('mynt', { t: t + 0.1, vel: 0.3 * o.vel }); [0, 3, 5].forEach((s, i) => E.note('kalimba', tone(E, s, 72), t + 0.12 + i * 0.07, 0.7, 0.5 * o.vel, E.near)); },
+  kop: (E, t, o) => { E.shot('kista', { t, vel: 0.42 * o.vel }); E.shot('mynt', { t: t + 0.1, vel: 0.3 * o.vel }); [0, 3, 5].forEach((s, i) => E.note('kalimba', tone(E, s, 72), t + 0.12 + i * 0.07, 0.7, 0.5 * o.vel, E.near)); },
   angra: (E, t, o) => { E.shot('svep', { t, vel: 0.24 * o.vel, rate: 0.7 }); [3, 1].forEach((s, i) => E.note('kalimba', tone(E, s, 66), t + i * 0.09, 0.4, 0.42 * o.vel, E.near)); },
 
   grodan: (E, t, o) => E.shot('grodan', { t, vel: 0.42 * o.vel, pan: o.pan, rate: jit(0.12), room: 0.15 }),
   'and-kvack': (E, t, o) => E.shot('and-kvack', { t, vel: 0.36 * o.vel, pan: o.pan, rate: jit(0.12), room: 0.15 }),
-  katt: (E, t, o) => E.shot('katt', { t, vel: 0.4 * o.vel, pan: o.pan, rate: jit(0.14), room: 0.08 }),
-  honan: (E, t, o) => E.shot('honan', { t, vel: 0.34 * o.vel, pan: o.pan, rate: jit(0.14), room: 0.08 }),
+  katt: (E, t, o) => E.shot('katt', { t, vel: 0.3 * o.vel, pan: o.pan, rate: jit(0.14), room: 0.08 }),
+  honan: (E, t, o) => E.shot('honan', { t, vel: 0.26 * o.vel, pan: o.pan, rate: jit(0.14), room: 0.08 }),
   ko: (E, t, o) => E.shot('ko', { t, vel: 0.42 * o.vel, pan: o.pan, rate: jit(0.12), room: 0.3 }),
   aska: (E, t, o) => { E.dip(t, 0.7, 2.5); E.shot('aska', { t, vel: 0.75 * o.vel, pan: o.pan || (Math.random() - 0.5) * 0.8, rate: jit(0.15), room: 0.25 }); },
   fel: (E, t, o) => E.shot('fel', { t, vel: 0.5 * o.vel }),
+
+  // the names the dialogs and the planner use
+  knapp: (E, t, o) => ACTS.klick(E, t, o),
+  nej: (E, t, o) => ACTS.fel(E, t, o),
+  prat: (E, t, o) => ACTS.sag(E, t, o),
+  droppe: (E, t, o) => drops(E, t, o, [Math.min(9, o.step ?? 2)]),
+  flytta: (E, t, o) => { E.shot('svep', { t, vel: 0.14 * o.vel, rate: 1.2 }); E.shot('tra', { t: t + 0.07, vel: 0.3 * o.vel, rate: 0.9 }); },
+  // seven small drops: somebody else filled in the week
+  foresla: (E, t, o) => { E.shot('papper', { t, vel: 0.2 * o.vel, rate: 1.2 }); drops(E, t, { ...o, vel: o.vel * 0.6 }, [0, 1, 2, 3, 4, 5, 7], 0.055); },
+  // off we go: a strum, and the old tractor clears its throat
+  kor: (E, t, o) => { [0, 2, 3, 5].forEach((s, i) => E.note('harpa', tone(E, s, 60), t + i * 0.05, 1.2, 0.55 * o.vel, E.near)); E.shot('traktor-start', { t: t + 0.2, vel: 0.3 * o.vel, room: 0.1 }); },
+  sa: (E, t, o) => { E.shot('fro', { t, vel: 0.5 * o.vel, rate: jit(0.15) }); E.shot('kista', { t: t + 0.3, vel: 0.24 * o.vel, rate: 1.2 }); },
+  skorda: (E, t, o) => { for (let i = 0; i < 4; i++) E.shot('skar', { t: t + i * 0.07, vel: 0.3 * o.vel, rate: 0.9 + i * 0.1 }); },
+  stampel: (E, t, o) => { E.shot('kista', { t, vel: 0.62 * o.vel }); E.shot('papper', { t: t + 0.05, vel: 0.26 * o.vel, rate: 1.4 }); },
+  sack: (E, t, o) => { E.shot('kista', { t, vel: 0.44 * o.vel, rate: jit(0.12) * 0.75 }); E.shot('fro', { t: t + 0.02, vel: 0.24 * o.vel, rate: 0.8 }); },
+  handelse: (E, t, o) => { E.shot('tra', { t, vel: 0.34 * o.vel, rate: 0.74 }); E.shot('tra', { t: t + 0.15, vel: 0.4 * o.vel, rate: 0.78 }); E.note('harpa', tone(E, 3, 66), t + 0.36, 0.9, 0.5 * o.vel, E.near); },
+  fest: (E, t, o) => { ACTS['skord-klar'](E, t, o); [0, 0.33, 0.5, 0.67].forEach((x, i) => E.shot('tamburin', { t: t + 0.2 + x, vel: (i ? 0.16 : 0.22) * o.vel, room: 0.2 })); E.shot('glitter', { t: t + 0.5, vel: 0.24 * o.vel, room: 0.35 }); },
 
   /** opts.who, and either nothing (one syllable per call) or opts.text (a murmured line that follows the words). */
   sag: (E, t, o) => {
@@ -260,9 +279,9 @@ export const ACTS = {
   tyst: () => { for (const s of talk) { try { s.src.stop(); } catch { /* it has already ended */ } } talk = []; },
 };
 
-function drops(E, t, o, steps) {
+function drops(E, t, o, steps, gap = 0.075) {
   steps.forEach((s, i) => {
-    const m = tone(E, s, 72), x = t + i * 0.075, v = (0.8 + i * 0.12) * o.vel;
+    const m = tone(E, s, 78), x = t + i * gap, v = (0.6 + Math.min(i, 3) * 0.04) * o.vel;
     E.shot('droppe', { t: x, vel: 0.46 * v, rate: hz(m) / 880 * jit(0.02), pan: o.pan, room: 0.12 });
     E.note('kalimba', m + 12, x + 0.012, 0.28, 0.2 * v, E.near);      // an octave up, or the two would cancel each other
   });
@@ -270,6 +289,6 @@ function drops(E, t, o, steps) {
 function star(E, t, o, chord, glitter) {
   E.dip(t, 0.5, 1.4);
   E.shot('droppe', { t, vel: 0.4 * o.vel, rate: hz(tone(E, chord[0], 72)) / 880, room: 0.2 });
-  chord.forEach((s, i) => { E.note('speldosa', tone(E, s, 78), t + 0.06 + i * 0.06, 1.8, 0.62 * o.vel, E.near); E.note('harpa', tone(E, s, 66), t + 0.06 + i * 0.06, 1.4, 0.42 * o.vel, E.near); });
+  chord.forEach((s, i) => { E.note('speldosa', tone(E, s, 78), t + 0.06 + i * 0.06, 1.8, 0.5 * o.vel, E.near); E.note('harpa', tone(E, s, 66), t + 0.06 + i * 0.06, 1.4, 0.42 * o.vel, E.near); });
   if (glitter) E.shot('glitter', { t: t + 0.22, vel: glitter * o.vel, room: 0.35 });
 }

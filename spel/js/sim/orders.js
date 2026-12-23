@@ -28,7 +28,7 @@ export function offerOrders(s, week) {
     let L = ORDER.levels[levels[i]];
     // Year one is asked for one harvest only, and nobody asks for more than the farm can grow.
     if (L.harvests > Math.max(1, room(s, crop, week) - 1) || s.year === 1) L = { ...L, harvests: 1, share: L.share * 0.8 };
-    return { id: b.id, crop, harvests: L.harvests, pct: L.pct, due: 4, kr: Math.round(CROP[crop].kr * L.share * L.harvests / 50) * 50, got: 0, status: 'på väg' };
+    return { id: b.id, crop, harvests: L.harvests, pct: L.pct, due: 4, kr: Math.round(CROP[crop].kr * L.share * L.harvests / 50) * 50, got: 0, status: 'på väg', from: s.p.H };
   }).sort((a, b) => a.kr - b.kr);
 }
 export function takeOrder(s, id) {
@@ -38,9 +38,9 @@ export function takeOrder(s, id) {
   s.orders.open = [];
   return { ok: true };
 }
-/** Called when a field is taken in. Returns { id, done, kr } if the harvest went to an order. */
+/** Called when a field is taken in. What was already ripe when the order came does not count. Returns { id, done, kr } if the harvest went to an order. */
 export function orderHarvest(s, f) {
-  const pct = valueOf(f, 0).pct, o = s.orders.active.find((x) => x.crop === f.crop && x.got < x.harvests && x.status === 'på väg' && pct >= x.pct);
+  const pct = valueOf(f, 0).pct, o = s.orders.active.find((x) => x.crop === f.crop && x.got < x.harvests && x.status === 'på väg' && pct >= x.pct && ripeAt(f) > x.from);
   if (!o) return null;
   o.got++;
   const done = o.got >= o.harvests;
@@ -58,6 +58,6 @@ const view = (o) => {
 export const seeOrders = (s) => ({ open: s.orders.open.map(view), active: s.orders.active.map((o) => ({ ...view(o), progress: `${o.got} av ${o.harvests}`, status: o.status })) });
 /** The order a growing field is meant for, if any. */
 export function orderFor(s, f) {
-  const o = f.crop && s.orders.active.find((x) => x.crop === f.crop && x.status === 'på väg' && x.got < x.harvests);
+  const o = f.crop && s.orders.active.find((x) => x.crop === f.crop && x.status === 'på väg' && x.got < x.harvests && ripeAt(f) > x.from);
   return o ? { id: o.id, sender: textOf[o.id].avsandare } : null;
 }

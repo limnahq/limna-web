@@ -86,7 +86,10 @@ export const INSTRUMENTS = {
   },
   dragspel: {
     lo: 48, hi: 76, step: 4, gain: 0.24, loop: true, att: 0.22, rel: 0.25, tilt: [62, -0.28, -4, 4],
-    render: (f) => reed(f, 2, [1, 0.55, 0.32, 0.18, 0.12, 0.07, 0.05, 0.03], [0, 3], 0),
+    render: (f) => {                                                         // two reeds, eight cents apart, either side of the note
+      const n = Math.max(1, Math.round(f * 2 * 0.0046));
+      return reed(f, 2, [1, 0.55, 0.32, 0.18, 0.12, 0.07, 0.05, 0.03], [-Math.floor(n / 2), Math.ceil(n / 2)], 0);
+    },
   },
 };
 

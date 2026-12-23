@@ -13,7 +13,7 @@ import { THEMES, pitch } from './themes.js';
 // sparse 0..1: how many of the unimportant notes are left out.
 const DRESS = {
   titel: {
-    leads: [{ harpa: 0.95 }, { harpa: 0.8, piano: 0.4 }, { klarinett: 0.62, harpa: 0.25 }], second: { harpa: 0.4 }, answer: { kalimba: 0.5 },
+    leads: [{ harpa: 0.92 }, { harpa: 0.72, piano: 0.34 }, { klarinett: 0.62, harpa: 0.25 }], second: { harpa: 0.38 }, answer: { kalimba: 0.5 },
     chord: { piano: 0.4 }, bass: { bas: 0.72 }, pad: { dragspel: 0.34 }, borste: 0.22, sparse: 0.1, tempo: 1,
   },
   plan: {
@@ -37,8 +37,8 @@ const DRESS = {
     chord: { piano: 0.32 }, bass: { bas: 0.4 }, pad: { dragspel: 0.18 }, sparse: 0.2, tempo: 1,
   },
   fest: {
-    leads: [{ harpa: 1 }, { klarinett: 0.66, harpa: 0.55 }, { harpa: 0.9, kalimba: 0.35 }], second: { klarinett: 0.36 }, answer: { kalimba: 0.5 },
-    chord: { dragspel: 0.5, harpa: 0.36 }, bass: { bas: 0.95 }, pad: {}, borste: 0.4, stamp: 0.7, tamburin: 0.34, sparse: 0, tempo: 1.04,
+    leads: [{ harpa: 0.9 }, { klarinett: 0.66, harpa: 0.55 }, { harpa: 0.9, kalimba: 0.35 }], second: { klarinett: 0.36 }, answer: { kalimba: 0.5 },
+    chord: { dragspel: 0.5, harpa: 0.36 }, bass: { bas: 0.78 }, pad: {}, borste: 0.4, stamp: 0.55, tamburin: 0.34, sparse: 0, tempo: 1.04,
   },
 };
 
@@ -148,7 +148,7 @@ function arrange(theme, fam, r) {
     // cs = voiced chords, positions relative to off
     cs.forEach((c, i) => {
       const u = off + c.u, [a, b, d] = c.v, next = cs[i + 1] || cs[0], f = { flat: 0 }, half = c.d < M;
-      const rootFlat = c.flat && theme.scale === 'dur', low = (s) => { let x = s; while (pitch(theme, x) > 52) x -= 7; while (pitch(theme, x) < 40) x += 7; return x; };
+      const rootFlat = c.flat && theme.scale === 'dur', low = (s) => { let x = s; while (pitch(theme, x) > 50) x -= 7; while (pitch(theme, x) < 38) x += 7; return x; };
       // the lowered-seventh chord: its root is the only altered note
       const fl = (s) => ({ flat: rootFlat && (s - c.step) % 7 === 0 ? 1 : 0 });
       const root = low(c.step), fifth = low(c.step + 4), third = low(c.step + 2), ch = (at1, dd, w, tones, imp = 1, roll = 0.016) => tones.forEach((s, k) => add('chord', u + at1, dd, s, w * (1 - k * 0.05), { ...fl(s), lag: k * roll, imp }));
@@ -277,7 +277,7 @@ class Deck {
 export class Music {
   /** ticker(t, weight, back, turn) plays the sprinkler; look() -> { night 0..1, dry 0..1 } for the mood 'vecka'. */
   constructor(E, { seed = 1, ticker = () => {}, look = () => ({ night: 0, dry: 0 }) } = {}) {
-    Object.assign(this, { E, ticker, look, r: rng(seed), mood: null, family: null, dress: null, piece: null, old: [], nextAt: 0, turn: {}, night: 0 });
+    Object.assign(this, { E, ticker, look, r: rng(seed), mood: null, family: null, dress: null, piece: null, old: [], nextAt: 0, turn: {} });
     this.key = { root: 67, minor: false };
   }
 
@@ -286,10 +286,9 @@ export class Music {
     if (mood && !MOODS[mood]) mood = null;
     if (mood === this.mood) return;
     const [family, dress] = mood ? MOODS[mood] : [null, null];
-    if (family && family === this.family) { this.mood = mood; this.dress = dress; return; }
+    if (family && family === this.family) { this.mood = mood; this.dress = dress; if (this.piece) this.piece.dress = dress; return; }
     this.retire(now, mood ? 1.4 : 1.8);
     this.mood = mood; this.family = family; this.dress = dress;
-    this.night = dress === 'natt' ? 1 : dress === 'auto' ? this.look().night : 0;
     this.nextAt = now + (this.old.length ? 1.1 : 0.25);
   }
 
@@ -301,32 +300,35 @@ export class Music {
     this.piece = null;
   }
 
+  // A piece carries its own clothes (dress, night 0..1, dry), so that one that is
+  // fading out does not change style with the new mood.
+
   /** Dressed for the moment: [[dress, share], ...] */
-  wear() {
-    if (this.family !== 'vecka') return [[DRESS[this.dress], 1]];
-    const a = this.look(), dry = this.dry ? 1 : 0;
-    const n = this.night, base = dry ? DRESS.torka : DRESS.dag;
+  wear(p) {
+    if (p.family !== 'vecka') return [[DRESS[p.dress], 1]];
+    const n = p.night;
     // a dry night is still a night, only thinner
-    return this.dress === 'torka' || (this.dress === 'auto' && a.dry > 0.6 && dry) ? [[base, 1 - n * 0.4], [DRESS.natt, n * 0.4]] : [[DRESS.dag, 1 - n], [DRESS.natt, n]];
+    return p.dry ? [[DRESS.torka, 1 - n * 0.4], [DRESS.natt, n * 0.4]] : [[DRESS.dag, 1 - n], [DRESS.natt, n]];
   }
+  nightGoal(p) { return p.dress === 'natt' ? 1 : p.dress === 'dag' ? 0 : this.look().night; }
 
   start(t) {
     const fam = FAMILY[this.family], i = this.turn[this.family] ?? 0;
     // walk through the tune book in order, so that nothing comes back too soon
     const theme = THEMES[fam.tunes[i % fam.tunes.length]];
     this.turn[this.family] = i + 1;
-    this.dry = this.wantDry();
     const seed = Math.floor(this.r() * 1e6);
-    this.piece = Object.assign(arrange(theme, fam, rng(seed)), { deck: new Deck(this.E), i: 0, u0: 0, t0: t, bar: 0, r: rng(seed + 1), lastT: t });
+    this.piece = Object.assign(arrange(theme, fam, rng(seed)), { deck: new Deck(this.E), i: 0, u0: 0, t0: t, r: rng(seed + 1), lastT: t, family: this.family, dress: this.dress });
+    this.piece.dry = this.wantDry(this.piece); this.piece.night = this.nightGoal(this.piece);
     this.tempo(this.piece);
-    this.setKey(theme);
+    this.setKey(this.piece);
     if (this.E.log) this.E.log.push({ piece: theme.id, name: theme.name, t, mood: this.mood });
   }
-  wantDry() { return this.dress === 'torka' || (this.dress === 'auto' && this.look().dry > 0.6); }
-  setKey(theme) { this.key = { root: theme.root, minor: this.dry || theme.scale === 'dorisk' || theme.scale === 'moll' }; }
+  wantDry(p) { return p.dress === 'torka' || (p.dress === 'auto' && this.look().dry > 0.6); }
+  setKey({ theme, dry }) { this.key = { root: theme.root, minor: dry || theme.scale === 'dorisk' || theme.scale === 'moll' }; }
 
   tempo(p) {
-    const w = this.wear(), f = w.reduce((a, [d, s]) => a + d.tempo * s, 0) / w.reduce((a, [, s]) => a + s, 0);
+    const w = this.wear(p), f = w.reduce((a, [d, s]) => a + d.tempo * s, 0) / w.reduce((a, [, s]) => a + s, 0);
     const rit = p.u0 >= p.ritAt ? 1 - 0.14 * clamp((p.u0 - p.ritAt) / p.meter + 0.4, 0, 1.4) : 1;
     p.spu = 30 / (p.theme.bpm * f * rit);
   }
@@ -370,8 +372,8 @@ export class Music {
         if (t > until) return false;
         if (!e && barEnd >= p.len) return true;
         p.u0 = barEnd; p.t0 = t;
-        const dry = this.family === 'vecka' ? this.wantDry() : false;     // changes colour on the bar line
-        if (dry !== this.dry && p === this.piece) { this.dry = dry; this.setKey(p.theme); }
+        const dry = this.wantDry(p);                                      // changes colour on the bar line
+        if (dry !== p.dry) { p.dry = dry; if (p === this.piece) this.setKey(p); }
         this.tempo(p);
         continue;
       }
@@ -385,16 +387,13 @@ export class Music {
   play(p, e, t) {
     const { E } = this, dt = Math.max(0, t - p.lastT);
     p.lastT = t;
-    if (this.family === 'vecka') {
-      const goal = this.dress === 'natt' ? 1 : this.dress === 'dag' ? 0 : this.look().night;
-      this.night += (goal - this.night) * (1 - Math.exp(-dt / 0.9));
-    }
-    const r = p.r, theme = p.theme, scale = this.dry && this.family === 'vecka' ? 'dorisk' : theme.scale;
-    let wear = this.wear();
+    p.night += (this.nightGoal(p) - p.night) * (1 - Math.exp(-dt / 0.9));
+    const r = p.r, theme = p.theme, scale = p.dry ? 'dorisk' : theme.scale;
+    let wear = this.wear(p);
     if (e.when) {                                                        // written for one light only: fades with it
-      const n = this.dry || this.dress === 'torka' ? 1 : this.night, share = e.when === 'natt' ? n : 1 - n;
+      const n = p.dry ? 1 : p.night, share = e.when === 'natt' ? n : 1 - n;
       if (share < 0.12) return;
-      wear = wear.length > 1 && !this.dry ? [[e.when === 'natt' ? DRESS.natt : DRESS.dag, share]] : wear;
+      if (!p.dry) wear = [[e.when === 'natt' ? DRESS.natt : DRESS.dag, share]];
     }
     if (e.role === 'tick') {
       const s = wear.reduce((a, [d, v]) => a + (d.tick || 0) * v, 0);

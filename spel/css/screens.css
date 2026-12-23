@@ -426,7 +426,7 @@
 /* ---- Byahornet ----------------------------------------------------------- */
 
 .tidning {
-  --nyhets-px: 2;
+  --nyhets: 2px;
   --blad: #ece3cd;
   width: min(100%, 560px);
   padding: 0 10px 10px;
@@ -436,7 +436,7 @@
 }
 .sk-tidning { padding: 8px 14px 14px 8px; }
 .tidning .pf-ikon, .tidning .prognos .pf-ikon { image-rendering: pixelated; }
-.tidning-kropp { display: grid; gap: var(--m-3); align-content: start; }
+.tidning-kropp { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--m-3); align-content: start; padding-bottom: var(--m-3); }
 .tidning-huvud { display: grid; grid-template-columns: 1fr 1fr; padding: var(--m-2) 0 4px; border-bottom: 4px double var(--black); }
 .tidning-namn { grid-area: 1 / 1 / 2 / 3; display: flex; align-items: center; justify-content: center; gap: var(--m-2); font: 700 34px/1 var(--typ-px); letter-spacing: .01em; }
 .tidning-ora { grid-row: 2; padding-top: 4px; font: 500 var(--t-1)/1.2 var(--typ-px); }
@@ -444,13 +444,12 @@
 .pf-skarm .tidning h2 { font: 700 26px/1.05 var(--typ-px); }
 .tidning-topp { display: grid; gap: var(--m-2); }
 .tidning-topp p { margin-top: 4px; }
-.tidning-bild { box-sizing: content-box !important; width: calc(160px * var(--nyhets-px)); max-width: calc(100% - 4px); overflow: hidden; border: 2px solid var(--black); height: 128px; display: flex; align-items: flex-end; justify-content: center; }
-.tidning-bild > .pf-bild { width: calc(160px * var(--nyhets-px)); height: calc(72px * var(--nyhets-px)); }
+.tidning-bild { box-sizing: content-box !important; width: calc(160 * var(--nyhets)); max-width: calc(100% - 4px); overflow: hidden; border: 2px solid var(--black); height: 128px; display: flex; align-items: flex-end; justify-content: center; }
 .tidning-notiser { display: grid; gap: var(--m-3); }
 .tidning-notiser p, .tidning-tips p { font-size: var(--t-2); line-height: 1.45; }
 .tidning section > h3 { display: flex; justify-content: space-between; align-items: baseline; gap: var(--m-2); white-space: nowrap; padding-bottom: 4px; border-bottom: 2px solid var(--black); }
 .tidning section > h3 small { font: 500 var(--t-1)/1 var(--typ-text); color: var(--brun); }
-.tidning-tips { padding: var(--m-2) var(--m-3) var(--m-3); border: 2px dashed var(--brun); }
+.tidning-tips { align-self: start; padding: var(--m-2) var(--m-3) var(--m-3); border: 2px dashed var(--brun); }
 .pf-skarm .tidning-tips > h3 { border: 0; padding: 0; }
 .tidning > .pf-dialog-fot { padding-top: 10px; border-top: 2px solid var(--black); }
 .tidning > .pf-dialog-fot .pf-knapp { flex: 1; }
@@ -474,6 +473,7 @@
 .sackar { display: flex; justify-content: space-around; gap: var(--m-3); padding: var(--m-2) 0; }
 .sack { display: flex; align-items: flex-end; gap: var(--m-2); }
 .sack > span { display: grid; line-height: 1.25; }
+.sack .pf-bild { margin-bottom: -2px; }
 .sack b { font-size: var(--t-3); font-weight: 600; }
 .tidning-tavling > p { font-size: var(--t-2); }
 
@@ -488,7 +488,7 @@
 .lapp.gul { background: #f4e19a; }
 .lapp.gradde { background: #fbf8ef; margin-left: 6px; margin-right: -2px; }
 .lapp.bla { background: #c6efe0; margin-left: 2px; }
-.lapp-nal { position: absolute; top: calc(-6px * var(--px)); left: 50%; z-index: 1; }
+.lapp-nal { position: absolute; top: calc(-5 * var(--px)); left: calc(50% + 10px); z-index: 1; }
 .lapp-topp { display: flex; align-items: center; gap: var(--m-3); }
 .lapp-vem { position: relative; flex: none; --foto: 1; }
 .lapp-vem .pf-portratt { box-shadow: 0 0 0 2px var(--black); }
@@ -559,7 +559,7 @@
 .rapport > header p { font: 500 var(--t-2)/1.2 var(--typ-px); color: var(--teal); }
 .rapport > header h2 { font-size: 26px; }
 .rapport-kropp { display: grid; gap: var(--m-3); align-content: start; padding: 0 var(--m-1); }
-.skord { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 2px var(--m-2); padding: 7px 0 6px; border-bottom: 2px dotted var(--papper-3); opacity: 0; }
+.skord { display: grid; grid-template-columns: 32px 1fr auto; grid-auto-flow: dense; align-items: center; gap: 2px var(--m-2); padding: 7px 0 6px; border-bottom: 2px dotted var(--papper-3); opacity: 0; }
 .skord.i { opacity: 1; }
 .skord-namn, .skord-tal { display: grid; line-height: 1.25; }
 .skord-namn b { font: 600 var(--t-3)/1.2 var(--typ-px); }
@@ -573,19 +573,20 @@
 @keyframes sack-in { from { transform: translateY(-14px); } }
 .mindre-rorelse .skord-sackar > .i { animation: none; }
 .rapport-enhet { padding-top: 6px !important; font-size: var(--t-1); color: var(--brun); }
-.rapport-summa { display: grid; grid-template-columns: 1fr 1fr; gap: var(--m-2); }
+.rapport-summa { display: grid; grid-template-columns: 1fr 1fr; gap: var(--m-2); align-content: start; }
 .rapport-summa > div { padding: var(--m-2) var(--m-3); background: var(--papper-2); }
 .rapport-summa dt { font-size: var(--t-1); line-height: 1.2; }
 .rapport-summa dd b { font: 600 var(--t-4)/1.2 var(--typ-px); }
 .rapport-summa .viktig { background: var(--teal); color: var(--papper-ljus); }
-.rapport-slut { display: grid; gap: var(--m-3); visibility: hidden; }
-.rapport-slut.i { visibility: visible; }
+.rapport-betyg, .rapport-granne, .rapport-ord { visibility: hidden; }
+.rapport-kropp > .i { visibility: visible; }
 .rapport-betyg { display: grid; justify-items: center; gap: var(--m-2); }
 .rapport-betyg ul { width: 100%; display: grid; gap: 4px; }
 .rapport-betyg li { display: flex; align-items: center; gap: var(--m-2); }
 .rapport-betyg li.klart { font-weight: 600; }
 .rapport-granne h3 { padding-bottom: 6px; }
 .matt { display: grid; grid-template-columns: 82px 1fr 78px; align-items: center; gap: var(--m-2); padding: 3px 0; }
+.matt-spar { display: block; }
 .matt i { display: block; height: 14px; width: calc(var(--del) * 100%); min-width: 4px; box-shadow: inset 0 0 0 2px var(--black), inset 0 5px 0 0 #ffffff40; }
 .matt i.du { background: var(--teal); }
 .matt i.han { background: #9b3437; }
@@ -708,7 +709,7 @@
 
   .brev, .rapport, .slut, .om { width: min(100%, 680px); }
   .tidning, .tavla { width: 100%; max-width: 900px; }
-  .tidning-kropp { grid-template-columns: 1.1fr 1fr; gap: var(--m-2) var(--m-4); }
+  .tidning-kropp { grid-template-columns: 324px minmax(0, 1fr); gap: var(--m-2) var(--m-4); }
   .tidning-huvud { grid-column: 1 / 3; grid-template-columns: 1fr auto 1fr; align-items: end; padding-top: 6px; }
   .tidning-namn { grid-area: 1 / 2; font-size: 28px; }
   .tidning-ora { grid-row: 1; padding-bottom: 2px; }
@@ -722,17 +723,30 @@
   .tavla > header { display: flex; align-items: baseline; gap: var(--m-3); padding: var(--m-1) var(--m-3); margin-bottom: var(--m-1); }
   .lappar { grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .aktiva .lappar { grid-template-columns: repeat(2, 1fr); }
-  .lapp { display: flex; flex-direction: column; padding: 12px 10px 8px; }
+  .lapp, .lapp.gradde, .lapp.bla { display: flex; flex-direction: column; margin: 0; padding: 10px 10px 6px; }
   .lapp > .pf-knapp { margin-top: auto; }
-  .lapp dl > div { grid-template-columns: 62px 1fr; }
+  .lapp-vem .pf-portratt { display: none; }
+  .lapp-vem:not(.utan) .pf-ikon { position: static; }
+  .tavla:not(.aktiva) .lapp h3 { font-size: var(--t-2); }
+  .tavla:not(.aktiva) .lapp-text { font-size: 15px; line-height: 1.25; margin-top: 4px !important; }
+  .tavla:not(.aktiva) .lapp dl { display: grid; grid-template-columns: 1fr auto; margin: 4px 0; }
+  .tavla:not(.aktiva) .lapp dl > div { display: block; padding-top: 3px; font-size: 15px; }
+  .tavla:not(.aktiva) .lapp dl > div > * { display: inline; }
+  .tavla:not(.aktiva) .lapp dl > :first-child { grid-column: 1 / 3; }
+  .tavla:not(.aktiva) .lapp dl > * { white-space: nowrap; }
+  .tavla:not(.aktiva) .lapp dl > :first-child { white-space: normal; }
+  .tavla:not(.aktiva) .lapp dl dt { margin-right: 4px; }
+  .tavla:not(.aktiva) .lapp dl > :first-child dt, .tavla:not(.aktiva) .lapp dl > :last-child dt { display: none; }
 
   .samtal { grid-template-columns: auto 1fr; align-items: end; }
   .samtal.utan { grid-template-columns: 1fr; }
   .samtal-bild { margin: 0 calc(-3 * var(--px)) 0 0; }
   .samtal-val { grid-template-columns: 1fr 1fr; }
 
-  .rapport-kropp { grid-template-columns: 1.2fr 1fr; }
-  .rapport-slut { grid-column: 1 / 3; }
+  .rapport-kropp { grid-template-columns: 1.2fr 1fr; gap: var(--m-3) var(--m-4); }
+  .rapport-lista { grid-row: 1 / 3; }
+  .rapport-ord, .rapport-granne { grid-column: 1 / 3; }
+  .rapport > header { display: flex; align-items: baseline; justify-content: space-between; flex-direction: row-reverse; }
 
   .sk-butik { place-items: end; }
   .butik { width: 62%; height: 100%; }
@@ -756,8 +770,10 @@
   .dagens .pf-dialog-kropp { display: grid; grid-template-columns: auto 1fr; gap: 0 var(--m-5); text-align: left; }
   .dagens .droppar { --dropp: 4; grid-area: 1 / 1 / 6 / 2; align-items: center; padding: 0; }
   .dagens-rad { padding-top: var(--m-1) !important; }
+  .dagens-poang { display: flex; align-items: baseline; gap: var(--m-2); }
   .dagens-poang b { font-size: 44px; }
   .dagens > .pf-dialog-fot { padding-top: var(--m-3); }
+  .dagens > .pf-dialog-fot > .pf-knapp, .dagens > .pf-dialog-fot > .pf-knapp-gron { flex: 1 1 auto; }
   .meny { width: min(100%, 660px); }
   .meny h2 { padding-bottom: var(--m-1); }
   .meny .pf-dialog-kropp { grid-template-columns: 1fr 1.2fr; gap: var(--m-2) var(--m-3); align-items: start; }
@@ -782,7 +798,7 @@
   .arskort { width: 560px; padding: var(--m-3); }
   .arskort-ark { padding: var(--m-5); }
 
-  .tidning { --nyhets-px: 3; width: 940px; padding: 0 24px 16px; }
+  .tidning { --nyhets: 3px; width: 940px; padding: 0 24px 16px; }
   .tidning-kropp { grid-template-columns: 484px 1fr; gap: var(--m-4) var(--m-5); }
   .tidning-huvud { grid-column: 1 / 3; grid-template-columns: 1fr auto 1fr; align-items: end; padding-top: var(--m-4); }
   .tidning-namn { grid-area: 1 / 2; font-size: 60px; }
@@ -824,6 +840,9 @@
   .pf-skarm .rapport > header h2 { font-size: 34px; }
   .rapport-kropp { grid-template-columns: 1.25fr 1fr; gap: var(--m-3) var(--m-5); padding-top: var(--m-2); }
   .rapport-lista { grid-row: 1 / 3; }
+  .rapport-betyg { grid-column: 2; }
+  .rapport-granne { grid-area: 3 / 1; }
+  .rapport-ord { grid-area: 3 / 2; align-self: center; }
   .skord { grid-template-columns: 32px 130px 1fr auto; }
   .skord-sackar { grid-column: 3; grid-row: 1; }
   .skord-tal { grid-column: 4; }

@@ -15,7 +15,7 @@ const growing = (s, H) => s.p.fields.filter((f) => f.crop && !isRipe(f, H));
 const tonightJobs = (s, i) => Object.entries(s.plan[i] || {}).flatMap(([m, jobs]) => jobs.map((j, k) => ({ ...j, machine: m, first: k === 0 })));
 const take = (s, givas) => { const x = Math.min(s.p.pond, givas * GIVA); s.p.pond -= x; s.p.led.given += x; return x; };
 const cup = (s, n = 1) => { s.p.coffee = Math.max(0, s.p.coffee - n); };
-const joy = (s) => { s.joy++; return eff('hjarta', 'Byn pratar gott om dig'); };
+const joy = (s) => { s.joy++; return eff('hjarta', 'Byn pratar gott om dig. Allt säljs 1 % dyrare'); };
 const strikeNight = (s, i) => { s.plan[i] = {}; };
 const f_ = (s, id) => s.p.fields.find((f) => f.id === id);
 const lose = (f, pct) => { f.P = Math.max(40, f.P - pct); f.dryH += 12; };
@@ -158,7 +158,7 @@ const EVENTS = {
   skolklass: {
     weight: 25,
     at: (s, c) => s.year > 1 && c.w === 0 && c.i >= 1 && c.i <= 4 && c.h === 5,
-    choose(s, i) { if (i === 0) { take(s, 1); s.joy++; return { effects: [eff('damm', '1 giva mindre'), joy(s)] }; } return { effects: [eff('hjarta', 'Tjugotvå nya experter på grodor')] }; },
+    choose(s, i) { if (i === 0) { take(s, 1); return { effects: [eff('damm', '1 giva mindre'), joy(s)] }; } return { effects: [eff('hjarta', 'Tjugotvå nya experter på grodor')] }; },
   },
   egenkontroll: {
     weight: 30,

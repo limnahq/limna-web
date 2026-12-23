@@ -79,6 +79,8 @@ button.hud-skylt { cursor: pointer; }
 
 /* ---- the plan --------------------------------------------------------------- */
 
+/* #ui lets taps through to the farm; the panels take theirs back */
+.pl, .fa { pointer-events: auto; }
 .pl {
   --namn: 68px; --rad: 44px;
   position: fixed; z-index: var(--z-plan); left: 0; right: 0; bottom: 0; margin: 0 auto;
@@ -94,7 +96,7 @@ button.hud-skylt { cursor: pointer; }
 .pl-fall { flex: none; }
 .pl-rubrik { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
 .pl-rubrik-text { flex: 1; min-width: 0; }
-.pl-titel { font: 600 1.125rem/1.15 var(--typ-px); }
+.pl-titel { font: 600 1.125rem/1.15 var(--typ-px); text-wrap: balance; }
 .pl-not { font-size: .8125rem; line-height: 1.25; color: var(--brun); }
 .pl[data-varnar][data-lage="oppen"] .pl-titel, .pl.pl-nej .pl-titel { font: 600 .8125rem/1.3 var(--typ-text); color: var(--larm-text); }
 .pl-varn-n { font-size: .8125rem; color: var(--larm-text); }
@@ -155,6 +157,10 @@ button.hud-skylt { cursor: pointer; }
 .pl-ruta[data-ton="bra"], .pl-mark[data-ton="bra"] { background-image: var(--jord-bra) !important; }
 .pl-ruta[data-ton="blot"], .pl-mark[data-ton="blot"] { background-image: var(--jord-blot) !important; }
 .pl-ruta[data-ton="mogen"], .pl-mark[data-ton="mogen"] { background-image: var(--jord-mogen) !important; }
+/* the cracked tile is twice as big; every other cell shows its other half */
+.pl .pl-ruta[data-ton="torr"], .pl .pl-mark[data-ton="torr"], .pl-jord[data-ton="torr"], .fa-jord[data-ton="torr"] { background-size: 80px 80px !important; }
+.pl .pl-rad > .pl-ruta:nth-child(even) { background-position: -40px 0; } .pl .pl-rad:nth-child(even) > .pl-ruta { background-position-y: -40px; }
+.pl .pl-ruta > .pl-mark { background-position: inherit; }
 .pl-ruta[data-vald] { box-shadow: inset 2px 0 0 var(--guld), inset -2px 0 0 var(--guld); }
 .pl-ruta[data-vald]::before { content: ""; position: absolute; inset: 0; z-index: 2; box-shadow: inset 2px 0 0 var(--guld), inset -2px 0 0 var(--guld); pointer-events: none; }
 .pl-ruta > i {
@@ -208,6 +214,9 @@ button.hud-skylt { cursor: pointer; }
 .pl-stapel[data-over] { box-shadow: inset 0 0 0 1px var(--larm); }
 .pl-info { height: 18px; display: flex; align-items: center; justify-content: center; gap: 1px; font: 500 .75rem/1 var(--typ-px); white-space: nowrap; }
 .pl-info .pf-ikon + .pf-ikon { margin-left: -8px; }
+/* a night off has no hours to show, so its two words get both lines */
+.pl-fotknapp[data-vila] .pl-staplar { display: none; }
+.pl-fotknapp[data-vila] .pl-info { flex: 1; flex-direction: column; gap: 3px; } .pl-fotknapp[data-vila] .pl-plus { margin: 0; }
 .pl-tim[data-over] { color: var(--larm-text); font-weight: 700; }
 .pl-vila { color: var(--brun); } .pl-plus { color: var(--teal); margin-left: 2px; font-weight: 600; }
 .pl-damm { position: absolute; left: var(--namn); right: 0; bottom: 0; width: calc(100% - var(--namn)); height: var(--dammh); image-rendering: pixelated; pointer-events: none; }

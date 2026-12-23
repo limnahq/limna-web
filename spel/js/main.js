@@ -17,8 +17,8 @@ const SETTINGS = 'sista-droppen-val';
 const DAILY = 'sista-droppen-dagens';
 
 // Real seconds per game hour at 1x. Days hurry past, nights are the show.
-const DAY_HOURS_PER_SECOND = 16 / 3.4;
-const NIGHT_HOURS_PER_SECOND = 8 / 6.4;
+const DAY_HOURS_PER_SECOND = 15 / 3.2;
+const NIGHT_HOURS_PER_SECOND = 9 / 6.8;
 
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -158,11 +158,19 @@ game.harvest = finishHarvest;
 function handle(events) {
   for (const ev of events) {
     scene.event(ev);
+    audio.event?.(ev);
     game.emit('event', ev);
   }
 }
 
-const rate = (hour) => (hour >= 5 && hour < 21 ? DAY_HOURS_PER_SECOND : NIGHT_HOURS_PER_SECOND);
+/** One mood per part of the game; the week follows the clock and the drought by itself. */
+function mood(world) {
+  if (!game.active) return 'titel';
+  if (world.dance || game.state.phase === 'final') return 'fest';
+  return { plan: 'plan', spel: 'vecka', handelse: 'vecka', rapport: 'vinter', vinter: 'vinter' }[game.state.phase] || 'plan';
+}
+
+const rate = (hour) => (hour >= 5 && hour < 20 ? DAY_HOURS_PER_SECOND : NIGHT_HOURS_PER_SECOND);
 
 let last = performance.now();
 let sinceSave = 0, sinceSound = 0;
@@ -189,7 +197,7 @@ function frame(now) {
   }
   scene.frame(dt, world);
   sinceSound += dt;
-  if (sinceSound > 0.2) { sinceSound = 0; audio.scene?.(world); }
+  if (sinceSound > 0.2) { sinceSound = 0; audio.music(mood(world)); audio.scene(world, scene.cam); }
 }
 
 addEventListener('visibilitychange', () => {
@@ -210,7 +218,17 @@ attract();
 game.ui = Object.fromEntries(Object.entries({ hud, plan, field, tutorial, screens })
   .map(([name, mod]) => [name, mod.mount(root, game)]));
 game.emit('titel');
-requestAnimationFrame(frame);
-document.documentElement.classList.add('redo');
 if (params.has('debug')) window.game = game;
-if (params.get('start')) game.start(params.get('start'));
+
+/** Paint the farm in small bites behind the loading screen, then open the gate. */
+const LINES = ['Pumpen startar.', 'Slangen rullas ut.', 'Hunden letar upp sin pinne.', 'Bojen piper till.'];
+const loadingText = document.getElementById('laddtext');
+(function load() {
+  const done = scene.warm(24, sim.see.world(demo));
+  loadingText.textContent = LINES[Math.min(LINES.length - 1, Math.floor(done * LINES.length))];
+  if (done < 1) { setTimeout(load, 0); return; }
+  document.documentElement.classList.add('redo');
+  last = performance.now();
+  requestAnimationFrame(frame);
+  if (params.get('start')) game.start(params.get('start'));
+})();

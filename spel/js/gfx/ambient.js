@@ -21,7 +21,7 @@ const dirOf = (dx, dy, was = 0) => (Math.abs(dx) + Math.abs(dy) < 1e-4 ? was : M
 export const BENCH = { x: 24.6, y: 29.25 };
 const DOOR = { x: 23.4, y: 29.3 };
 const BENGT = { x: 46.35, y: 33.4 };
-const GRAZE = { x0: 49.4, y0: 14.6, x1: 54.6, y1: 18.6 };      // Törstarp has no cows. The neighbour does.
+const GRAZE = { x0: 58.6, y0: 17.6, x1: 63.4, y1: 21.4 };      // Törstarp has no cows. The neighbour does.
 const STORK = [{ x: 19.6, y: 9.4 }, { x: 35.6, y: 8.3 }, { x: 30.4, y: 24.8 }, { x: 47, y: 18.6 }, { x: 20.4, y: 8 }];
 const DEER = [{ x: 22, y: 35.6 }, { x: 30, y: 38 }, { x: 5.4, y: 29 }, { x: 30.5, y: 25 }];
 const POLE = SPOTS.majstang;
@@ -266,7 +266,7 @@ export function createAmbient({ flowers = [], reduced = false, sound = () => {},
       const dx = tx - d.x, dy = ty - d.y, L = Math.hypot(dx, dy);
       const v = Math.min(L * 1.5, d.fright > 0 ? 2.4 : 0.55);
       d.fright = Math.max(0, (d.fright || 0) - dt);
-      if (L > 0.05) { d.x += (dx / L) * v * dt; d.y += (dy / L) * v * dt; d.dir = dirOf(dx, dy, d.dir); d.pose = 'ga'; }
+      if (L > 0.05) { d.x += (dx / L) * v * dt; d.y += (dy / L) * v * dt; d.dir = dirOf(dx, dy, d.dir); }
       for (const o of ducks) {                                  // room for the tail
         const ex = d.x - o.x, ey = d.y - o.y, e = Math.hypot(ex, ey);
         if (o !== d && e < 0.42 && e > 0) { d.x += (ex / e) * (0.42 - e) * dt * 2; d.y += (ey / e) * (0.42 - e) * dt * 2; }
@@ -462,7 +462,8 @@ export function createAmbient({ flowers = [], reduced = false, sound = () => {},
     } else {
       boat.variant = 1; crew = null;
       for (let i = 0; i < 4; i++) {
-        const g = guest('student' + (i + 1), 'student' + (i + 1), JETTY.x - 0.4 + i * 0.55, JETTY.y + 0.75 + (i % 2) * 0.35, { id: 'studenter', life: 26, h: 21, dir: 3, stay: true });
+        const [gx, gy] = [[22.9, 15.6], [22.1, 15.9], [23.2, 16.5], [22.3, 16.9]][i];
+        const g = guest('student' + (i + 1), 'student' + (i + 1), gx, gy, { id: 'studenter', life: 26, h: 21, dir: 3, stay: true });
         g.act('vinka', 2);
       }
     }

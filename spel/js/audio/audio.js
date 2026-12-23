@@ -28,7 +28,7 @@ export function createBand(ctx, opts = {}) {
   const E = createEngine(ctx, opts);
   for (const set of [TAPES, LOOPS, CALLS]) for (const [k, f] of Object.entries(set)) E.recipes.set(k, f);
   // effects that play on instruments share one small strip with a bit of room
-  E.near = E.gain(1, E.fx); E.near.connect(E.gain(0.22, E.roomSound));
+  E.near = E.gain(0.72, E.fx); E.near.connect(E.gain(0.22, E.roomSound));
   const amb = new Ambience(E);
   const mus = new Music(E, { seed: opts.seed ?? Math.floor(Math.random() * 1e6), ticker: (t, w, back, turn) => amb.tick(t, w, back, turn), look: () => amb.look() });
   Object.defineProperty(E, 'key', { get: () => mus.key });
@@ -94,7 +94,7 @@ export function createAudio() {
       safe(() => {
         const act = ACTS[name];
         if (!act || !ready() || band.E.live > 70) return;
-        const t = ctx.currentTime, gap = name === 'skord' ? 0.028 : name === 'sag' ? 0 : 0.045;
+        const t = ctx.currentTime, gap = name === 'skord' ? 0.028 : name === 'sag' || name === 'prat' ? 0 : 0.045;
         if (t - (seen.get(name) ?? -1) < gap) return;                 // the same thing twice at once is only louder
         seen.set(name, t);
         const o = { vel: 1, pan: 0, ...opts };

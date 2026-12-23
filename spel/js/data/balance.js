@@ -58,7 +58,7 @@ export const WINDY = 3;
 
 export const POND = {
   cap: 14, deepCap: 18, start: 10.5,     // givor
-  minSpring: 0.5, winter: 5,             // at least half full every spring; what a winter adds
+  minSpring: 0.75, winter: 7,            // at least three quarters full every spring; what a winter adds
   fill: 1.25, fillMax: 600,              // givor on a rest night; never more than 600 m3
   evap: 28, evapHot: 20, rainPerMm: 8,   // m3/day, extra over 24 degrees, m3 per mm of rain
   shelter: 0.45,                         // tradrida: share of the evaporation that is left
@@ -85,9 +85,9 @@ export const START_KR = 600;
 // Orders: how many harvests, how good, when, and what it pays on top of the ordinary price.
 export const ORDER = {
   levels: [
-    { harvests: 1, pct: 55, share: 0.35 },
-    { harvests: 2, pct: 70, share: 0.60 },
-    { harvests: 2, pct: 85, share: 0.90 },
+    { harvests: 1, pct: 55, share: 0.25 },
+    { harvests: 2, pct: 70, share: 0.40 },
+    { harvests: 2, pct: 85, share: 0.55 },
   ],
 };
 

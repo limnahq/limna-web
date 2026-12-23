@@ -12,7 +12,7 @@ import { iso } from './px.js';
 const { x0: X0, x1: X1, y: ROW, busStop: STOP } = COUNTRY_ROAD;
 export const ROAD_Y = ROW + 0.5;
 export const LANE = 0.36;                                 // lane centre, tiles from the middle of the road
-const END0 = X0 - 10, END1 = X1 + 10;                    // out in the mist at the edge of the map
+const END0 = X0 - 14, END1 = X1 + 15;                    // out in the mist at the edge of the map
 
 // v = cruising speed in tiles/s, a = how eager. tow = what it pulls.
 const KIND = {
@@ -62,7 +62,7 @@ function mood(w, day) {
   if (!weekend && between(h, 8, 15)) list.push(['brevbil', 1.6]);
   if (between(h, 4, 10)) list.push(['mjolkbil', 2.2]);
   if (!night) list.push(['mjolkbil', 0.25]);
-  if (between(h, 7, 21)) list.push(['husvagnsbil', wk === 2 ? 5 : wk === 1 ? 1 : wk === 3 ? 0.6 : 0.2]);
+  if (between(h, 7, 21)) list.push(['husvagnsbil', wk === 2 ? 3 : wk === 1 ? 1 : wk === 3 ? 0.6 : 0.2]);
   if ((day === 4 || day === 5) && between(h, 17, 3)) list.push(['epa', 7]);
   else if (between(h, 15, 22)) list.push(['epa', 0.7]);
   if (sunny && between(h, 7, 20)) list.push(['cyklist', weekend ? 4.5 : 0.8]);
@@ -258,7 +258,7 @@ export function createTraffic({ sound = () => {} } = {}) {
     cars, update, draw,
     honk: (c, ctx) => honk(c, ctx),
     /** Sweep the road, for tests and for the long table in the last autumn. */
-    clear() { cars.length = 0; },
+    clear(fresh = false) { cars.length = 0; cold = fresh; lastTime = null; },
     add: (kind, dir, x) => add(kind, dir, x),
   };
 }

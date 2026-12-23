@@ -47,6 +47,8 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#2f6138;overscroll-behavior:none}
 #duk{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #ui{position:fixed;inset:0;pointer-events:none}
+/* the root lets taps through to the farm, the panels do not */
+#ui :is(.pl,.fa,.panel,button,a){pointer-events:auto}
 /* each UI module turns pointer events back on for its own panels, so taps elsewhere reach the farm */
 #laddar{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:18px;padding:24px;text-align:center;background:#1D4743;color:#F2EFE7;font:500 18px/1.45 "Pixelify Sans",ui-monospace,monospace;transition:opacity .5s,visibility 0s .5s}
 #laddar i{width:14px;height:14px;background:#E3C567;animation:droppa 1s steps(6) infinite}

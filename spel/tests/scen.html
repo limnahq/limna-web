@@ -63,6 +63,9 @@ if (q.has('select')) scene.select(q.get('select'));
 if (q.has('route')) scene.setPlanRoute(q.get('route').split(',').map((field, i) => ({ field, n: i + 1 })));
 if (q.has('markers')) scene.setMarkers([{ field: 'hem', icon: 'droppe', bounce: true }, { field: 'stor', icon: 'lie', bounce: true }, { field: 'backe', icon: 'varning' }]);
 if (q.has('buoy')) state().buoy = true;
+const from = performance.now(), prog = [];
+for (let p = 0; p < 1;) { p = scene.warm(16); prog.push(+p.toFixed(2)); await new Promise((ok) => setTimeout(ok)); }
+document.body.dataset.load = JSON.stringify({ ms: Math.round(performance.now() - from), steps: prog.length, prog: prog.filter((_, i) => i % Math.ceil(prog.length / 10) === 0) });
 for (let t = num('warm', 0); t > 0; t -= 1 / 30) step(1 / 30);
 if (q.has('say')) { scene.say('bengt', LINES.bengtake || 'Hej'); scene.say('garda', LINES.garda || 'Hej'); for (let i = 0; i < 9; i++) step(1 / 30); }
 if (q.get('cost') === '1') {

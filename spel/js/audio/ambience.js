@@ -28,7 +28,7 @@ export const LOOPS = {
   },
   // drops on broad leaves over a soft hiss
   regn: () => {
-    const L = 7, base = new Tape(L + 0.5, 73).noise({ d: L + 0.5, f: 2500, q: 0.45, g: 0.32, a: 0.001, r: 0.001 }).loop(0.5), t = new Tape(L, 74, true);
+    const L = 7, base = new Tape(L + 0.5, 73).noise({ d: L + 0.5, f: 2300, q: 0.45, g: 0.2, a: 0.001, r: 0.001 }).loop(0.5), t = new Tape(L, 74, true);
     t.d.set(base.d.subarray(0, t.d.length));
     for (let i = 0; i < 520; i++) t.noise({ t: t.r() * L, d: 0.008 + t.r() * 0.014, f: 1700 + t.r() * 3800, q: 2, g: 0.5 * t.r() ** 2 + 0.06, a: 0.001, k: 4 });
     for (let i = 0; i < 120; i++) t.tone({ t: t.r() * L, d: 0.03 + t.r() * 0.03, f: [650 + t.r() * 700, 560], g: 0.16 * t.r(), a: 0.002, k: 5 });
@@ -42,7 +42,7 @@ export const LOOPS = {
     return t.filter('lp', 3600).peak(0.6);
   },
   // the jet itself, far enough away to be a hush
-  spruta: () => { const t = new Tape(5.5, 77).noise({ d: 5.5, f: 3300, q: 0.5, a: 0.001, r: 0.001, am: 0.25, amHz: 2 }).loop(0.5); t.wrap = true; return t.peak(0.6); },
+  spruta: () => { const t = new Tape(5.5, 77).noise({ d: 5.5, f: 3300, q: 0.5, a: 0.001, r: 0.001, am: 0.25, amHz: 2 }).filter('lp', 5200).loop(0.5); t.wrap = true; return t.peak(0.6); },
   // an old two-cylinder that has never been in a hurry
   motor: () => {
     const L = 2.4, t = new Tape(L, 78, true), n = 26;
@@ -174,9 +174,9 @@ export class Ambience {
     if (s) {
       const dryLeaves = 1 + 0.25 * s.dry;
       want.vind = [(0.05 + 0.4 * ramp(s.wind, 1, 11)) * (s.winter ? 0.7 : dryLeaves), 0, 0.9 + 0.25 * ramp(s.wind, 2, 12)];
-      want.regn = [0.5 * s.rain ** 0.6 * (s.winter ? 0 : 1), 0, 1];
+      want.regn = [0.32 * s.rain ** 0.6 * (s.winter ? 0 : 1), 0, 1];
       want.porl = [0.26 * s.river.level * (s.winter ? 0.3 : 0.25 + 0.75 * s.river.flow), s.river.pan, 1.08 - 0.12 * s.river.flow];
-      want.spruta = [0.16 * s.jet.level, s.jet.pan, 1];
+      want.spruta = [0.1 * s.jet.level, s.jet.pan, 1];
       want.motor = [0.32 * s.tractor.level, s.tractor.pan, 1.08];
       want.syrsor = [s.winter ? 0 : 0.11 * s.night * (1 - ramp(s.rain, 0, 0.3)) * ramp(s.temp, 7, 13), 0.35, 1];
     }
@@ -192,10 +192,11 @@ export class Ambience {
     for (const [k, L] of this.layers) {
       if (want[k] && want[k][0] >= 0.006) { L.quiet = 0; continue; }
       if (!want[k] && L.to) { L.g.gain.setTargetAtTime(0, t, 0.4); L.to = 0; }
-      if (!L.quiet) L.quiet = t;
-      else if (t - L.quiet > 6) { L.stop(t); this.layers.delete(k); }
+      L.quiet ||= t;
     }
   }
+  /** Loops nobody has heard for a while are taken down. */
+  sweep(now) { for (const [k, L] of this.layers) if (L.quiet && now - L.quiet > 6) { L.stop(now); this.layers.delete(k); } }
 
   /** One tick of the impact sprinkler. The conductor calls this in tempo. */
   tick(t, w = 1, back = false, turn = 0) {
@@ -209,6 +210,7 @@ export class Ambience {
   /** Called ~10 times a second. spu = length of an eighth in the piece that ticks for us, 0 when nobody does. */
   step(now, until, ticking) {
     const s = this.s;
+    this.sweep(now);
     if (!s) return;
     // the sprinkler keeps time by itself when the band rests
     if (!ticking && s.jet.n > 0) {

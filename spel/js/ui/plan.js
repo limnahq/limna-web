@@ -2,6 +2,7 @@
 // Everything shown comes from see.plan(state); this file only draws it and sends
 // commands back through game.do().
 
+import { fieldById } from '../data/map.js';
 import { PAL } from '../gfx/palette.js';
 import { Px, bayer, makeCanvas, noise2 } from '../gfx/px.js';
 import { el, text, attr, show, ic, setIc, setInset, planArt, drawWeekPond, komma, givor, klocka, lugn, play, DAGAR } from './hud.js';
@@ -72,7 +73,18 @@ export function mount(root, game) {
     if (!game.state) return;
     if (plays()) game.hold('planen');
     if (mode === 'stangd') { view = 'rutnat'; row = null; const h = see().plan(game.state).nights; night = Math.max(0, h.findIndex((n) => n.now)); cur = { r: 1, c: night + 1 }; }
+    const fresh = mode === 'stangd' && !plays();
     setMode('oppen');
+    if (fresh) lookAt(p.nights[night], true);
+  }
+  // Bring a night's round into what is left of the map.
+  function lookAt(n, orDry) {
+    let ids = n.rows.flatMap((r) => r.jobs.map((j) => j.field));
+    if (!ids.length && orDry) ids = fields.filter((f) => f.crop && !f.ripe).sort((a, b) => b.dry - a.dry).slice(0, 1).map((f) => f.id);
+    if (ids.length === 1) { game.scene.focus({ field: ids[0] }, { ms: 400 }); return; }
+    if (!ids.length) return;
+    const at = ids.map((id) => fieldById[id].rect), mid = (k, l) => at.reduce((s, r) => s + r[k] + r[l] / 2, 0) / at.length;
+    game.scene.focus({ x: mid('x', 'w'), y: mid('y', 'h') }, { ms: 400 });
   }
   function close() { if (mode !== 'stangd') setMode('stangd'); }
   function fold_() {
@@ -210,10 +222,10 @@ export function mount(root, game) {
     if (busy) return;
     if (!game.state) { if (mode !== 'stangd') close(); return; }
     if (mode === 'stangd') return;
-    p = see().plan(game.state);
-    fields = see().fields(game.state).filter((f) => f.owned);
     const h = see().hud(game.state);
     if (h.phase !== 'plan' && h.phase !== 'spel') { close(); return; }
+    p = see().plan(game.state);
+    fields = see().fields(game.state).filter((f) => f.owned);
     build();
     paintHead(h);
     paintGrid();
@@ -289,7 +301,7 @@ export function mount(root, game) {
       const on = night === i;
       for (const x of [b, feet[i].b]) { attr(x, 'data-vald', on); attr(x, 'data-inatt', n.now); attr(x, 'data-forbi', n.past); }
       attr(b, 'aria-expanded', String(on && !detail.hidden));
-      attr(b, 'aria-label', `${DAGAR[i]} natt${n.now ? ', nu i natt' : ''}${n.past ? ', har varit' : ''}. ${SKY[n.sky] || n.sky}, ${n.temp} grader, regnrisk ${n.rainP} procent, vind ${n.wind} meter per sekund${n.windy ? ', blåsigt' : ''}${n.sure < 0.5 ? '. Osäker prognos' : ''}${n.locked ? '. Midsommar, ingen vattning' : ''}. Visa natten.`);
+      attr(b, 'aria-label', `${DAGAR[i]} natt${n.now ? ', nu i natt' : ''}${n.past ? ', har varit' : ''}. ${SKY[n.sky] || n.sky}, ${n.temp} grader, regnrisk ${n.rainP} procent, vind ${Math.round(n.wind)} meter per sekund${n.windy ? ', blåsigt' : ''}${n.sure < 0.5 ? '. Osäker prognos' : ''}${n.locked ? '. Midsommar, ingen vattning' : ''}. Visa natten.`);
     });
     for (const f of fields) {
       const { r, b, crop, nm, sub, jord } = rows.get(f.id);
@@ -364,6 +376,7 @@ export function mount(root, game) {
         info.replaceChildren(...(n.locked ? [el('span', {}, 'Fest')] : n.rest ? [el('span.pl-vila', {}, 'Vila'), ...(n.fillGivor > 0 ? [el('span.pl-plus.pf-siffra', {}, '+' + komma(n.fillGivor))] : [])]
           : [el('span.pf-siffra.pl-tim', { 'data-over': over }, `${Math.round(used)}${cupsN > 1 ? '' : 'h'}`), ...Array.from({ length: cupsN }, () => ic('kaffe', 1))]));
         attr(info, 'data-koppar', cupsN);
+        attr(b, 'data-vila', n.rest || n.locked);
       }
       const a = n.pondAfter, first = a.short && !short;
       short ||= a.short;
@@ -393,6 +406,7 @@ export function mount(root, game) {
     view = toggle && same && !wide.matches ? 'rutnat' : 'natt';
     refresh();
     measure();
+    lookAt(p.nights[i]);
     if (fromFoot && !wide.matches) detail.querySelector('h3')?.focus();
   }
   function backToGrid() { view = 'rutnat'; refresh(); measure(); heads[night]?.b.focus(); }
@@ -508,7 +522,7 @@ export function mount(root, game) {
     if (!on) return;
     const n = p.nights[night], two = p.machines.length > 1, lanes = n.rows.filter((r) => r.jobs.length || p.machines.some((m) => m.id === r.machine));
     text(nt.h, `${DAGAR[night]} natt`);
-    text(nt.sub, `${n.temp} grader. ${n.windy ? `Blåser ${n.wind} m/s. ` : ''}Regn ${n.rainP}%${n.rainMm[1] > 0 ? `, ${n.rainMm[0]} till ${n.rainMm[1]} mm` : ''}.`);
+    text(nt.sub, `${n.temp} grader. ${n.windy ? `Blåser ${Math.round(n.wind)} m/s. ` : ''}Regn ${n.rainP}%${n.rainMm[1] > 0 ? `, ${n.rainMm[0]} till ${n.rainMm[1]} mm` : ''}.`);
     nt.lanes.replaceChildren(...lanes.map((r) => {
       const lane = el('div.pl-fil', { 'data-maskin': kind(r.machine) }, two ? el('span.pl-fil-ikon', {}, ic(kind(r.machine), 1)) : null);
       r.jobs.forEach((j, k) => {

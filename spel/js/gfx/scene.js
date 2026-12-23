@@ -122,7 +122,9 @@ function wrap(text, max) {
 }
 /** Paper bubble without its tail. */
 function bubble(text, max) {
-  const lines = wrap(text, max), w = Math.max(...lines.map((l) => textWidth(l))) + 15, h = lines.length * LINE + 9;
+  let lines = wrap(text, max);
+  for (let m = max - 6; lines.length > 1 && m > 50; m -= 6) { const l = wrap(text, m); if (l.length > lines.length) break; lines = l; }   // even lines, no lonely last word
+  const w = Math.max(...lines.map((l) => textWidth(l))) + 15, h = lines.length * LINE + 9;
   const px = new Px(w + 2, h + 3), P = PAL.cream;
   px.rect(3, 0, w - 6, h, PAL.ink).rect(1, 1, w - 2, h - 2, PAL.ink).rect(0, 3, w, h - 6, PAL.ink);
   px.rect(3, 1, w - 6, h - 2, P[3]).rect(2, 2, w - 4, h - 4, P[3]).rect(1, 3, w - 2, h - 6, P[3]);
@@ -195,6 +197,29 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
   let selected = null, selT = 0, planRoute = null, markers = [];
   const stats = { ms: 0, avg: 0, worst: 0, items: 0, parts: {} };
 
+  // ---- drawing ahead of time ----------------------------------------------------------
+  // Every sprite is painted by code the first time it is asked for. A few at a time
+  // behind the loading screen, the rest in quiet moments, so nobody notices.
+  const urgent = [], idle = [];
+  let urgentN = 1;
+  function work(jobs, ms) {
+    const until = performance.now() + ms;
+    while (jobs.length && performance.now() < until) { try { jobs.shift()(); } catch { /* the drawing falls back by itself */ } }
+    return !jobs.length;
+  }
+  let loaded = false, waited = 0, veil = 1, shown = null, tellReady;
+  const whenReady = new Promise((ok) => { tellReady = ok; });
+  /** One step of getting the first view (or a new season) ready. Sprites first, they decide where the ground is shaded. */
+  function prepare(ms) {
+    const until = performance.now() + ms;
+    if (!setStage(ms)) return 0.4 * (1 - urgent.length / urgentN);
+    g.setTransform(1, 0, 0, 1, -view.x, -view.y);
+    terrain.draw(g, view, world, T);
+    const left = Math.max(1, until - performance.now()), part = terrain.preload?.(left) ?? terrain.warm?.(left) ?? 1, done = shown ? part >= 1 : part > 0 && (terrain.ready?.(view) ?? true);   // a new season repaints everything, or summer shows through
+    if (done || ++waited > 600) { loaded = true; waited = 0; shown = world.season; tellReady(); return 1; }
+    return 0.45 + 0.53 * Math.min(1, Math.max(part * 2, 1 - Math.pow(0.8, waited)));
+  }
+
   // ---- size -----------------------------------------------------------------------
   let devW = 0, devH = 0, dirty = true;
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver((list) => {
@@ -232,6 +257,18 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
   const stateOf = (id) => world.fields.find((f) => f.id === id);
   const ready = (id) => { const f = world && stateOf(id); return f && f.owned && f.ripe && f.crop && plotById[id].cutN < plotById[id].tiles.length && !plotById[id].job; };
 
+  /** Another farm than a moment ago (new game, title screen, a loaded save): show it as it is, act out nothing. */
+  let ownedN = 0;
+  function jumped() {
+    let changes = 0;
+    for (const p of plots) if (p.was && p.id !== 'granne' && (stateOf(p.id)?.crop || null) !== (p.was.crop || null)) changes++;
+    const less = world.owned.length < ownedN;
+    ownedN = world.owned.length;
+    if (!less && changes < 3) return;
+    for (const p of plots) { p.was = p.job = p.stubble = null; resetCut(p); for (const t of p.tiles) t.bare = false; }
+    rigs.clear(); carts.clear(); crates.length = 0; words.length = 0; says.clear();
+    traffic.clear(true);
+  }
   function followFields(dt) {
     for (const p of plots) {
       const s = p.id === 'granne' ? { crop: world.neighbour.crop, stage: world.neighbour.stage, dry: world.neighbour.dry } : stateOf(p.id);
@@ -241,7 +278,10 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
         if (s.crop && s.crop !== was.crop) {                                 // something new in the ground
           if (!p.job) { resetCut(p); p.stubble = null; if (!was.crop && s.stage === 0 && p.id !== 'granne' && !cold) startJob(p, 'sa', s.crop); }
         } else if (!s.crop && was.crop && !p.job) {                          // harvested
-          if (p.cutN < p.tiles.length && was.ripe && !cold) startJob(p, 'skorda', was.crop, was);
+          if (p.cutN > p.tiles.length / 2) {                                 // the finger did most of it
+            for (const t of p.tiles) if (!t.cut) { t.cut = true; p.cutN++; pop(p, t, was.crop, p.cutN % 2 === 0); }
+            p.stubble = was.crop;
+          } else if (was.ripe && !cold) startJob(p, 'skorda', was.crop, was);
           else { p.stubble = was.ripe ? was.crop : null; if (!was.ripe) resetCut(p); }
         } else if (s.crop && !s.ripe && was.ripe) resetCut(p);
         if (s.crop && s.ripe && s.cut > 0 && !sweep && s.cut - p.cutN / p.tiles.length > 0.02) {   // cut by somebody else
@@ -314,8 +354,17 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
   // ---- harvest by hand ----------------------------------------------------------------
   let sweep = null, combo = 0, comboT = 0;
   const cropIcon = (crop) => { try { return Crops.cropIconSprite?.(crop)?.img || icon(crop); } catch { return icon(crop); } };
+  /** The money counter, in art px of the view: wherever the HUD has put it. */
+  let purse = null;
+  function purseAt() {
+    const el = purse?.getBoundingClientRect ? purse : purse ? null : document.querySelector('.hud-smatt');
+    let x, y;
+    if (el) { const r = el.getBoundingClientRect(), c = canvas.getBoundingClientRect(); if (r.width) { x = r.left - c.left + Math.min(18, r.width / 2); y = r.top - c.top + r.height / 2; } } else if (purse) ({ x, y } = purse);
+    if (x === undefined) { x = cam.w / cam.dpr / 2; y = 12; }
+    return { x: Math.round((x * cam.dpr - view.dx) / view.z), y: Math.round((y * cam.dpr - view.dy) / view.z) };
+  }
   function pop(p, t, crop, withIcon = true) {
-    fx.emit('skord', t.x, t.y, 6, { crop, icon: withIcon ? cropIcon(crop) : null, n: withIcon ? 9 : 5, dust: false });
+    fx.emit('skord', t.x, t.y, 6, { to: withIcon ? purseAt() : null, crop, icon: withIcon ? cropIcon(crop) : null, n: withIcon ? 9 : 5, dust: false });
   }
   function cutNear(x, y) {
     const f = fieldAt(x, y);
@@ -382,7 +431,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     }
     /** Point on the trail with rounded corners and the right hand lane on asphalt. */
     at(s) {
-      const a = this.raw(s - 0.35), b = this.raw(Math.min(this.head, s + 0.35)), m = this.raw(s);
+      const r = clamp(this.head - s, 0.05, 0.95), a = this.raw(s - r), b = this.raw(Math.min(this.head, s + r)), m = this.raw(s);   // wide enough to iron out a one tile jog
       const dx = b.x - a.x, dy = b.y - a.y, still = Math.abs(dx) + Math.abs(dy) < 1e-3;
       const dir = still ? this.dir : Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : dy > 0 ? 1 : 3;
       const x = (a.x + b.x + m.x * 2) / 4, y = (a.y + b.y + m.y * 2) / 4;
@@ -393,10 +442,24 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
   }
   const rigs = new Map();
   const carts = new Map();                                                   // smoothed `out` per machine
+  /** Gate and reel are neighbours on the map, so a tractor that has let go rolls on until it stands clear. */
+  function parked(t, r) {
+    const near = (o, y, d) => Math.abs(o.x - t.x) < 1.7 && Math.abs(o.y - y) < d;
+    if (t.moving || t.tow || !world.machines.some((m) => !m.towed && near(m, t.y, 1.5))) { r.bay = null; return t; }
+    const key = t.x + ',' + t.y + world.machines.map((m) => m.field).join();
+    if (r.bay?.key !== key) {
+      const on = r.dir === 3 ? -1 : 1;
+      const y = [on, -on].flatMap((k) => [1.8, 2.8, 3.8].map((d) => t.y + k * d)).sort((p, q) => Math.abs(p - t.y) - Math.abs(q - t.y))
+        .find((y) => roadAt(Math.floor(t.x), Math.floor(y)) && !world.machines.some((m) => near(m, y, 1.7)) && ![...rigs.values()].some((o) => o !== r && near(o, y, 2.3)));
+      r.bay = { key, y: y ?? t.y };
+    }
+    return { ...t, y: r.bay.y };
+  }
   function followMachines(dt) {
-    for (const t of world.tractors) {
+    for (let t of world.tractors) {
       let r = rigs.get(t.id);
       if (!r) rigs.set(t.id, r = new Rig(t));
+      t = parked(t, r);
       r.follow(t, dt);
       r.tow = t.tow; r.job = t.job;
       if (r.moving) {
@@ -475,37 +538,57 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     return k;
   }
 
-  function setStage() {
+  const asked = new Set(), made = new Set();                                   // which plants are painted: kind|v|season|dry|frame
+  const propKey = (p, dry) => `${p.kind}|${p.v || 0}|${world.season}|${dry}|`;
+  let nextKey = '';
+  /** Every house that stands here now: { kind, x, y, id, k?, opt }. */
+  function houseList(winter) {
+    const own = (id) => world.owned.includes(id), out = [];
+    const add = (kind, x, y, id, w, d, k) => out.push({ kind, x, y, id, k, opt: { winter, w, d } });
+    for (const b of BUILDINGS) add(b.kind, b.x + b.w / 2, b.y + b.d / 2, b.id === 'granlada' ? 'raps' : b.id, b.w, b.d, b.x + b.y + (b.w + b.d) / 2);
+    for (const [kind, x, y, id] of PROPS) add(kind, x, y, id);
+    for (const [id, kind] of Object.entries(OWNED)) if (own(id) || (id === 'majstang' && world.dance)) add(kind, SPOTS[id].x, SPOTS[id].y, id);
+    if (world.gauge) add('pegel', JETTY.x + 1.2, JETTY.y - 1.1, 'pegel');
+    return out;
+  }
+  /** Brings what stands here up to date, painting for at most ms. Returns true when it is. */
+  function setStage(ms = 3) {
     const winter = world.season === 'vinter', dry = world.dryness > (lastDry ? 0.45 : 0.55);
     const key = `${world.season}|${dry}|${world.owned.join()}|${world.gauge}|${world.dance}`;
-    if (key === stillKey) return;
+    if (key === stillKey) return true;
+    const props = [...scatter, ...(world.owned.includes('tradrida') ? buffers.tradrida || [] : []), ...(world.owned.includes('kantzon') ? buffers.kantzon || [] : [])];
+    if (key !== nextKey) {                                                     // paint the new costumes first, change the scene when all are ready
+      nextKey = key; urgent.length = 0;
+      for (const p of props) { const id = propKey(p, dry) + 0; if (!made.has(id)) { made.add(id); const o = { v: p.v || 0, season: world.season, frame: 0, dry }; urgent.push(() => Nat.prop(p.kind, o)); } }
+      for (const h of houseList(winter)) { const o = { ...h.opt, lit: night > 0.3 }; urgent.push(() => bld(h.kind, o)); }
+      if (!loaded) for (const k of ['traktor', 'kanon', 'vinda', 'kanonvagn', 'volvo']) for (const d of [0, 1, 2, 3]) urgent.push(() => veh(k, d, {}));
+      urgentN = Math.max(1, urgent.length);
+    }
+    if (!work(urgent, ms)) return false;
     stillKey = key; lastDry = dry;
     still = []; groundThings = []; lilies = []; chunks.clear();
     const shade = [];
-    const own = (id) => world.owned.includes(id);
     const tree = (p) => {
       const q = iso(p.x, p.y), set = [];
+      const id = propKey(p, dry), season = world.season;
       const it = { k: depth(p.x, p.y), x: p.x, y: p.y, wx: q.x, wy: q.y, id: null, sway: noise2(Math.round(p.x * 8), Math.round(p.y * 8), 5),
-        get: (f) => set[f] || (set[f] = Nat.prop(p.kind, { v: p.v || 0, season: world.season, frame: f, dry })) };
+        get: (f) => set[f] || (!f || made.has(id + f) ? (set[f] = Nat.prop(p.kind, { v: p.v || 0, season, frame: f, dry })) : set[0]) };
+      if (p.layer !== 'ground') for (const f of [1, 2]) if (!asked.has(id + f)) { asked.add(id + f); idle.push(() => { Nat.prop(p.kind, { v: p.v || 0, season, frame: f, dry }); made.add(id + f); }); }
       try { it.get(0); } catch { return; }
       if (CROWN[p.kind]) shade.push({ x: p.x, y: p.y, r: CROWN[p.kind] });
       it.level = p.level;
       (p.level !== undefined ? lilies : p.layer === 'ground' ? groundThings : still).push(it);
     };
-    scatter.forEach(tree);
-    if (own('tradrida')) (buffers.tradrida || []).forEach(tree);
-    if (own('kantzon')) (buffers.kantzon || []).forEach(tree);
-    const house = (kind, x, y, w, d, id, o = {}) => {
-      const q = iso(x, y);
-      still.push({ k: o.k ?? depth(x, y), x, y, wx: q.x, wy: q.y, id, house: { kind, opt: { winter, w, d }, ...o } });
-    };
-    for (const b of BUILDINGS) house(b.kind, b.x + b.w / 2, b.y + b.d / 2, b.w, b.d, b.id === 'granlada' ? 'raps' : b.id, { k: b.x + b.y + (b.w + b.d) / 2 });
-    for (const [kind, x, y, id] of PROPS) house(kind, x, y, undefined, undefined, id);
-    for (const [id, kind] of Object.entries(OWNED)) if (own(id) || (id === 'majstang' && world.dance)) house(kind, SPOTS[id].x, SPOTS[id].y, undefined, undefined, id);
-    if (world.gauge) house('pegel', JETTY.x + 1.2, JETTY.y - 1.1, undefined, undefined, 'pegel');
+    props.forEach(tree);
+    for (const h of houseList(winter)) {
+      const q = iso(h.x, h.y);
+      still.push({ k: h.k ?? depth(h.x, h.y), x: h.x, y: h.y, wx: q.x, wy: q.y, id: h.id, house: { kind: h.kind, opt: h.opt } });
+      idle.unshift(() => bld(h.kind, { ...h.opt, lit: true }), () => bld(h.kind, { ...h.opt, lit: false }));                    // the windows of the evening
+    }
     still.sort((a, b) => a.k - b.k);
-    const forest = shade.length + '|' + own('tradrida');
+    const forest = shade.length + '|' + world.owned.includes('tradrida');
     if (forest !== shadeKey) { shadeKey = forest; terrain.setTrees?.(shade); }   // repaints the ground, so only when a tree has come
+    return true;
   }
   /** Flowers, stones and tufts that lie flat are painted once into chunks. */
   let budget = 0;
@@ -534,7 +617,9 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
   // ---- the draw list ------------------------------------------------------------------------
   const list = [], pool = [], airList = [], lights = [];
   let used = 0;
-  function entry() { if (used === pool.length) pool.push({}); return pool[used++]; }
+  function entry() { if (used === pool.length) pool.push({}); const e = pool[used++]; e.fn = null; return e; }
+  /** Something that draws itself, at a depth. */
+  function putFn(k, fn) { const e = entry(); e.k = k; e.fn = fn; e.s = null; e.id = null; e.after = null; e.crop = false; e.house = false; list.push(e); }
   /** Anything on the ground, sorted by depth. x, y in tiles, z in px. */
   function put(s, x, y, z, id, ref, after) {
     const wx = Math.round((x - y) * 16), wy = Math.round((x + y) * 8 - z);
@@ -556,14 +641,15 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
   }
   const seen = (s, wx, wy) => !(wx - s.ox > view.x + view.w || wx - s.ox + s.img.width < view.x || wy - s.oy > view.y + view.h || wy - s.oy + s.img.height < view.y);
 
-  // Sprites for one crop in one state: [v][sway]
+  // Sprites for one crop in one state, painted when they are first needed
   const cropSets = new Map();
   function cropSet(crop, stage, dry) {
     const id = `${crop}${stage}${dry}`;
     let s = cropSets.get(id);
-    if (!s) cropSets.set(id, s = [0, 1, 2, 3].map((v) => [0, 1, 2].map((sway) => Crops.cropSprite(crop, stage, { dry, v, sway }))));
+    if (!s) cropSets.set(id, s = { crop, stage, dry, art: [] });
     return s;
   }
+  const cropArt = (s, v, sway) => s.art[v * 3 + sway] || (s.art[v * 3 + sway] = Crops.cropSprite(s.crop, s.stage, { dry: s.dry, v, sway }));
   function listCrops() {
     const wind = world.weather.wind || 0, wd = world.weather.windDir < 0 ? -1 : 1, lean = wd > 0 ? 1 : 2;
     const speed = 1.3 + wind * 0.22, level = reduced ? 9 : clamp(0.95 - wind * 0.16, -0.35, 0.9);
@@ -581,7 +667,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
         if (t.cut || !set) q = Crops.harvestedSprite?.(left, t.v);
         else {
           const wave = Math.sin(T * speed - (t.x - t.y) * 0.42 * wd - (t.x + t.y) * 0.13 + t.phase * 1.1);
-          q = set[t.v][stage > 1 && wave > level ? lean : 0];
+          q = cropArt(set, t.v, stage > 1 && wave > level ? lean : 0);
         }
         if (!q) continue;
         const e = entry();
@@ -661,6 +747,9 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
       const cart = veh(m.kind === 'ramp' ? 'rampvagn' : 'kanonvagn', c.dir, { frame: Math.floor(T * 8) });
       const e = cart && put(cart, c.x, c.y, 0, 'kanon', m);
       if (e) e.k += 1.05;                                                     // its wheels have flattened the row in front
+      // The water comes after its own field and before the barn beyond it.
+      const r = (m.field === 'granne' ? NEIGHBOUR_FIELD : fieldById[m.field])?.rect;
+      if (r && fx.drawJet) putFn(m.field === 'granne' ? c.x + c.y + 9 : Math.min(c.x + c.y + 5, r.x + r.y + r.w + r.h + 0.6), () => fx.drawJet(g, m.id, view));
       if (m.spraying) { const p = iso(c.rx, c.ry); lamp(p.x, p.y - 12, 16, PAL.limna[5], 'lampa', 12); }
     }
     for (const r of rigs.values()) {
@@ -710,8 +799,20 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     view = cam.view();
     if (buf.width !== view.w || buf.height !== view.h) { buf.width = view.w; buf.height = view.h; g.imageSmoothingEnabled = false; }
 
+    if (loaded && w.season !== shown) loaded = false;                           // summer to winter: everything changes clothes behind a veil
+    if (!loaded) {
+      prepare(shown ? 26 : 12);
+      if (!loaded) {
+        veil = Math.min(1, veil + dt * 4);
+        out.setTransform(1, 0, 0, 1, 0, 0); out.globalCompositeOperation = 'source-over';
+        out.globalAlpha = veil >= 1 ? 1 : Math.min(1, dt * 9); out.fillStyle = terrain.haze?.(w) || PAL.leaf[1]; out.fillRect(0, 0, cam.w, cam.h); out.globalAlpha = 1;
+        return;
+      }
+    }
+
     // life goes on
     setStage();
+    jumped();
     smokeT -= dt; creak = Math.max(0, creak - dt);
     followMachines(dt);
     followFields(dt);
@@ -747,6 +848,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     list.sort(byDepth);
     for (let i = 0; i < list.length; i++) {
       const e = list[i], s = e.s;
+      if (e.fn) { e.fn(); continue; }
       if (s.shadow) g.drawImage(s.shadow.img, e.wx - s.shadow.ox, e.wy + (e.crop ? 0 : e.z) - s.shadow.oy);
       g.drawImage(s.img, e.wx - s.ox, e.wy - s.oy);
       if (e.after) e.after(g, e.wx, e.wy);
@@ -764,6 +866,8 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     out.drawImage(buf, 0, 0, view.w, view.h, view.dx, view.dy, view.w * view.z, view.h * view.z);
     overlays(dt);
     cold = false;
+    if (veil > 0) { out.globalAlpha = veil; out.fillStyle = terrain.haze?.(w) || PAL.leaf[1]; out.fillRect(0, 0, cam.w, cam.h); out.globalAlpha = 1; veil = Math.max(0, veil - dt * 2.5); }
+    if (!sweep && !cam.busy()) { if (work(idle, 2)) terrain.warm?.(1); }
 
     const t4 = performance.now();
     stats.ms = t4 - t0; stats.avg = stats.avg ? near(stats.avg, stats.ms, 0.05) : stats.ms; stats.worst = Math.max(stats.worst * 0.995, stats.ms); stats.items = list.length;
@@ -1032,7 +1136,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
       case 'skordad': {
         const f = fieldById[ev.field];
         shout(m.x, m.y, 26, `+${ev.kr} kr`, { colour: GOLD, big: 2, life: 2.4, rise: 34, t: -0.25 });
-        fx.emit('mynt', m.x, m.y, 10, { n: clamp(Math.round((ev.kr || 0) / 60), 5, 14) });
+        fx.emit('mynt', m.x, m.y, 10, { to: purseAt(), onHit: () => sound('mynt', m.x), n: clamp(Math.round((ev.kr || 0) / 60), 5, 14) });
         if (ev.top) { shout(m.x, m.y, 26, 'Toppskörd!', { colour: PAL.yellow[4], life: 2.4, rise: 34, t: -0.25, lift: 2 * LINE + 4 }); for (let i = 0; i < 4; i++) fx.emit('stjarna', m.x + (i - 1.5) * 1.6, m.y, 20, {}); }
         if (ev.order) fx.emit('hjarta', m.x, m.y, 30, {});
         try {
@@ -1057,8 +1161,24 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
 
   // ---- API --------------------------------------------------------------------------------------------
   return {
-    /** Paint ground ahead of time, for a loading screen: call with a few ms per frame until it returns 1. */
-    warm(ms = 8) { return terrain.warm ? terrain.warm(ms) : 1; },
+    /**
+     * Paint ahead for about ms (sprites and ground of the first view) and return how far it has come, 0..1.
+     * Calling frame() does the same in smaller steps, so either works behind a loading screen.
+     */
+    warm(ms = 12, w = null) {
+      if (loaded) return 1;
+      world = w || world || { season: 'sommar', dryness: 0, owned: [], gauge: false, dance: false, hour: 12, week: 0, weather: { rain: 0, wind: 2, windDir: 1 }, pond: { level: 1 }, river: 1, fields: [], machines: [], tractors: [], neighbour: {} };
+      size();
+      if (!homed) home();
+      view = cam.view();
+      if (buf.width !== view.w || buf.height !== view.h) { buf.width = view.w; buf.height = view.h; g.imageSmoothingEnabled = false; }
+      return prepare(ms);
+    },
+    /** A promise for the same thing. */
+    ready: whenReady,
+    get loaded() { return loaded; },
+    /** Where coins fly: an element, or { x, y } in css px on the canvas. Without it the HUD's own counter is looked up. */
+    setPurse(p) { purse = p || null; },
     frame, event, focus, stats, cam, fx, traffic, ambient,
     select(id) { if (id !== selected) { selected = id && (fieldById[id] || id === 'granne') ? id : null; selT = 0; } },
     setPlanRoute(l, machine) { planRoute = l && l.length ? { list: l, machine } : null; },

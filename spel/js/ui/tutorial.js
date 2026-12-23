@@ -56,7 +56,7 @@ export function mount(root, game) {
     // week 4: not enough for everyone
     { id: 'racker', when: (c) => c.first && c.w === 3 && c.plans, to: () => ({ el: root.querySelector('.pl-damm') }), text: () => 'Vattnet räcker inte till alla. Välj.', hold: 7 },
     // whenever it happens first
-    { id: 'skorda', when: (c) => (c.plans || c.runs) && c.fields.some((f) => f.ripe), to: (c) => ({ field: c.fields.find((f) => f.ripe).id }), text: () => 'Moget. Svep över fältet.', done: (c) => !c.fields.some((f) => f.ripe) },
+    { id: 'skorda', when: (c) => (c.plans || c.runs) && !c.open && c.fields.some((f) => f.ripe), to: (c) => ({ field: c.fields.find((f) => f.ripe).id }), text: () => 'Moget. Svep över fältet.', done: (c) => !c.fields.some((f) => f.ripe) },
   ];
   // On phones the field panel stands in front of the plan.
   const covered = () => { const b = root.querySelector('.pl:not([hidden])'); return !!b && getComputedStyle(b).visibility === 'hidden'; };
@@ -107,12 +107,19 @@ export function mount(root, game) {
     const bw = bubble.offsetWidth, bh = bubble.offsetHeight, hw = 28, hh = 34, m = 8;
     const above = t.top > bh + hh + 70 || t.bottom + bh + hh + m > innerHeight, bob = lugn(game) ? 0 : (Math.floor(performance.now() / 260) % 2) * 4;
     const hx = Math.round(Math.max(m, Math.min(innerWidth - hw - m, cx - hw / 2 + 3)));
-    const hy = Math.round(above ? t.top - hh - 2 - bob : t.bottom + 2 + bob);
+    const on = !t.map && t.bottom - t.top > 40 ? 10 : -2;                   // the tip rests on a button, and hides less above it
+    const hy = Math.round(above ? t.top - hh + on - bob : t.bottom - on + bob);
     show(hands[0], !above); show(hands[1], above);
     for (const h of hands) h.style.transform = `translate(${hx}px, ${hy}px)`;
     const hud = root.querySelector('.hud-tid')?.getBoundingClientRect().bottom || 0;
-    const bx = Math.round(Math.max(m, Math.min(innerWidth - bw - m, cx - bw / 2))), by = Math.round(above ? t.top - hh - bh - 6 : t.bottom + hh + 6);
-    bubble.style.transform = `translate(${bx}px, ${Math.max(t.map ? hud + 6 : m, by)}px)`;
+    let bx = cx - bw / 2, by = above ? t.top - hh - bh - 6 : t.bottom + hh + 6;
+    // Inside a panel only the hand goes in. The words wait outside, or they would
+    // cover the very gauge they are about.
+    const card = to.el?.closest('.pl, .fa')?.getBoundingClientRect();
+    if (card && card.top > hud + bh + 12) by = card.top - bh - 6;
+    else if (card && card.left > bw + 2 * m) { bx = card.left - bw - 6; by = (t.top + t.bottom - bh) / 2; }
+    bx = Math.round(Math.max(m, Math.min(innerWidth - bw - m, bx))); by = Math.round(Math.max(t.map || card ? hud + 6 : m, Math.min(innerHeight - bh - m, by)));
+    bubble.style.transform = `translate(${bx}px, ${by}px)`;
   }
   setInterval(() => { if (!document.hidden) pick(); }, 250);
   (function frame() { requestAnimationFrame(frame); if (!document.hidden && (active || !box.hidden)) place(); })();

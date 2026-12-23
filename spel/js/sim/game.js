@@ -146,7 +146,7 @@ function endWeek(s, R, out) {
 
 /** Take in a field. Returns the result shown to the player. */
 export function reap(s, f, emit, share = 1) {
-  const deal = orderHarvest(s, f), r = valueOf(f, s.sold[f.crop] || 0, s.owned.includes('butik') ? PRICE_BONUS : 1, !!deal);
+  const deal = orderHarvest(s, f), r = valueOf(f, s.sold[f.crop] || 0, (s.owned.includes('butik') ? PRICE_BONUS : 1) * (1 + Math.min(5, s.joy) / 100), !!deal);
   if (share < 1) { r.kr = Math.round(r.kr * share / 10) * 10; r.ton = Math.round(r.ton * share * 10) / 10; r.pct = Math.round(r.pct * share); r.top = false; }
   if (!deal) s.sold[f.crop] = (s.sold[f.crop] || 0) + 1;
   r.order = !!deal;

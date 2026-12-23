@@ -69,18 +69,25 @@ export function setInset(game, who, box) {
 
 // 20 x 20 px, tiles seamlessly. Four steps of brightness, so the state also reads
 // without colour, plus a sign of its own for the extremes: cracks and puddles.
-const CRACKS = [[0, 6], [1, 6], [2, 5], [3, 5], [4, 6], [5, 7], [6, 7], [6, 8], [7, 9], [7, 10], [6, 11], [6, 12], [5, 13], [4, 14], [4, 15], [3, 16], [3, 17], [4, 18], [4, 19], [4, 0], [5, 1], [5, 2], [4, 3], [4, 4],
-  [8, 10], [9, 10], [10, 9], [11, 9], [12, 8], [13, 7], [13, 6], [14, 5], [14, 4], [13, 3], [13, 2], [12, 1], [12, 0], [12, 19], [13, 18], [13, 17], [14, 16], [15, 15], [15, 14], [14, 13], [14, 12], [13, 11], [13, 10], [12, 9], [16, 14], [17, 14], [18, 13], [19, 13], [15, 5], [16, 5], [17, 6], [18, 6], [19, 6], [1, 14], [2, 14], [3, 14], [0, 13]];
+// Dry clay breaks into plates: the borders between points strewn on a torus, so
+// the tile (twice as wide as the others) still meets itself.
+function cracks(p, size, colour) {
+  const n = 4, step = size / n, pts = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) pts.push([(i + 0.5 * (j % 2) + 0.1 + noise2(i, j, 31) * 0.7) * step, (j + 0.1 + noise2(i, j, 57) * 0.7) * step]);
+  const wrap = (d) => Math.abs(((d % size) + size * 1.5) % size - size / 2);
+  const owner = (x, y) => { let best = 1e9, at = 0; pts.forEach(([a, b], i) => { const d = Math.hypot(wrap(x - a), wrap(y - b)); if (d < best) { best = d; at = i; } }); return at; };
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (owner(x, y) !== owner(x + 1, y) || owner(x, y) !== owner(x, y + 1)) p.set(x, y, colour);
+}
 function soilTile(kind) {
-  const p = new Px(20, 20);
+  const size = kind === 'torr' ? 40 : 20, p = new Px(size, size);
   const D = PAL.soilDry, W = PAL.soilWet, S = PAL.straw;
   const [hi, base, lo] = { torr: [PAL.path[4], D[4], D[3]], grans: [D[3], D[2], D[1]], bra: [W[4], W[3], W[2]], blot: [W[2], W[1], W[0]], mogen: [S[4], S[3], S[2]] }[kind];
-  for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) {
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const f = y % 5, n = noise2(x, y, 7);
     p.set(x, y, f === 0 && n > 0.25 ? hi : f === 4 || (f === 3 && n > 0.7) ? lo : base);
   }
-  if (kind === 'torr') for (const [x, y] of CRACKS) p.set(x, y, D[1]);
-  if (kind === 'blot') for (const [cx, cy, rx] of [[5, 7, 4], [15, 16, 4]]) p.ellipse(cx, cy, rx, 2, (dx, dy) => (dy < -0.3 ? PAL.water[4] : PAL.water[3]));
+  if (kind === 'torr') cracks(p, size, D[1]);
+  if (kind === 'blot') for (const [cx, cy, rx] of [[5, 7, 4], [15, 16, 4]]) p.ellipse(cx, cy, rx, 2, (dx, dy) => (dy < -0.3 ? PAL.water[3] : PAL.water[1]));   // darker than the drops, which lie on top
   if (kind === 'mogen') for (const [x, y] of [[2, 2], [7, 4], [12, 1], [17, 5], [4, 10], [10, 11], [15, 12], [1, 16], [8, 17], [13, 18]]) for (let i = 0; i < 5; i++) p.set((x + (i > 3 ? 1 : 0)) % 20, (y + i) % 20, i < 2 ? S[4] : S[1]);
   return p;
 }
@@ -268,12 +275,22 @@ export function mount(root, game) {
     show(planBtn.lastChild, h.forecastChanged);
     layout();
   }
+  // Small signs over the fields that want something. Not more than one per field.
+  let marks = '';
+  function mark() {
+    const on = ['plan', 'spel'].includes(game.state && see().hud(game.state).phase);
+    const list = on ? see().fields(game.state).filter((f) => f.owned).flatMap((f) => (f.ripe ? [{ field: f.id, icon: 'lie', bounce: true }]
+      : !f.crop && f.canSow.some((c) => !c.disabled) ? [{ field: f.id, icon: 'fro', bounce: false }] : f.crop && f.dry === 2 ? [{ field: f.id, icon: 'droppe-tom', bounce: false }] : [])) : [];
+    const k = JSON.stringify(list);
+    if (k !== marks) { marks = k; game.scene.setMarkers(list); }
+  }
   function layout() {
     const r = time.getBoundingClientRect();
     setInset(game, 'hud', { top: r.bottom + 4 });
   }
   for (const t of ['change', 'phase', 'fart']) game.on(t, refresh);
-  setInterval(() => { beat++; if (!document.hidden && game.state) refresh(); }, 120);
+  for (const t of ['change', 'phase']) game.on(t, mark);
+  setInterval(() => { beat++; if (!document.hidden && game.state) { refresh(); if (beat % 8 === 0) mark(); } }, 120);
   refresh();
   return { refresh };
 }

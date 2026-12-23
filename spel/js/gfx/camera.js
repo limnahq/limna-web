@@ -204,10 +204,11 @@ export function attachGestures(canvas, cam, on) {
   canvas.style.webkitTapHighlightColor = 'transparent';
 
   const at = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-  const speed = () => {
-    const now = performance.now(), recent = trail.filter((p) => now - p.t < 90);
-    if (recent.length < 2) return [0, 0];
-    const a = recent[0], b = recent[recent.length - 1], dt = Math.max(0.012, (b.t - a.t) / 1000);
+  /** Speed at release, on the clock of the events: a phone that drops frames still gets its fling. */
+  const speed = (now) => {
+    const n = trail.length, b = trail[n - 1];
+    if (n < 2 || now - b.t > 90) return [0, 0];                               // held still before letting go
+    const a = trail.find((p, i) => b.t - p.t < 90 || i === n - 2), dt = Math.max(0.012, (b.t - a.t) / 1000);
     return [((b.x - a.x) / dt) * cam.dpr, ((b.y - a.y) / dt) * cam.dpr];
   };
   const twoFingers = () => {
@@ -223,7 +224,7 @@ export function attachGestures(canvas, cam, on) {
     try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic events have no capture */ }
     if (pts.size === 1) {
       cam.grab();
-      start = { ...p, t: performance.now(), touch: e.pointerType !== 'mouse' };
+      start = { ...p, t: e.timeStamp, touch: e.pointerType !== 'mouse' };
       trail = [{ ...p, t: start.t }];
       sweepable = e.button === 0 && !!on.sweepAt(p);
       mode = 'wait';
@@ -256,7 +257,7 @@ export function attachGestures(canvas, cam, on) {
     }
     if (mode === 'pan') {
       cam.drag((p.x - was.x) * cam.dpr, (p.y - was.y) * cam.dpr);
-      trail.push({ ...p, t: performance.now() });
+      trail.push({ ...p, t: e.timeStamp });
       if (trail.length > 12) trail.shift();
     } else if (mode === 'sweep') {
       // fast fingers skip tiles, so walk along the coalesced points
@@ -273,7 +274,7 @@ export function attachGestures(canvas, cam, on) {
       if (pts.size === 1) {                              // one finger left: carry on panning
         const c = [...pts.values()][0];
         cam.snapTo((cam.z - pinch.z0) * 0.25, pinch.x * cam.dpr, pinch.y * cam.dpr);
-        mode = 'pan'; trail = [{ ...c, t: performance.now() }];
+        mode = 'pan'; trail = [{ ...c, t: e.timeStamp }];
         return;
       }
     }
@@ -282,8 +283,8 @@ export function attachGestures(canvas, cam, on) {
     canvas.style.cursor = 'grab';
     cam.release();
     if (m === 'sweep') on.sweepEnd();
-    else if (m === 'pan' && e.type === 'pointerup') { const [sx, sy] = speed(); cam.fling(sx, sy); }
-    else if (m === 'wait' && e.type === 'pointerup' && performance.now() - start.t < 900) on.tap(p);
+    else if (m === 'pan' && e.type === 'pointerup') { const [sx, sy] = speed(e.timeStamp); cam.fling(sx, sy); }
+    else if (m === 'wait' && e.type === 'pointerup' && e.timeStamp - start.t < 900) on.tap(p);
   };
   listen(canvas, 'pointerup', up);
   listen(canvas, 'pointercancel', up);

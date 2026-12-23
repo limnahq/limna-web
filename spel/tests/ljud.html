@@ -65,7 +65,8 @@ function measure({ L, R }) {
   return { peak: +dB(peak).toFixed(1), rms: +dB(Math.sqrt(sq / n)).toFixed(1), dc: +(dc / n).toExponential(1), bad };
 }
 const moodRun = (m, sec, seed, opts) => render(sec, (b) => b.mus.set(m, 0), { seed, ...opts });
-const sfxRun = (n, o = {}, sec = 6) => render(sec, (b) => ACTS[n](b.E, 0.01, { vel: 1, pan: 0, ...o }));
+// half a second in: a limiter that has just been born holds back for a moment
+const sfxRun = (n, o = {}, sec = 6) => render(sec, (b) => ACTS[n](b.E, 0.5, { vel: 1, pan: 0, ...o }));
 Object.assign(window, { render, measure, moodRun, sfxRun, ACTS, createAudio, createBand });
 
 const FARG = { harpa: '#e9a94b', piano: '#8fc7d8', kalimba: '#f4e08a', speldosa: '#d9f0ff', bas: '#b0683f', klarinett: '#d77f8c', dragspel: '#7da06a' };
