@@ -52,14 +52,15 @@ export function et0Hargreaves(tMin, tMax, latitudeDeg, doy) {
   const phi = (latitudeDeg * Math.PI) / 180;
   const dr = 1 + 0.033 * Math.cos((2 * Math.PI * doy) / 365);
   const delta = 0.409 * Math.sin((2 * Math.PI * doy) / 365 - 1.39);
-  const ws = Math.acos(-Math.tan(phi) * Math.tan(delta));
+  // North of the Arctic Circle the sun never sets in summer (or rises in winter): clamp, or acos gives NaN.
+  const ws = Math.acos(clamp(-Math.tan(phi) * Math.tan(delta), -1, 1));
   const ra = ((24 * 60) / Math.PI) * 0.082 * dr *
     (ws * Math.sin(phi) * Math.sin(delta) + Math.cos(phi) * Math.cos(delta) * Math.sin(ws));
   const tMean = (tMin + tMax) / 2;
   return Math.max(0, 0.0023 * 0.408 * ra * (tMean + 17.8) * Math.sqrt(Math.max(0, tMax - tMin)));
 }
 
-function makeWeather(scn, startNum, todayNum, seed, shift) {
+function makeWeather(scn, startNum, todayNum, seed, shift, latitude) {
   const r = rng(`${seed}/weather`);
   const days = [];
   let anomaly = 0;
@@ -89,7 +90,7 @@ function makeWeather(scn, startNum, todayNum, seed, shift) {
     const spread = rain > 1 ? 3 : 5.5;
     const tMin = round(tMean - spread, 1);
     const tMax = round(tMean + spread, 1);
-    const et0 = round(et0Hargreaves(tMin, tMax, LATITUDE, doy) * (rain > 3 ? 0.8 : 1), 1);
+    const et0 = round(et0Hargreaves(tMin, tMax, latitude, doy) * (rain > 3 ? 0.8 : 1), 1);
     days.push({ date, tMin, tMax, rain, et0, wind });
   }
   return days;
@@ -287,7 +288,9 @@ export function simulate(config, demo, today, now) {
   const todayNum = dayNum(today);
   const todayIdx = todayNum - startNum;
 
-  const weather = makeWeather(scn, startNum, todayNum, seed, shift);
+  // Evaporation follows the sun at the farm's own latitude; the demo's default only if the farm has no place yet.
+  const latitude = Number.isFinite(config.farm.location?.lat) ? config.farm.location.lat : LATITUDE;
+  const weather = makeWeather(scn, startNum, todayNum, seed, shift, latitude);
 
   const soil = {};
   const irrigationLog = [];

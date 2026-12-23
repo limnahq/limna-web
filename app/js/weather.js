@@ -155,6 +155,8 @@ let current = null;   // { forecast, fetchedAt, lat, lon }
 let inFlight = null;
 let lastError = null;
 let lastTry = 0;
+let lastTryAt = null; // the place lastTry was for: a new place is fetched at once
+let outside = false; // the last answer said the farm lies outside SMHI's area
 const RETRY_MS = 60000; // without coverage, try again at most once a minute
 
 const sameSpot = (c, loc) => c && Math.abs(c.lat - loc.lat) < 0.01 && Math.abs(c.lon - loc.lon) < 0.01;
@@ -178,12 +180,13 @@ function writeCache(c) {
 
 /**
  * What the weather page has to show right now, without waiting.
- * { status: 'ok' | 'loading' | 'stale' | 'error', forecast, fetchedAt, error }
+ * { status: 'ok' | 'loading' | 'stale' | 'error' | 'noplace' | 'outside', forecast, fetchedAt, error }
  *   stale = an older forecast is shown because a new one could not be fetched
  */
 export function weatherState(loc) {
-  if (!loc) return { status: 'error', error: 'Gården saknar plats.' };
+  if (!loc) return { status: 'noplace', error: 'Gården saknar plats.' };
   if (!sameSpot(current, loc)) current = readCache(loc);
+  if (outside && !inFlight && sameSpot(lastTryAt, loc)) return { status: 'outside', error: lastError };
   if (!current) return { status: inFlight ? 'loading' : 'error', error: lastError };
   return { status: lastError ? 'stale' : 'ok', forecast: current.forecast, fetchedAt: current.fetchedAt, error: lastError };
 }
@@ -193,15 +196,19 @@ export function refreshWeather(loc, onChange, { force = false } = {}) {
   if (!loc || inFlight) return;
   if (!sameSpot(current, loc)) current = readCache(loc);
   if (!force && current && Date.now() - current.fetchedAt < MAX_AGE_MS && !lastError) return;
-  if (!force && Date.now() - lastTry < RETRY_MS) return;
+  if (!force && sameSpot(lastTryAt, loc) && Date.now() - lastTry < RETRY_MS) return;
   lastTry = Date.now();
+  lastTryAt = { lat: loc.lat, lon: loc.lon };
 
   // SMHI wants at most six decimals, longitude first.
   const url = `${API}/lon/${loc.lon.toFixed(4)}/lat/${loc.lat.toFixed(4)}/data.json`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
+  outside = false;
   inFlight = fetch(url, { signal: controller.signal })
     .then((r) => {
+      // SMHI answers 400/404 for a point outside its forecast area (roughly the Nordic countries).
+      if (r.status === 400 || r.status === 404) throw Object.assign(new Error('outside'), { outside: true });
       if (!r.ok) throw new Error(`SMHI svarade ${r.status}`);
       return r.json();
     })
@@ -213,7 +220,10 @@ export function refreshWeather(loc, onChange, { force = false } = {}) {
       writeCache(current);
     })
     .catch((err) => {
-      lastError = navigator.onLine === false || err.name === 'AbortError' || err instanceof TypeError
+      outside = Boolean(err.outside);
+      lastError = err.outside
+        ? 'SMHI har ingen prognos för gårdens plats. Deras prognos täcker Norden.'
+        : navigator.onLine === false || err.name === 'AbortError' || err instanceof TypeError
         ? 'Ingen kontakt med SMHI.'
         : 'Prognosen gick inte att läsa.';
     })
@@ -221,5 +231,70 @@ export function refreshWeather(loc, onChange, { force = false } = {}) {
       clearTimeout(timer);
       inFlight = null;
       onChange();
+    });
+}
+
+// --- The farm's place name -------------------------------------------------
+//
+// Coordinates mean little to a farmer, so the weather page names the nearest
+// village or town ("nära Höör"). It is looked up once per place with
+// OpenStreetMap's Nominatim, the same service the farm guide searches with,
+// and kept in the browser. Nominatim allows at most one request a second;
+// this makes one per farm location.
+
+const PLACE_KEY = 'limna.place.v1';
+const placeKey = (loc) => `${loc.lat.toFixed(3)},${loc.lon.toFixed(3)}`;
+let placeInFlight = null;
+let placeFailedFor = null;
+
+function readPlaces() {
+  try {
+    return JSON.parse(localStorage.getItem(PLACE_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+/** Nominatim's reverse answer → the name a farmer would say the farm is near, or null. */
+export function placeFromNominatim(json) {
+  const a = json?.address || {};
+  // Zoom 16 gives the nearest village; at a farmyard Nominatim may name only the farm and the municipality.
+  const name = a.village || a.town || a.city || a.hamlet || a.suburb || null;
+  const municipality = a.municipality || null; // as written, e.g. "Lunds kommun"
+  if (name) return { name, municipality: municipality && !municipality.startsWith(name) ? municipality : null };
+  return municipality ? { name: municipality, municipality: null } : null;
+}
+
+/** The farm's place name if it is known, else null. Never waits. */
+export function placeName(loc) {
+  if (!loc) return null;
+  return readPlaces()[placeKey(loc)] ?? null;
+}
+
+/** Look the place name up if it is not known yet. Calls onChange once it is. */
+export function refreshPlace(loc, onChange) {
+  if (!loc || placeInFlight || placeName(loc)) return;
+  const key = placeKey(loc);
+  if (placeFailedFor === key) return; // one try per place and visit
+  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&accept-language=sv&lat=${loc.lat.toFixed(5)}&lon=${loc.lon.toFixed(5)}`;
+  placeInFlight = fetch(url)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((json) => {
+      const place = placeFromNominatim(json);
+      if (!place) throw new Error('no place');
+      const all = readPlaces();
+      all[key] = place;
+      try {
+        localStorage.setItem(PLACE_KEY, JSON.stringify(all));
+      } catch {
+        // Storage full or blocked: the coordinates still show.
+      }
+      onChange();
+    })
+    .catch(() => {
+      placeFailedFor = key;
+    })
+    .finally(() => {
+      placeInFlight = null;
     });
 }

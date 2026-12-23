@@ -1,5 +1,5 @@
 // A tiny test runner: each file exports tests as { name: fn }. A test throws to fail.
-const FILES = ['./soil.test.js'];
+const FILES = ['./soil.test.js', './weather.test.js', './edge.test.js', './num.test.js', './patch.test.js', './water.test.js'];
 
 const out = document.getElementById('out');
 const lines = [];

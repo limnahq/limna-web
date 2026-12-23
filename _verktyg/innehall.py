@@ -7,7 +7,7 @@ SIDOR = [
 {
 "slug": "sensorstyrd-bevattning",
 "title": "Sensorstyrd bevattning: så styr du bevattningen med sensorer | Limna",
-"desc": "Sensorstyrd bevattning (sensorbevattning) i lantbruket: markfuktsensorer, väderdata och nivån i bevattningsdammen. Så fungerar det, vad det kostar och hur du kommer igång.",
+"desc": "Sensorstyrd bevattning (sensorbevattning) i lantbruket: markfuktsensorer, väderdata och dammens nivå. Så fungerar det, vad det kostar och hur du börjar.",
 "og_title": "Sensorstyrd bevattning i lantbruket",
 "og_desc": "Bevattna efter mätvärden från fältet och dammen, inte efter schema eller känsla.",
 "h1": ("Sensorstyrd bevattning,", "steg för steg."),
@@ -58,7 +58,7 @@ SIDOR = [
 {
 "slug": "markfuktsensor",
 "title": "Markfuktsensor: typer, placering och gränsvärden | Limna",
-"desc": "Allt om markfuktsensorer för bevattning: kapacitiva givare, tensiometrar och TDR. Var de ska sitta, på vilket djup och hur du sätter gränsvärdet för när du ska bevattna.",
+"desc": "Allt om markfuktsensorer för bevattning: kapacitiva givare, tensiometrar och TDR. Var och hur djupt de ska sitta, och hur du sätter gränsen för bevattning.",
 "og_title": "Markfuktsensorer för bevattning",
 "og_desc": "Vilka typer som finns, var de ska sitta och hur du läser värdena.",
 "h1": ("Markfuktsensorn,", "och vad den säger."),
@@ -106,7 +106,7 @@ SIDOR = [
 {
 "slug": "nar-ska-man-bevattna",
 "title": "När ska man bevattna? Bevattningsbehov och givor i mm | Limna",
-"desc": "Så räknar du ut bevattningsbehovet: millimeter, kubikmeter och hektar, hur stor givan ska vara och hur många givor bevattningsdammen räcker till. Med räkneexempel.",
+"desc": "Så räknar du ut bevattningsbehovet: millimeter, kubikmeter och hektar, hur stor givan ska vara och hur många givor dammen räcker till. Med räkneexempel.",
 "og_title": "När ska man bevattna?",
 "og_desc": "Bevattningsbehov, givor i millimeter och vad det kostar i dammen. Med räkneexempel.",
 "h1": ("När ska man", "bevattna?"),
@@ -161,7 +161,7 @@ SIDOR = [
 {
 "slug": "anlagga-bevattningsdamm",
 "title": "Anlägga bevattningsdamm: tillstånd, stöd och placering | Limna",
-"desc": "Funderar du på att anlägga en bevattningsdamm? Om vattenuttag och anmälan till länsstyrelsen, investeringsstöd, storlek, kostnad och placering. Med länkar till länsstyrelsen.",
+"desc": "Anlägga en bevattningsdamm? Om vattenuttag och anmälan till länsstyrelsen, investeringsstöd, storlek, kostnad och placering.",
 "og_title": "Anlägga en bevattningsdamm",
 "og_desc": "Vattenuttag, anmälan, stöd och placering. Det här behöver du veta innan du gräver.",
 "h1": ("Anlägga en", "bevattningsdamm."),
@@ -213,7 +213,7 @@ SIDOR = [
 {
 "slug": "ai-lantbruk",
 "title": "AI i lantbruket: vad det kan göra och vad som behövs först | Limna",
-"desc": "AI i lantbruket och digitalt lantbruk förklarat för lantbrukare: precisionsodling, prognoser för bevattning, bildanalys och varför bra sensordata kommer före AI.",
+"desc": "AI och digitalt lantbruk för lantbrukare: precisionsodling, bevattningsprognoser, bildanalys och varför bra sensordata kommer före AI.",
 "og_title": "AI i lantbruket, utan hype",
 "og_desc": "Vad AI faktiskt kan göra på gården, och varför sensordata kommer först.",
 "h1": ("AI i lantbruket,", "utan hype."),

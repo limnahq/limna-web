@@ -2,7 +2,7 @@
 // Network first, so a new version always wins when there is a connection;
 // the cached copy is only used when the network does not answer.
 
-const CACHE = 'limna-v12';
+const CACHE = 'limna-v17';
 // Satellite tiles, kept across app versions: the farm's own area then opens at once,
 // also out in the field without coverage. Oldest go first past TILE_MAX (about 40 MB).
 const TILES = 'limna-tiles-v1';
@@ -12,7 +12,7 @@ const SHELL = [
   './', 'index.html', 'css/limna.css', 'icon.svg', 'manifest.webmanifest',
   'js/app.js', 'js/views.js', 'js/model.js', 'js/calc.js', 'js/sim.js', 'js/crops.js',
   'js/defaults.js', 'js/store.js', 'js/charts.js', 'js/map.js', 'js/weather.js', 'js/api.js', 'js/icons.js', 'js/util.js',
-  'js/onboard.js', 'js/soil.js',
+  'js/onboard.js', 'js/patch.js', 'js/soil.js', 'js/edge.js', 'js/water.js', 'js/waterart.js',
   '../fonts/albert-latin.woff2', '../fonts/albert-latin-ext.woff2', '../img/limna-ikon.png', '../img/limna-ord.png',
 ];
 

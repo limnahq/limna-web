@@ -21,7 +21,7 @@ SIDOR2 = [
 {
 "slug": "algblomning-bevattningsdamm",
 "title": "Algblomning i bevattningsdammen: tecken, risker och åtgärder | Limna",
-"desc": "Alger och cyanobakterier i bevattningsdammen: hur du känner igen en algblomning, vad den betyder för grödan och utrustningen, och hur du minskar risken nästa sommar.",
+"desc": "Alger och cyanobakterier i bevattningsdammen: så känner du igen en algblomning, vad den betyder för grödan och hur du minskar risken nästa sommar.",
 "og_title": "Algblomning i bevattningsdammen",
 "og_desc": "Tecken, risker för grödor och utrustning, och vad du kan göra åt saken.",
 "h1": ("Algblomning", "i bevattningsdammen."),
@@ -83,7 +83,7 @@ SIDOR2 = [
 {
 "slug": "vattenkvalitet-bevattningsvatten",
 "title": "Bevattningsvatten: kvalitet, E. coli och provtagning | Limna",
-"desc": "Vad gäller för bevattningsvattnets kvalitet i Sverige? Riktvärden för E. coli, hur ofta du bör ta prov, risker med dammvatten och vad du gör de sista dagarna före skörd.",
+"desc": "Vad gäller för bevattningsvattnets kvalitet i Sverige? Riktvärden för E. coli, hur ofta du ska ta prov, risker med dammvatten och sista dagarna före skörd.",
 "og_title": "Bevattningsvattnets kvalitet",
 "og_desc": "Riktvärden för E. coli, provtagning och risker med vatten från dammar och vattendrag.",
 "h1": ("Bevattningsvatten,", "och hur rent det är."),
@@ -152,7 +152,7 @@ SIDOR2 = [
 {
 "slug": "droppbevattning",
 "title": "Droppbevattning på friland: kostnad, fördelar och fallgropar | Limna",
-"desc": "Droppbevattning i lantbruket och frilandsodlingen: hur det fungerar, hur mycket vatten det sparar, vad det kostar per hektar och vad svenska försök har lärt oss om slangar, filter och gödsling.",
+"desc": "Droppbevattning i lantbruket och på friland: hur det fungerar, hur mycket vatten det sparar, vad det kostar per hektar och vad svenska försök har visat.",
 "og_title": "Droppbevattning på friland",
 "og_desc": "Hur mycket vatten det sparar, vad det kostar och vad som brukar gå fel.",
 "h1": ("Droppbevattning,", "droppe för droppe."),
@@ -219,7 +219,7 @@ SIDOR2 = [
 {
 "slug": "bevattning-potatis",
 "title": "Bevattning av potatis: när, hur mycket och varför jämnt | Limna",
-"desc": "Så bevattnar du potatis: hur mycket vatten potatis behöver i olika delar av Sverige, när i säsongen bevattningen gör mest nytta, givans storlek och kopplingen till skorv och sprickor.",
+"desc": "Så bevattnar du potatis: vattenbehovet i olika delar av Sverige, när bevattningen gör mest nytta, givans storlek och kopplingen till skorv och sprickor.",
 "og_title": "Bevattning av potatis",
 "og_desc": "Hur mycket, när i säsongen och varför jämn markfukt betyder mer än stora givor.",
 "h1": ("Bevattning", "av potatis."),
@@ -276,7 +276,7 @@ SIDOR2 = [
 {
 "slug": "torka-lantbruk",
 "title": "Torka och vattenbrist i lantbruket: så förbereder du bevattningen | Limna",
-"desc": "Torra somrar och uttagsförbud i vattendrag blir vanligare. Så förbereder du gården: planera vattnet, prioritera skiften, följ länsstyrelsens besked och bygg upp ett eget vattenlager.",
+"desc": "Torra somrar och uttagsförbud blir vanligare. Så förbereder du gården: planera vattnet, prioritera skiften, följ länsstyrelsen och bygg ett eget vattenlager.",
 "og_title": "Torka och vattenbrist i lantbruket",
 "og_desc": "Så förbereder du bevattningen inför en torr sommar.",
 "h1": ("Torka och", "vattenbrist på gården."),
@@ -327,7 +327,7 @@ SIDOR2 = [
 {
 "slug": "egenkontroll-vattenuttag",
 "title": "Egenkontroll vid vattenuttag för bevattning: vad ska du mäta? | Limna",
-"desc": "Alla som tar ut vatten för bevattning ska ha egenkontroll, även utan tillstånd. Vad du ska mäta och spara: uttagna volymer, nivån i dammen, flödet i vattendraget och grundvattnet.",
+"desc": "Alla som tar ut vatten för bevattning ska ha egenkontroll, även utan tillstånd. Så mäter och sparar du uttagna volymer, nivåer, flöden och grundvatten.",
 "og_title": "Egenkontroll vid vattenuttag för bevattning",
 "og_desc": "Vad du ska mäta och spara när du tar vatten för bevattning.",
 "h1": ("Egenkontroll", "av vattenuttaget."),
@@ -376,7 +376,7 @@ SIDOR2 = [
 {
 "slug": "bevattningsmetoder",
 "title": "Bevattningskanon, ramp eller droppbevattning? Jämförelse | Limna",
-"desc": "Jämför bevattningsmetoderna i lantbruket: bevattningsmaskin med kanon, ramp, droppbevattning och underbevattning. Vattenförluster, vind, energi, givans storlek och arbete.",
+"desc": "Jämför bevattningsmetoderna: bevattningsmaskin med kanon, ramp, droppbevattning och underbevattning. Vattenförluster, vind, energi, giva och arbete.",
 "og_title": "Bevattningskanon, ramp eller dropp?",
 "og_desc": "Så skiljer sig metoderna åt i vattenförluster, vind, energi och arbete.",
 "h1": ("Kanon, ramp", "eller dropp?"),
@@ -469,7 +469,7 @@ SIDOR2 += [
 {
 "slug": "bevattningskalkylator",
 "title": "Bevattningskalkylator: hur många givor räcker dammen till? | Limna",
-"desc": "Räkna ut hur många bevattningar din bevattningsdamm räcker till. Fyll i dammens yta, djup, areal och giva i millimeter, så får du kubikmeter per giva och hur mycket nivån sjunker.",
+"desc": "Räkna ut hur många bevattningar dammen räcker till. Fyll i yta, djup, areal och giva i mm, så får du kubikmeter per giva och hur mycket nivån sjunker.",
 "og_title": "Hur många givor räcker dammen till?",
 "og_desc": "En enkel kalkylator för bevattningsdammen: kubikmeter, millimeter och hektar.",
 "h1": ("Hur länge räcker", "dammen?"),
@@ -511,7 +511,7 @@ SIDOR2 += [
 {
 "slug": "bevattning-gronsaker",
 "title": "Bevattning av frilandsgrönsaker: lök, morot, kål och gurka | Limna",
-"desc": "Råd om bevattning av grönsaker på friland: givor i millimeter för lök, morot, kål, broccoli och frilandsgurka, när vattnet behövs mest och vad ojämn bevattning ger för problem.",
+"desc": "Bevattning av grönsaker på friland: givor i millimeter för lök, morot, kål, broccoli och gurka, när vattnet behövs mest och vad ojämn bevattning ger.",
 "og_title": "Bevattning av frilandsgrönsaker",
 "og_desc": "Givor och känsliga perioder för lök, morot, kål, broccoli och gurka.",
 "h1": ("Bevattning av", "frilandsgrönsaker."),
@@ -555,7 +555,7 @@ SIDOR2 += [
 SIDOR2 += [{
 "slug": "iot-lantbruk",
 "title": "IoT i lantbruket: uppkopplade sensorer på gården | Limna",
-"desc": "Vad IoT i lantbruket är och vad det används till: väderstationer, markfuktsensorer, nivåmätning i dammar och tankar, och larm. Vad du ska tänka på kring täckning, batterier och data.",
+"desc": "IoT i lantbruket: väderstationer, markfuktsensorer, nivåmätning i dammar och tankar, och larm. Vad du ska tänka på kring täckning, batterier och data.",
 "og_title": "IoT i lantbruket",
 "og_desc": "Uppkopplade sensorer på gården: vad de gör och vad du ska tänka på.",
 "h1": ("IoT i lantbruket,", "utan krångel."),
@@ -587,7 +587,7 @@ SIDOR2 += [{
 <li><b>Vad gör du med siffran?</b> Mycket data samlas in men används aldrig. Börja med frågan du vill ha svar på, inte med sensorn.</li>
 </ul>"""
 + src(("Linköpings universitet, Nedsläckningen av 2G och 3G närmar sig (2025)", "https://liu.se/nyhet/nedslackningen-av-2g-och-3g-narmar-sig-lantbrukare-uppmanas-agera-nu"),
-      ("Västsvenska gruppen för strategisk lantbruksutveckling, Lantbrukets digitalisering (2022)", "https://www.slu.se/globalassets/ew/ew-centrala/om-slu/orter/skara/vastsvenska-gruppen/lantbrukets-digitalisering-oktober-2022-final.pdf"))),
+      ("Analysys Mason för Jordbruksverket, Förstudie: nationellt kunskapsnav för digitaliserat jordbruk (2022)", "https://jordbruksverket.se/download/18.2db0590a19c8d9a3e5c3372/1772094434648/Forstudie-forslag-till-nationellt-kunskapsnav-for-digitaliserat-jordbruk-tga.pdf"))),
 ("borja", "Börja smått", """
 <p>Det brukar fungera bäst att börja med ett problem som redan kostar pengar eller tid, till exempel att åka ut och titta på dammen varje dag under bevattningssäsongen, och lösa det först. Sedan kommer nästa.</p>
 <p>IoT behöver inte heller betyda AI. Läs mer i <a class="ul" href="../ai-lantbruk/">AI i lantbruket</a> om varför bra mätdata kommer först.</p>"""),

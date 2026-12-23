@@ -232,7 +232,7 @@ def guide(p):
 
 def hub():
     p = {"slug": "guider", "title": "Guider om bevattning, bevattningsdammar och sensorer | Limna",
-         "desc": "Guider för lantbrukare om sensorstyrd bevattning, markfuktsensorer, bevattningsdammar, bevattningsbehov och AI i lantbruket. Skrivna av Limna, ett projekt på LTH.",
+         "desc": "Guider för lantbrukare om sensorstyrd bevattning, markfuktsensorer, bevattningsdammar, bevattningsbehov och AI i lantbruket. Från Limna, ett projekt på LTH.",
          "og_title": "Guider om bevattning och bevattningsdammar",
          "og_desc": "Sensorstyrd bevattning, markfuktsensorer, bevattningsdammar och AI i lantbruket, skrivet för dig som odlar.",
          "ogtype": "website"}

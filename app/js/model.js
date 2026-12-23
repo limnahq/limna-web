@@ -7,6 +7,7 @@
 import * as calc from './calc.js';
 import { CROPS, SOILS, STAGE_NAMES } from './crops.js';
 import { simulate } from './sim.js';
+import { buildWell, waterSources, waterSummary } from './water.js';
 import { soilHydraulics, soilText, otherOpinion, normalizeSoil } from './soil.js';
 import { FORECAST_DAYS, OUTLOOK_DAYS, toReal } from './defaults.js';
 import {
@@ -48,7 +49,9 @@ export function buildSnapshot(storedConfig, userLog, demo, today, now, live = nu
     f.outlook = fieldOutlook(f, plan);
   }
   const economy = buildEconomy(fields, plan, config, sim);
-  const alarms = buildAlarms(config, pond, fields, now);
+  const wells = (config.wells || []).map((w) => buildWell(w, config.fields, now));
+  const waters = waterSources(pond, config, wells);
+  const alarms = buildAlarms(config, pond, fields, now, wells);
 
   const status = worst(pond.status, ...fields.map((f) => f.status), ...alarms.map((a) => a.severity));
   return {
@@ -60,6 +63,9 @@ export function buildSnapshot(storedConfig, userLog, demo, today, now, live = nu
     status,
     headline: buildHeadline(plan, fields, alarms, pond, today),
     pond,
+    wells,
+    waters,
+    water: waterSummary(waters, pond),
     fields,
     plan,
     economy,
@@ -668,7 +674,9 @@ function buildEconomy(fields, plan, config, sim) {
 
 // --- Alarms ----------------------------------------------------------------
 
-function buildAlarms(config, pond, fields, now) {
+const pondHref = (config) => `#/vatten/${config.pond.id}`;
+
+function buildAlarms(config, pond, fields, now, wells = []) {
   const th = config.thresholds;
   const out = [];
   const { latest } = pond;
@@ -676,14 +684,14 @@ function buildAlarms(config, pond, fields, now) {
     out.push({
       id: 'silent', severity: 'warn', title: 'Bojen är tyst',
       text: `Ingen mätning på ${fmt0(latest.ageMin / 60)} timmar. Appen visar senast kända värden.`,
-      href: '#/damm',
+      href: pondHref(config),
     });
   }
   if (latest.do < th.doLow) {
     out.push({
       id: 'do', severity: latest.do < th.doCritical ? 'bad' : 'warn', title: 'Lågt syre i dammen',
       text: `${fmt1(latest.do)} mg/L, gränsen är ${fmt0(th.doLow)} mg/L.`,
-      href: '#/damm',
+      href: pondHref(config),
     });
   }
   if (pond.status === 'bad') {
@@ -692,7 +700,7 @@ function buildAlarms(config, pond, fields, now) {
       text: Number.isFinite(pond.daysLeft)
         ? `Vattnet räcker ungefär ${fmt0(Math.floor(pond.daysLeft))} dygn med nuvarande uttag.`
         : `Nivån är ${fmt1(pond.level)} m, nära pumpens lägsta nivå.`,
-      href: '#/damm',
+      href: pondHref(config),
     });
   }
   for (const f of fields.filter((x) => x.status === 'bad')) {
@@ -707,15 +715,30 @@ function buildAlarms(config, pond, fields, now) {
     out.push({
       id: 'batt-live', severity: 'warn', title: 'Lågt batteri i bojen',
       text: `${fmt1(realBatt)} V, gränsen är ${fmt1(LIVE_LIMITS.battLowV)} V. Kontrollera solpanelen.`,
-      href: '#/damm',
+      href: pondHref(config),
     });
   }
   if (latest.batt < th.battLow) {
     out.push({
       id: 'batt', severity: 'warn', title: 'Lågt batteri i bojen',
       text: `${fmt0(latest.batt)} %. Kontrollera solpanelen.`,
-      href: '#/damm',
+      href: pondHref(config),
     });
+  }
+  for (const w of wells) {
+    if (w.silent) {
+      out.push({
+        id: `silent-${w.id}`, severity: 'warn', title: `Bojen i ${w.name.toLowerCase()} är tyst`,
+        text: `Ingen mätning på ${fmt0(w.ageMin / 60)} timmar. Appen visar senast kända värden.`,
+        href: `#/vatten/${w.id}`,
+      });
+    } else if (w.status === 'bad') {
+      out.push({
+        id: `well-${w.id}`, severity: 'bad', title: `Lite vatten över pumpen: ${w.name}`,
+        text: `${fmt1(w.margin)} m kvar över pumpens intag. Vänta med att pumpa tills nivån har hämtat sig.`,
+        href: `#/vatten/${w.id}`,
+      });
+    }
   }
   return out.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'bad' ? -1 : 1));
 }
