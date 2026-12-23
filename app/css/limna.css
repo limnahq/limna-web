@@ -105,6 +105,7 @@ small { font-weight: 600; }
 .icon--end { margin-left: auto; color: var(--muted); width: 1.1em; height: 1.1em; }
 .muted { color: var(--muted); font-size: var(--fs-s); }
 .hint { color: var(--muted); font-size: var(--fs-s); margin-top: 12px; }
+.hint:empty { display: none; }
 
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
 

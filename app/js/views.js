@@ -13,6 +13,7 @@ import { HARD_WIND_MS } from './model.js';
 import {
   DAY_MS, dayNum, localMidnight, fmt0, fmt1, fmt2, fmtKr, fmtM3, fmtHours, weekdayShort,
   dateShort, dateLong, relNight, clock, ago, weekday, listAnd, escapeHtml as esc,
+  parseNum, numText,
 } from './util.js';
 
 // Chart lines in the limna.se palette: ink, water teal, a quiet blue for irrigation, gold-brown for the dry forecast.
@@ -604,6 +605,13 @@ function planCard(f, s) {
   </section>`;
 }
 
+/** What the logged dose takes from the pond, or nothing until there is a field and a dose. */
+export function logVolume(fields, draft) {
+  const mm = parseNum(draft.mm);
+  const areaHa = fields.filter((f) => draft.fields.includes(f.id)).reduce((a, f) => a + f.areaHa, 0);
+  return mm > 0 && areaHa > 0 ? `Blir ungefär <b>${fmtM3(mm * areaHa * 10)} m³</b> ur dammen.` : '';
+}
+
 /** Logging irrigation by hand, whether or not the plan asked for it. Closed it is one big button. */
 function logForm(s, draft) {
   if (!draft) {
@@ -613,9 +621,6 @@ function logForm(s, draft) {
       <input type="checkbox" data-log="field" value="${esc(f.id)}"${draft.fields.includes(f.id) ? ' checked' : ''}>
       <span><b>${esc(f.name)}</b>${esc(f.cropName)} · ${fmt1(f.areaHa)} ha</span>
     </label>`).join('');
-  const mm = Number(String(draft.mm).replace(',', '.'));
-  const areaHa = s.fields.filter((f) => draft.fields.includes(f.id)).reduce((a, f) => a + f.areaHa, 0);
-  const volume = mm > 0 && areaHa > 0 ? `<p class="hint">Blir ungefär <b>${fmtM3(mm * areaHa * 10)} m³</b> ur dammen.</p>` : '';
   return `<section class="card logform">
     <header class="card__head"><h2>${icon('plus')}Logga bevattning</h2></header>
     <form data-form="log" novalidate>
@@ -630,11 +635,11 @@ function logForm(s, draft) {
         </label>
         <label class="fld">
           <span class="fld__label">Giva per fält</span>
-          <span class="fld__in"><input type="number" inputmode="decimal" step="any" min="0" data-log="mm" value="${esc(draft.mm)}" placeholder="t.ex. 25"><em>mm</em></span>
+          <span class="fld__in"><input type="text" inputmode="decimal" autocomplete="off" data-log="mm" value="${esc(draft.mm)}" placeholder="t.ex. 25"><em>mm</em></span>
         </label>
       </div>
-      ${volume}
-      ${draft.error ? `<p class="limit">${icon('warn')}${esc(draft.error)}</p>` : ''}
+      <p class="hint" data-log-volume>${logVolume(s.fields, draft)}</p>
+      ${draft.error ? `<p class="limit" data-log-error>${icon('warn')}${esc(draft.error)}</p>` : ''}
       <div class="logform__actions">
         <button type="submit" class="btn btn--primary">${icon('check')}Spara</button>
         <button type="button" class="btn btn--ghost" data-action="log-cancel">Avbryt</button>
@@ -797,7 +802,7 @@ export function alarms(s) {
 
 const num = (label, path, value, unit, hint = '') => `<label class="fld">
   <span class="fld__label">${label}</span>
-  <span class="fld__in"><input type="number" inputmode="decimal" step="any" min="0" data-path="${path}" value="${value}"><em>${unit}</em></span>
+  <span class="fld__in"><input type="text" inputmode="decimal" autocomplete="off" data-number data-path="${path}" value="${esc(numText(value))}"><em>${unit}</em></span>
   ${hint ? `<span class="fld__hint">${hint}</span>` : ''}
 </label>`;
 

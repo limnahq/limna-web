@@ -13,7 +13,8 @@ import { weatherState, refreshWeather, dailySummary, placeName, refreshPlace } f
 import { apiState, startBuoy, syncLog, pushChanges, setApiUrl, setApiKey, fetchBlocks, login, register, verifyEmail, resendVerify, logout, account, fetchFarm, saveFarm } from './api.js';
 import * as onboard from './onboard.js';
 import { icon } from './icons.js';
-import { clock, escapeHtml } from './util.js';
+import { patchHtml } from './patch.js';
+import { clock, escapeHtml, parseNum } from './util.js';
 import * as views from './views.js';
 
 let state = loadState();
@@ -51,23 +52,23 @@ function currentRoute() {
   return { route: NAV.some((n) => n.route === route) || HIDDEN[route] ? route : 'oversikt', param };
 }
 
-function renderShell(snapshot, route) {
+function renderShell(snapshot, route, setHtml) {
   const alarmCount = snapshot.alarms.length;
   const latest = snapshot.pond.latest;
 
-  document.getElementById('top').innerHTML = `
+  setHtml(document.getElementById('top'), `
     <a class="brand" href="#/oversikt" aria-label="LIMNA, till översikten"><i class="brand__ic" aria-hidden="true"></i><i class="brand__wm" aria-hidden="true"></i></a>
     <span class="top__farm">${escapeHtml(snapshot.farm.name)}</span>
     <a class="iconbtn" href="#/larm" aria-label="Larm${alarmCount ? `, ${alarmCount} aktiva` : ''}"${route === 'larm' ? ' aria-current="page"' : ''}>
       ${icon('bell')}${alarmCount ? `<span class="badge">${alarmCount}</span>` : ''}</a>
-    <a class="acctbtn${account() ? ' is-in' : ''}" href="#/konto"${route === 'konto' ? ' aria-current="page"' : ''}>${icon('user')}<span>${account() ? 'Mitt konto' : 'Logga in'}</span></a>`;
+    <a class="acctbtn${account() ? ' is-in' : ''}" href="#/konto"${route === 'konto' ? ' aria-current="page"' : ''}>${icon('user')}<span>${account() ? 'Mitt konto' : 'Logga in'}</span></a>`);
 
-  document.getElementById('nav').innerHTML = `
+  setHtml(document.getElementById('nav'), `
     <a class="brand brand--side" href="#/oversikt" aria-label="LIMNA, till översikten"><i class="brand__ic" aria-hidden="true"></i><i class="brand__wm" aria-hidden="true"></i></a>
     <span class="nav__farm">${escapeHtml(snapshot.farm.name)}</span>
     ${NAV.map((n) => `<a class="nav__item${n.extra ? ' nav__item--extra' : ''}${n.route === 'konto' ? ` nav__item--acct${account() ? ' is-in' : ''}` : ''}" href="#/${n.route}"${n.route === route ? ' aria-current="page"' : ''}>
       ${icon(n.icon)}<span>${n.route === 'konto' && !account() ? 'Logga in' : n.label}</span>${n.route === 'larm' && alarmCount ? `<span class="badge">${alarmCount}</span>` : ''}
-    </a>`).join('')}`;
+    </a>`).join('')}`);
 
   // Quiet when all is well: the line only shows when the buoy has gone silent.
   const line = document.getElementById('statusline');
@@ -80,7 +81,9 @@ function renderShell(snapshot, route) {
 
 let lastSnapshot = null;
 
-function render({ keepScroll = true } = {}) {
+/** `inPlace` keeps the page's elements and only updates what differs, see patch.js. */
+function render({ keepScroll = true, inPlace = false } = {}) {
+  const setHtml = inPlace ? patchHtml : (el, html) => { el.innerHTML = html; };
   const { route, param } = currentRoute();
   const snapshot = buildSnapshot(state.config, state.log, state.demo, realToday(), demoNow(), apiState().buoy);
   lastSnapshot = snapshot;
@@ -92,7 +95,7 @@ function render({ keepScroll = true } = {}) {
   const scroll = window.scrollY;
   const openDetails = [...view.querySelectorAll('details[open] > summary')].map((el) => el.textContent);
   clearCharts();
-  renderShell(snapshot, route);
+  renderShell(snapshot, route, setHtml);
 
   let html;
   if (route === 'damm') html = views.pond(snapshot, ui);
@@ -108,7 +111,7 @@ function render({ keepScroll = true } = {}) {
     onVerify(param);
   }
   else html = views.overview(snapshot, farmForecast());
-  view.innerHTML = html;
+  setHtml(view, html);
   view.dataset.route = route;
 
   // Keep opened sections open across a re-render.
@@ -117,7 +120,7 @@ function render({ keepScroll = true } = {}) {
   });
   mountCharts(view);
   mountMap(view, route === 'ny-gard' ? onboard.onMapTap : selectOnMap, route === 'ny-gard' ? onboard.onMapView : null);
-  if (keepScroll) window.scrollTo(0, scroll);
+  if (inPlace) { /* nothing moved */ } else if (keepScroll) window.scrollTo(0, scroll);
   else window.scrollTo(0, 0);
   document.title = `${NAV.find((n) => n.route === route)?.label ?? HIDDEN[route]} · Limnas demo-app`;
 }
@@ -154,12 +157,12 @@ function weatherView(snapshot) {
   return views.weather(snapshot, ui, wx, now, days, placeName(loc));
 }
 
-function commit() {
+function commit(options) {
   saveState(state);
   const config = JSON.stringify(state.config);
   pushChanges(state.config, sent.log, state.log, config !== sent.config);
   sent = { log: copy(state.log), config };
-  render();
+  render(options);
 }
 
 // --- Settings --------------------------------------------------------------
@@ -174,17 +177,17 @@ function setPath(object, path, value) {
 function onSettingChange(input) {
   const path = input.dataset.path;
   let value = input.value;
-  if (input.type === 'number') {
-    value = Number(String(value).replace(',', '.'));
+  if ('number' in input.dataset) {
+    value = parseNum(value);
     const mayBeZero = /waterFee|levelMargin|a0$/.test(path);
-    if (!Number.isFinite(value) || value < 0 || (value === 0 && !mayBeZero)) return render();
+    if (!Number.isFinite(value) || value < 0 || (value === 0 && !mayBeZero)) return render({ inPlace: true });
   } else if (input.type === 'date') {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return render();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return render({ inPlace: true });
     // The form shows real dates; the farm keeps them in the demo season's frame.
     if (/sowDate$/.test(path)) value = toSeason(value, realToday());
   } else {
     value = value.trim();
-    if (!value && /name$/.test(path)) return render();
+    if (!value && /name$/.test(path)) return render({ inPlace: true });
   }
   const soilPick = path.match(/^fields\.(\d+)\.soil$/);
   if (soilPick) state.config.fields[+soilPick[1]].soil = chooseSoil(state.config.fields[+soilPick[1]].soil, value);
@@ -193,15 +196,17 @@ function onSettingChange(input) {
   // Keep the pond geometry possible, and give a new crop its usual yield.
   const pond = state.config.pond;
   if (pond.aMax < pond.a0) pond.aMax = pond.a0;
-  if (pond.hMin >= pond.depth) pond.hMin = Math.max(0, pond.depth - 0.1);
+  if (pond.hMin >= pond.depth) pond.hMin = Math.max(0, Math.round((pond.depth - 0.1) * 100) / 100);
   const crop = path.match(/^fields\.(\d+)\.crop$/);
   if (crop) state.config.fields[+crop[1]].yieldTHa = CROPS[value].yieldTHa;
-  commit();
+  commit({ inPlace: true });
 }
 
 // --- Logging irrigation by hand -------------------------------------------
 
 // The open form is a draft in ui, so the minute-by-minute re-render keeps what has been filled in.
+// Typing only updates the lines that depend on it. A full render here would replace the Save
+// button in the middle of the press that left the field, and the press would be lost.
 function onLogInput(input) {
   const draft = ui.log;
   if (!draft) return;
@@ -213,11 +218,14 @@ function onLogInput(input) {
     draft[key] = input.value;
   }
   draft.error = '';
+  const form = input.closest('form');
+  form.querySelector('[data-log-error]')?.remove();
+  form.querySelector('[data-log-volume]').innerHTML = views.logVolume(state.config.fields, draft);
 }
 
 function saveLog() {
   const draft = ui.log;
-  const mm = Number(String(draft.mm).replace(',', '.'));
+  const mm = parseNum(draft.mm);
   const fields = state.config.fields.filter((f) => draft.fields.includes(f.id));
   let error = '';
   if (!fields.length) error = 'Välj minst ett fält.';
@@ -371,10 +379,7 @@ document.addEventListener('change', (ev) => {
     connect();
     return;
   }
-  if (el.dataset.log) {
-    onLogInput(el);
-    if (el.dataset.log !== 'date') render(); // the volume line follows the fields and the dose
-  } else if (el.dataset.path) onSettingChange(el);
+  if (el.dataset.path) onSettingChange(el);
   else if (el.dataset.demo) {
     state.demo[el.dataset.demo] = el.checked;
     commit();
