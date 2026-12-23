@@ -13,7 +13,7 @@ import { weatherState, refreshWeather, dailySummary, placeName, refreshPlace } f
 import { apiState, startBuoy, syncLog, pushChanges, setApiUrl, setApiKey, fetchBlocks, login, register, verifyEmail, resendVerify, logout, account, fetchFarm, saveFarm } from './api.js';
 import * as onboard from './onboard.js';
 import { icon } from './icons.js';
-import { clock, escapeHtml } from './util.js';
+import { clock, escapeHtml, parseNum } from './util.js';
 import * as views from './views.js';
 
 let state = loadState();
@@ -174,8 +174,8 @@ function setPath(object, path, value) {
 function onSettingChange(input) {
   const path = input.dataset.path;
   let value = input.value;
-  if (input.type === 'number') {
-    value = Number(String(value).replace(',', '.'));
+  if ('number' in input.dataset) {
+    value = parseNum(value);
     const mayBeZero = /waterFee|levelMargin|a0$/.test(path);
     if (!Number.isFinite(value) || value < 0 || (value === 0 && !mayBeZero)) return render();
   } else if (input.type === 'date') {
@@ -202,6 +202,8 @@ function onSettingChange(input) {
 // --- Logging irrigation by hand -------------------------------------------
 
 // The open form is a draft in ui, so the minute-by-minute re-render keeps what has been filled in.
+// Typing only updates the lines that depend on it. A full render here would replace the Save
+// button in the middle of the press that left the field, and the press would be lost.
 function onLogInput(input) {
   const draft = ui.log;
   if (!draft) return;
@@ -213,11 +215,14 @@ function onLogInput(input) {
     draft[key] = input.value;
   }
   draft.error = '';
+  const form = input.closest('form');
+  form.querySelector('[data-log-error]')?.remove();
+  form.querySelector('[data-log-volume]').innerHTML = views.logVolume(state.config.fields, draft);
 }
 
 function saveLog() {
   const draft = ui.log;
-  const mm = Number(String(draft.mm).replace(',', '.'));
+  const mm = parseNum(draft.mm);
   const fields = state.config.fields.filter((f) => draft.fields.includes(f.id));
   let error = '';
   if (!fields.length) error = 'Välj minst ett fält.';
@@ -371,10 +376,7 @@ document.addEventListener('change', (ev) => {
     connect();
     return;
   }
-  if (el.dataset.log) {
-    onLogInput(el);
-    if (el.dataset.log !== 'date') render(); // the volume line follows the fields and the dose
-  } else if (el.dataset.path) onSettingChange(el);
+  if (el.dataset.path) onSettingChange(el);
   else if (el.dataset.demo) {
     state.demo[el.dataset.demo] = el.checked;
     commit();

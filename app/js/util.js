@@ -29,6 +29,15 @@ export const fmt0 = (x) => (Number.isFinite(x) ? nf0.format(Math.round(x)) : '�
 export const fmt1 = (x) => (Number.isFinite(x) ? nf1.format(x) : '–');
 export const fmt2 = (x) => (Number.isFinite(x) ? nf2.format(x) : '–');
 
+/**
+ * A number the way people type it: "2,5", "2.5" or "1 200". NaN when it is not a number.
+ * Fields use type="text" for this: type="number" can drop the comma and turn 2,5 into 25.
+ */
+export function parseNum(text) {
+  const s = String(text).replace(/\s/g, '').replace(',', '.');
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
+}
+
 /** Money rounded to what the estimate can bear: 12 400 kr, 1,15 mkr. */
 export function fmtKr(x) {
   if (!Number.isFinite(x)) return '– kr';
