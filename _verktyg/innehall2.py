@@ -276,7 +276,7 @@ SIDOR2 = [
 {
 "slug": "torka-lantbruk",
 "title": "Torka och vattenbrist i lantbruket: så förbereder du bevattningen | Limna",
-"desc": "Torra somrar och uttagsförbud blir vanligare. Så förbereder du gården: planera vattnet, prioritera skiften, följ länsstyrelsen och bygg ett eget vattenlager.",
+"desc": "Torra somrar och uttagsförbud blir vanligare. Så förbereder du gården: planera vattnet, prioritera skiften, följ länsstyrelsen och bygg ett vattenlager.",
 "og_title": "Torka och vattenbrist i lantbruket",
 "og_desc": "Så förbereder du bevattningen inför en torr sommar.",
 "h1": ("Torka och", "vattenbrist på gården."),

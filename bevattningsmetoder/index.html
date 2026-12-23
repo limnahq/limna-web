@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bevattningskanon, ramp eller droppbevattning? Jämförelse | Limna</title>
+<title>Bevattningskanon, ramp eller droppbevattning? Jämförelse</title>
 <meta name="description" content="Jämför bevattningsmetoderna: bevattningsmaskin med kanon, ramp, droppbevattning och underbevattning. Vattenförluster, vind, energi, giva och arbete.">
 <link rel="canonical" href="https://limna.se/bevattningsmetoder/">
 <link rel="alternate" hreflang="sv" href="https://limna.se/bevattningsmetoder/">
@@ -193,7 +193,7 @@ h1 .soft{color:var(--muted)}
 
 .more{padding-block:clamp(48px,7vw,96px)}
 .more h2{grid-column:1 / 13;font-size:15px;font-weight:400;color:var(--muted);letter-spacing:.02em;margin-bottom:12px}
-.more ul{grid-column:1 / 13;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(12px,2vw,28px)}
+.more ul{grid-column:1 / 13;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px clamp(12px,2vw,28px)}
 .more li{border-top:1px solid var(--line)}
 .more a{display:block;padding:18px 0 4px;text-decoration:none}
 .more a b{display:block;font-weight:400;font-size:clamp(24px,2.3vw,32px);line-height:1.1;letter-spacing:-.02em}
@@ -241,6 +241,16 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
 .hub b{font-weight:400;font-size:clamp(26px,2.6vw,40px);letter-spacing:-.025em;line-height:1.1}
 .hub span.d{color:var(--ink-2)}
 .hub .arrow{font-size:20px}
+.hub h2{grid-column:1 / 13;font-size:15px;font-weight:400;color:var(--muted);letter-spacing:.02em;margin:clamp(36px,5vw,72px) 0 12px;scroll-margin-top:24px}
+.hub h2:first-child{margin-top:0}
+.body .av{font-size:15px;color:var(--muted);margin:0 0 28px}
+.tabell{overflow-x:auto;margin-top:24px}
+.tabell table{border-collapse:collapse;width:100%;font-size:17px;line-height:1.4;font-variant-numeric:tabular-nums}
+.tabell th{text-align:left;font-weight:400;font-size:15px;color:var(--muted);padding:0 16px 10px 0}
+.tabell td{border-top:1px solid var(--line);padding:12px 16px 12px 0;vertical-align:top}
+.tabell tr:last-child td{border-bottom:1px solid var(--line)}
+.tabell + p{margin-top:24px}
+.body .calc-ut p{margin:0}
 .hub a:hover .arrow{transform:translateX(6px)}
 .hub a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em}
 .calc{display:grid;gap:0;max-width:34em;margin-top:8px}
@@ -277,6 +287,7 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
     <div class="wrap grid art">
       <nav class="toc" aria-label="Innehåll"><h2>På den här sidan</h2><ol><li><a href="#kanon">Bevattningsmaskin med kanon</a></li><li><a href="#ramp">Bevattningsramp</a></li><li><a href="#dropp">Droppbevattning</a></li><li><a href="#under">Underbevattning via dräneringen</a></li><li><a href="#valja">Hur väljer man?</a></li><li><a href="#fragor">Vanliga frågor</a></li></ol></nav>
       <div class="body">
+      <p class="av">Skriven av Limna-teamet på LTH. Uppdaterad 9 december 2026.</p>
       <section id="kanon" aria-labelledby="h-kanon"><h2 id="h-kanon">Bevattningsmaskin med kanon</h2>
 
 <p>Den vanligaste metoden i Sverige. En slangvinda drar en kanon över fältet medan den sprutar vatten i en stor båge.</p>
@@ -324,7 +335,7 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
 
   <section class="wrap grid more" aria-labelledby="h-more">
     <h2 id="h-more">Läs mer</h2>
-    <ul><li><a href="../droppbevattning/"><b>Droppbevattning</b><span>Vad det sparar, vad det kostar och vad som brukar gå fel</span></a></li><li><a href="../nar-ska-man-bevattna/"><b>När ska man bevattna?</b><span>Bevattningsbehov, givor i millimeter och vad det kostar i dammen</span></a></li><li><a href="../sensorstyrd-bevattning/"><b>Sensorstyrd bevattning</b><span>Bevattna efter mätvärden från fält och damm, inte efter schema</span></a></li></ul>
+    <ul><li><a href="../droppbevattning/"><b>Droppbevattning</b><span>Vad det sparar, vad det kostar och vad som brukar gå fel</span></a></li><li><a href="../nar-ska-man-bevattna/"><b>När ska man bevattna?</b><span>Bevattningsbehov, givor i millimeter och vad det kostar i dammen</span></a></li><li><a href="../sensorstyrd-bevattning/"><b>Sensorstyrd bevattning</b><span>Bevattna efter mätvärden från fält och damm, inte efter schema</span></a></li><li><a href="../bevattningsmaskin/"><b>Bevattningsmaskin</b><span>Räkna ut rätt kapacitet, pump och energi</span></a></li><li><a href="../bevattning-gronsaker/"><b>Bevattning av grönsaker</b><span>Givor och känsliga perioder för lök, morot, kål och gurka</span></a></li><li><a href="../stod-bevattning/"><b>Stöd för bevattning</b><span>Vad du kan få stöd för, hur mycket och i vilken ordning</span></a></li></ul>
   </section>
 
   <section class="wrap grid end" aria-labelledby="h-end">
@@ -342,6 +353,10 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
     <nav aria-label="Sidfot">
       <a class="ul" href="../">Startsidan</a>
       <a class="ul" href="../guider/">Guider</a>
+      <a class="ul" href="../smart-lantbruk/">Smart lantbruk</a>
+      <a class="ul" href="../ai-lantbruk/">AI i lantbruket</a>
+      <a class="ul" href="../app-lantbruk/">Appar</a>
+      <a class="ul" href="../smart-bevattning/">Smart bevattning</a>
       <a class="ul" href="../app/">Demo-app</a>
       <a class="ul" href="../dagbok/">Dagboken</a>
       <a class="ul" href="https://www.linkedin.com/company/limnaa" target="_blank" rel="noopener">LinkedIn</a>

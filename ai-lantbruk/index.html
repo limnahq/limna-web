@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AI i lantbruket: vad det kan göra och vad som behövs först | Limna</title>
-<meta name="description" content="AI och digitalt lantbruk för lantbrukare: precisionsodling, bevattningsprognoser, bildanalys och varför bra sensordata kommer före AI.">
+<title>AI i lantbruket: verktyg, exempel och risker | Limna</title>
+<meta name="description" content="Hur används AI i lantbruket? Exempel från jordbruket, svenska AI-verktyg som Agda, vad AI kan göra för bevattningen och vad som behövs först.">
 <link rel="canonical" href="https://limna.se/ai-lantbruk/">
 <link rel="alternate" hreflang="sv" href="https://limna.se/ai-lantbruk/">
 <link rel="alternate" hreflang="x-default" href="https://limna.se/ai-lantbruk/">
@@ -29,18 +29,18 @@
  "@graph": [
   {
    "@type": "Article",
-   "headline": "AI i lantbruket: vad det kan göra och vad som behövs först",
-   "description": "AI och digitalt lantbruk för lantbrukare: precisionsodling, bevattningsprognoser, bildanalys och varför bra sensordata kommer före AI.",
+   "headline": "AI i lantbruket: verktyg, exempel och risker",
+   "description": "Hur används AI i lantbruket? Exempel från jordbruket, svenska AI-verktyg som Agda, vad AI kan göra för bevattningen och vad som behövs först.",
    "inLanguage": "sv-SE",
    "datePublished": "2026-12-09",
-   "dateModified": "2026-12-09",
+   "dateModified": "2026-12-23",
    "mainEntityOfPage": "https://limna.se/ai-lantbruk/",
    "image": "https://limna.se/img/vete.webp",
    "about": [
     "AI i lantbruket",
-    "digitalt lantbruk",
-    "precisionsodling",
-    "smart farming"
+    "AI i jordbruket",
+    "AI-verktyg för lantbrukare",
+    "precisionsodling"
    ],
    "author": {
     "@id": "https://limna.se/#organisation"
@@ -100,6 +100,14 @@
      "acceptedAnswer": {
       "@type": "Answer",
       "text": "Precisionsodling betyder att anpassa insatserna efter variationer inom fältet. AI är ett av verktygen som kan användas för det, till exempel för att tolka satellitbilder."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Vilka AI-verktyg finns för svenska lantbrukare?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Till exempel AI-assistenten Agda och verktygslådan FarmToolbox.ai. Allmänna assistenter som ChatGPT, Claude och Gemini fungerar också, men kan ha fel om svenska regler."
      }
     },
     {
@@ -192,7 +200,7 @@ h1 .soft{color:var(--muted)}
 
 .more{padding-block:clamp(48px,7vw,96px)}
 .more h2{grid-column:1 / 13;font-size:15px;font-weight:400;color:var(--muted);letter-spacing:.02em;margin-bottom:12px}
-.more ul{grid-column:1 / 13;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(12px,2vw,28px)}
+.more ul{grid-column:1 / 13;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px clamp(12px,2vw,28px)}
 .more li{border-top:1px solid var(--line)}
 .more a{display:block;padding:18px 0 4px;text-decoration:none}
 .more a b{display:block;font-weight:400;font-size:clamp(24px,2.3vw,32px);line-height:1.1;letter-spacing:-.02em}
@@ -240,6 +248,16 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
 .hub b{font-weight:400;font-size:clamp(26px,2.6vw,40px);letter-spacing:-.025em;line-height:1.1}
 .hub span.d{color:var(--ink-2)}
 .hub .arrow{font-size:20px}
+.hub h2{grid-column:1 / 13;font-size:15px;font-weight:400;color:var(--muted);letter-spacing:.02em;margin:clamp(36px,5vw,72px) 0 12px;scroll-margin-top:24px}
+.hub h2:first-child{margin-top:0}
+.body .av{font-size:15px;color:var(--muted);margin:0 0 28px}
+.tabell{overflow-x:auto;margin-top:24px}
+.tabell table{border-collapse:collapse;width:100%;font-size:17px;line-height:1.4;font-variant-numeric:tabular-nums}
+.tabell th{text-align:left;font-weight:400;font-size:15px;color:var(--muted);padding:0 16px 10px 0}
+.tabell td{border-top:1px solid var(--line);padding:12px 16px 12px 0;vertical-align:top}
+.tabell tr:last-child td{border-bottom:1px solid var(--line)}
+.tabell + p{margin-top:24px}
+.body .calc-ut p{margin:0}
 .hub a:hover .arrow{transform:translateX(6px)}
 .hub a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em}
 .calc{display:grid;gap:0;max-width:34em;margin-top:8px}
@@ -274,20 +292,39 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
     <figure class="wrap cover rise"><img src="../img/vete.webp" srcset="../img/vete-480.webp 480w, ../img/vete-800.webp 800w, ../img/vete.webp 1200w" sizes="(min-width: 1440px) 1320px, 92vw" width="1200" height="798" alt="En knippe torkat vete mot mörk bakgrund" fetchpriority="high"><figcaption>AI kan inte bättre än datan den har lärt sig av.</figcaption></figure>
 
     <div class="wrap grid art">
-      <nav class="toc" aria-label="Innehåll"><h2>På den här sidan</h2><ol><li><a href="#vad-ar">Vad menas med AI i lantbruket?</a></li><li><a href="#idag">Där AI används på gårdar idag</a></li><li><a href="#bevattning">AI och bevattning</a></li><li><a href="#data-forst">Data kommer före AI</a></li><li><a href="#kopa">Frågor att ställa innan du köper</a></li><li><a href="#limna">Så tänker vi på Limna</a></li><li><a href="#fragor">Vanliga frågor</a></li></ol></nav>
+      <nav class="toc" aria-label="Innehåll"><h2>På den här sidan</h2><ol><li><a href="#vad-ar">Vad menas med AI i lantbruket?</a></li><li><a href="#idag">Där AI används på gårdar idag</a></li><li><a href="#verktyg">Svenska AI-verktyg för lantbrukare</a></li><li><a href="#prova">Fem saker att prova redan i dag</a></li><li><a href="#bevattning">AI och bevattning</a></li><li><a href="#data-forst">Data kommer före AI</a></li><li><a href="#kopa">Frågor att ställa innan du köper</a></li><li><a href="#limna">Så tänker vi på Limna</a></li><li><a href="#fragor">Vanliga frågor</a></li></ol></nav>
       <div class="body">
+      <p class="av">Skriven av Limna-teamet på LTH. Uppdaterad 23 december 2026.</p>
       <section id="vad-ar" aria-labelledby="h-vad-ar"><h2 id="h-vad-ar">Vad menas med AI i lantbruket?</h2>
 
 <p>AI, artificiell intelligens, är i lantbrukssammanhang oftast maskininlärning: datorprogram som hittar mönster i stora mängder data och använder dem för att göra prognoser eller känna igen saker. Det kan vara att uppskatta skörden, att hitta ogräs i en bild eller att förutsäga när ett fält blir för torrt.</p>
-<p>AI är en del av det som kallas digitalt lantbruk, smart farming eller lantbruk 4.0. Dit hör också GPS-styrning, sensorer, satellitbilder och appar för planering.</p></section>
+<p>AI är en del av det som kallas <a class="ul" href="../smart-lantbruk/">smart lantbruk</a>, digitalt lantbruk eller smart farming. Dit hör också GPS-styrning, sensorer, satellitbilder och <a class="ul" href="../app-lantbruk/">appar</a> för planering.</p></section>
       <section id="idag" aria-labelledby="h-idag"><h2 id="h-idag">Där AI används på gårdar idag</h2>
 
 <ul class="dots">
-<li><b>Precisionsodling.</b> Satellit- och drönarbilder analyseras för att ta fram styrfiler för gödsling och sprutning, så att varje del av fältet får det den behöver.</li>
+<li><b><a class="ul" href="../precisionsodling/">Precisionsodling</a>.</b> Satellit- och drönarbilder analyseras för att ta fram styrfiler för gödsling och sprutning, så att varje del av fältet får det den behöver.</li>
 <li><b>Bildigenkänning.</b> Kameror på redskap eller robotar som känner igen ogräs och sprutar eller hackar bara där det behövs.</li>
 <li><b>Djurhållning.</b> Mjölkrobotar och sensorer som upptäcker brunst, sjukdom eller förändrat beteende hos djuren.</li>
 <li><b>Prognoser.</b> Modeller som förutsäger skörd, sjukdomstryck eller hur fort marken torkar, utifrån väder och tidigare säsonger.</li>
 </ul></section>
+      <section id="verktyg" aria-labelledby="h-verktyg"><h2 id="h-verktyg">Svenska AI-verktyg för lantbrukare</h2>
+
+<dl>
+<dt>Agda</dt><dd>En svensk AI-assistent från GreenAdvisor. Du ställer frågor på vanlig svenska om odling, ekonomi och maskiner, och kan koppla in egna dokument som avräkningar. Gratis att börja använda.</dd>
+<dt>FarmToolbox.ai</dt><dd>En samling små webbverktyg byggda av en svensk lantbrukare, där vissa delar använder AI, till exempel för att analysera hur effektivt ett fält går att köra.</dd>
+<dt>Allmänna assistenter som ChatGPT, Claude och Gemini</dt><dd>Bra på att förklara, skriva, räkna och sammanfatta dokument. De känner inte till din gård om du inte berättar, och kan ha fel om svenska regler.</dd>
+</dl>
+<p class="src">Källor: <a class="ul" href="https://liu.se/forskning/kunskapsnav-for-jordbrukets-digitalisering/omvarld-och-kunskap/en-digitala-radgivare-for-svenska-lantbrukare" rel="noopener">Linköpings universitet om Agda</a> · <a class="ul" href="https://liu.se/forskning/kunskapsnav-for-jordbrukets-digitalisering/omvarld-och-kunskap/digital-verktygslada-for-smartare-lantbruk" rel="noopener">Linköpings universitet om FarmToolbox.ai</a>.</p></section>
+      <section id="prova" aria-labelledby="h-prova"><h2 id="h-prova">Fem saker att prova redan i dag</h2>
+
+<ul class="dots">
+<li><b>Sammanfatta villkor.</b> Klistra in texten om ett stöd och be om en checklista. Kontrollera den mot originalet.</li>
+<li><b>Förstå en manual.</b> Fråga vad en felkod betyder och vilken sida det står på.</li>
+<li><b>Räkna om.</b> Givor, doser per hektar och utsädesmängd. Be om uträkningen, inte bara svaret.</li>
+<li><b>Jämför offerter.</b> Be om en tabell med vad som ingår och vad som saknas.</li>
+<li><b>Planera veckan.</b> Beskriv fält, väder och maskiner och be om ett förslag att utgå från.</li>
+</ul>
+<p>Lita aldrig på AI för preparatdoser, karenstider eller stödregler utan att läsa etiketten eller myndighetens sida.</p></section>
       <section id="bevattning" aria-labelledby="h-bevattning"><h2 id="h-bevattning">AI och bevattning</h2>
 
 <p>Bevattning är ett område där prognoser kan göra stor nytta. Om en modell vet hur fort just ditt fält brukar torka vid en viss temperatur och vind, kan den föreslå när nästa giva behövs flera dagar i förväg. Kombinerat med hur mycket vatten som finns kvar i <a class="ul" href="../bevattningsdamm/">bevattningsdammen</a> går det att planera hela säsongen.</p>
@@ -313,14 +350,14 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
 
 <p>Limna är ett projekt på LTH. Vi börjar med mätningarna: en <a class="ul" href="../matboj/">mätboj</a> för bevattningsdammen och en app som samlar dammen, markfukten och vädret. Smartare prognoser kan komma när det finns data att bygga dem på. Följ arbetet i <a class="ul" href="../dagbok/">dagboken</a>.</p></section>
       <section id="fragor" aria-labelledby="h-fragor"><h2 id="h-fragor">Vanliga frågor</h2>
-<dl class="faq"><dt>Vad är AI i lantbruket?</dt><dd>Oftast maskininlärning: program som hittar mönster i data från sensorer, bilder och väder för att göra prognoser eller känna igen ogräs, sjukdomar och djurbeteende.</dd><dt>Vad är skillnaden mellan precisionsodling och AI?</dt><dd>Precisionsodling betyder att anpassa insatserna efter variationer inom fältet. AI är ett av verktygen som kan användas för det, till exempel för att tolka satellitbilder.</dd><dt>Kan AI hjälpa till med bevattning?</dt><dd>Ja, främst med prognoser för när marken blir för torr. Men det kräver mätdata från fältet under flera säsonger. Börja med markfuktsensorer och koll på vattenkällan.</dd></dl></section>
+<dl class="faq"><dt>Vad är AI i lantbruket?</dt><dd>Oftast maskininlärning: program som hittar mönster i data från sensorer, bilder och väder för att göra prognoser eller känna igen ogräs, sjukdomar och djurbeteende.</dd><dt>Vad är skillnaden mellan precisionsodling och AI?</dt><dd>Precisionsodling betyder att anpassa insatserna efter variationer inom fältet. AI är ett av verktygen som kan användas för det, till exempel för att tolka satellitbilder.</dd><dt>Vilka AI-verktyg finns för svenska lantbrukare?</dt><dd>Till exempel AI-assistenten Agda och verktygslådan FarmToolbox.ai. Allmänna assistenter som ChatGPT, Claude och Gemini fungerar också, men kan ha fel om svenska regler.</dd><dt>Kan AI hjälpa till med bevattning?</dt><dd>Ja, främst med prognoser för när marken blir för torr. Men det kräver mätdata från fältet under flera säsonger. Börja med markfuktsensorer och koll på vattenkällan.</dd></dl></section>
       </div>
     </div>
   </article>
 
   <section class="wrap grid more" aria-labelledby="h-more">
     <h2 id="h-more">Läs mer</h2>
-    <ul><li><a href="../iot-lantbruk/"><b>IoT i lantbruket</b><span>Uppkopplade sensorer på gården och vad du ska tänka på</span></a></li><li><a href="../sensorstyrd-bevattning/"><b>Sensorstyrd bevattning</b><span>Bevattna efter mätvärden från fält och damm, inte efter schema</span></a></li><li><a href="../markfuktsensor/"><b>Markfuktsensorer</b><span>Vilka typer som finns, var de ska sitta och hur du läser värdena</span></a></li></ul>
+    <ul><li><a href="../smart-lantbruk/"><b>Smart lantbruk</b><span>Tekniken som gör nytta på gården, och var du börjar</span></a></li><li><a href="../app-lantbruk/"><b>Appar för lantbrukare</b><span>Växtodling, satellit, väder och AI, med pris</span></a></li><li><a href="../precisionsodling/"><b>Precisionsodling</b><span>Från markkartering till styrfil, och stödet du kan söka</span></a></li><li><a href="../iot-lantbruk/"><b>IoT i lantbruket</b><span>Uppkopplade sensorer på gården och vad du ska tänka på</span></a></li><li><a href="../smart-bevattning/"><b>Smart bevattning</b><span>Markfuktsensorer, väder och data i lantbruket</span></a></li><li><a href="../sensorstyrd-bevattning/"><b>Sensorstyrd bevattning</b><span>Bevattna efter mätvärden från fält och damm, inte efter schema</span></a></li></ul>
   </section>
 
   <section class="wrap grid end" aria-labelledby="h-end">
@@ -338,6 +375,10 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
     <nav aria-label="Sidfot">
       <a class="ul" href="../">Startsidan</a>
       <a class="ul" href="../guider/">Guider</a>
+      <a class="ul" href="../smart-lantbruk/">Smart lantbruk</a>
+      <a class="ul" href="../ai-lantbruk/">AI i lantbruket</a>
+      <a class="ul" href="../app-lantbruk/">Appar</a>
+      <a class="ul" href="../smart-bevattning/">Smart bevattning</a>
       <a class="ul" href="../app/">Demo-app</a>
       <a class="ul" href="../dagbok/">Dagboken</a>
       <a class="ul" href="https://www.linkedin.com/company/limnaa" target="_blank" rel="noopener">LinkedIn</a>
