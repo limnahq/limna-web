@@ -16,7 +16,7 @@ import { DEMO_DATE } from './defaults.js';
 import { PHOTO, projector, photoBackdrop } from './map.js';
 import { SOURCES, SGU_CREDIT, soilFromSgu, mergeSoil, chooseSoil, unknownSoil, normalizeSoil } from './soil.js';
 import { icon } from './icons.js';
-import { fmt0, fmt1, escapeHtml as esc } from './util.js';
+import { fmt0, fmt1, parseNum, numText, escapeHtml as esc } from './util.js';
 
 const DRAFT_KEY = 'limna.onboard.v1';
 const STEPS = [
@@ -334,6 +334,8 @@ function problem() {
     if (f) return `Välj gröda för ${f.name}.`;
     const bad = ob.fields.find((x) => !(Number(x.areaHa) > 0));
     if (bad) return `Ange arealen för ${bad.name}.`;
+    const crop = ob.fields.find((x) => String(x.yieldTHa ?? '').trim() && !(Number(x.yieldTHa) > 0));
+    if (crop) return `Ange skörden för ${crop.name} som en siffra.`;
   }
   if (s === 'jord') {
     if (ob.soilLoading) return 'Vänta, kartan svarar strax.';
@@ -471,20 +473,26 @@ export function onAction(el) {
   }
 }
 
+/** The draft keeps numbers as text with a point. What is not a number stays as typed, and problem() asks for it. */
+const typedNumber = (text) => {
+  const n = parseNum(text);
+  return Number.isFinite(n) ? String(n) : text;
+};
+
 /** Typing in the guide. Saved quietly: no re-render while someone types. */
 export function onInput(el) {
   ensure();
   const [what, index, prop] = el.dataset.ob.split('.');
   if (what === 'name') ob.name = el.value;
   else if (what === 'query') ob.query = el.value;
-  else if (what === 'pond') ob.pond[index] = el.value.replace(',', '.');
+  else if (what === 'pond') ob.pond[index] = index === 'buoyId' ? el.value : typedNumber(el.value);
   else if (what === 'field') {
     const f = ob.fields[Number(index)];
     if (!f) return;
     if (prop === 'sowDate') {
       // Only month and day count: the demo plays every year as the same season.
       if (/^\d{4}-\d{2}-\d{2}$/.test(el.value)) f.sowDate = seasonDate(f.crop, el.value.slice(5));
-    } else f[prop] = prop === 'name' ? el.value : el.value.replace(',', '.');
+    } else f[prop] = prop === 'name' ? el.value : typedNumber(el.value);
   }
   keepDraft();
 }
@@ -609,9 +617,9 @@ function cropStep() {
         <span class="fld__in"><input type="date" data-ob="field.${i}.sowDate" value="${esc(f.sowDate)}"></span>
         <span class="fld__hint">Dag och månad räknas. ${CROPS[f.crop].name} sås ofta ${sowWord(f.crop)}.</span></label>
       <label class="fld"><span class="fld__label">Förväntad skörd</span>
-        <span class="fld__in"><input type="number" inputmode="decimal" step="any" min="0" data-ob="field.${i}.yieldTHa" value="${esc(f.yieldTHa)}"><em>ton/ha</em></span></label>` : ''}
+        <span class="fld__in"><input type="text" inputmode="decimal" autocomplete="off" data-ob="field.${i}.yieldTHa" value="${esc(numText(f.yieldTHa))}"><em>ton/ha</em></span></label>` : ''}
       <label class="fld"><span class="fld__label">Areal</span>
-        <span class="fld__in"><input type="number" inputmode="decimal" step="any" min="0" data-ob="field.${i}.areaHa" value="${esc(f.areaHa)}"><em>ha</em></span>
+        <span class="fld__in"><input type="text" inputmode="decimal" autocomplete="off" data-ob="field.${i}.areaHa" value="${esc(numText(f.areaHa))}"><em>ha</em></span>
         ${f.source === 'block' ? `<span class="fld__hint">Hela blocket är ${fmt1(f.blockAreaHa)} ha. Odlar du bara en del av det, skriv den delen.</span>` : ''}</label>
     </div>
   </section>`).join('');
@@ -659,10 +667,10 @@ function pondStep() {
     <header class="card__head"><h2>${icon('pond')}Dammens storlek</h2></header>
     <div class="form">
       <label class="fld"><span class="fld__label">Yta när den är full</span>
-        <span class="fld__in"><input type="number" inputmode="decimal" step="any" min="0" data-ob="pond.aMax" value="${esc(p.aMax)}"><em>m²</em></span>
+        <span class="fld__in"><input type="text" inputmode="decimal" autocomplete="off" data-ob="pond.aMax" value="${esc(numText(p.aMax))}"><em>m²</em></span>
         <span class="fld__hint">En damm på 60 × 100 meter är 6 000 m².</span></label>
       <label class="fld"><span class="fld__label">Djup när den är full</span>
-        <span class="fld__in"><input type="number" inputmode="decimal" step="any" min="0" data-ob="pond.depth" value="${esc(p.depth)}"><em>m</em></span></label>
+        <span class="fld__in"><input type="text" inputmode="decimal" autocomplete="off" data-ob="pond.depth" value="${esc(numText(p.depth))}"><em>m</em></span></label>
       <label class="fld"><span class="fld__label">Bojens nummer</span>
         <span class="fld__in"><input type="text" data-ob="pond.buoyId" value="${esc(p.buoyId)}"></span>
         <span class="fld__hint">Står på bojen. Lämna som det är om ni inte har fått en boj än.</span></label>

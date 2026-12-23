@@ -13,7 +13,7 @@ import { HARD_WIND_MS } from './model.js';
 import {
   DAY_MS, dayNum, localMidnight, fmt0, fmt1, fmt2, fmtKr, fmtM3, fmtHours, weekdayShort,
   dateShort, dateLong, relNight, clock, ago, weekday, listAnd, escapeHtml as esc,
-  parseNum,
+  parseNum, numText,
 } from './util.js';
 
 // Chart lines in the limna.se palette: ink, water teal, a quiet blue for irrigation, gold-brown for the dry forecast.
@@ -802,7 +802,7 @@ export function alarms(s) {
 
 const num = (label, path, value, unit, hint = '') => `<label class="fld">
   <span class="fld__label">${label}</span>
-  <span class="fld__in"><input type="text" inputmode="decimal" autocomplete="off" data-number data-path="${path}" value="${String(value).replace('.', ',')}"><em>${unit}</em></span>
+  <span class="fld__in"><input type="text" inputmode="decimal" autocomplete="off" data-number data-path="${path}" value="${esc(numText(value))}"><em>${unit}</em></span>
   ${hint ? `<span class="fld__hint">${hint}</span>` : ''}
 </label>`;
 

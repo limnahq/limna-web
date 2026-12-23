@@ -38,6 +38,9 @@ export function parseNum(text) {
   return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
 }
 
+/** A number as text for a form field, with the Swedish comma. */
+export const numText = (x) => String(x ?? '').replace('.', ',');
+
 /** Money rounded to what the estimate can bear: 12 400 kr, 1,15 mkr. */
 export function fmtKr(x) {
   if (!Number.isFinite(x)) return '– kr';
