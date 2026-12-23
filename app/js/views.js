@@ -1076,7 +1076,9 @@ function hourStrip(points, now) {
 }
 
 export function weather(s, ui, wx, now, days, place = null) {
-  const source = seg('wxSource', ui.wxSource, [['smhi', 'Prognos från SMHI'], ['demo', 'Demons väder']]);
+  // A farm the farmer has put in has only the real forecast: its advice is built on it.
+  const realFarm = s.weatherSource === 'smhi';
+  const source = realFarm ? '' : seg('wxSource', ui.wxSource, [['smhi', 'Prognos från SMHI'], ['demo', 'Demons väder']]);
   const loc = s.farm.location;
   const coords = loc ? `${fmt2(loc.lat)}° N ${fmt2(loc.lon)}° Ö` : '';
   const where = place ? `nära ${esc(place.name)}${place.municipality ? `, ${esc(place.municipality)}` : ''}` : coords;
@@ -1084,10 +1086,12 @@ export function weather(s, ui, wx, now, days, place = null) {
     <p class="wxplace"${place && coords ? ` title="${coords}"` : ''}>${icon('map')}<span>${esc(s.farm.name)}${where ? ` · ${where}` : ''}</span></p>
     ${source}`;
 
-  if (ui.wxSource === 'demo') {
+  if (ui.wxSource === 'demo' && !realFarm) {
     const days = s.weather.forecast;
     return `${head}<div class="stack wxstack">
-      <p class="wxnote">${icon('clock')}<span>Simulerat sommarväder för de kommande ${days.length} dygnen, så att demon fungerar även på vintern. Det är det här vädret som råden i demon bygger på.</span></p>
+      <p class="wxnote">${icon('clock')}<span>${s.weatherSource === 'smhi'
+        ? `Vädret som råden för din gård bygger på: SMHI:s prognos för de kommande ${days.length} dygnen.`
+        : `Simulerat sommarväder för de kommande ${days.length} dygnen, så att demon fungerar även på vintern. Det är det här vädret som råden i demon bygger på.`}</span></p>
       <section class="card"><header class="card__head"><h2>För bevattningen</h2></header>${noteList(weatherNotes(days, s.today))}</section>
       <section class="card"><header class="card__head"><h2>Sju dygn</h2></header>${dayList(days, s.today, { probability: false })}</section>
     </div>`;
@@ -1147,6 +1151,8 @@ export function weather(s, ui, wx, now, days, place = null) {
     <section class="card"><header class="card__head"><h2>${days.length} dygn</h2></header>${dayList(days, today, { probability: true })}
       <p class="hint">Procenten är risken för regn. Mängden är ett medelvärde, så det kan bli mer eller mindre.</p></section>
     <p class="wxsource">Källa: SMHI, öppna data (CC BY 4.0). Dygnssummor och avdunstning är beräknade av LIMNA.
-      Råden i demon bygger fortfarande på simulerat sommarväder, se <button type="button" class="linkbtn" data-action="ui" data-key="wxSource" data-value="demo">Demons väder</button>.</p>
+      ${s.weatherSource === 'smhi'
+        ? 'Bevattningsråden för din gård bygger på den här prognosen.'
+        : 'Råden i demon bygger fortfarande på simulerat sommarväder, se <button type="button" class="linkbtn" data-action="ui" data-key="wxSource" data-value="demo">Demons väder</button>.'}</p>
   </div>`;
 }

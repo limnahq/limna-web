@@ -85,7 +85,7 @@ let lastSnapshot = null;
 function render({ keepScroll = true, inPlace = false } = {}) {
   const setHtml = inPlace ? patchHtml : (el, html) => { el.innerHTML = html; };
   const { route, param } = currentRoute();
-  const snapshot = buildSnapshot(state.config, state.log, state.demo, realToday(), demoNow(), apiState().buoy);
+  const snapshot = buildSnapshot(state.config, state.log, state.demo, realToday(), demoNow(), apiState().buoy, ownFarm() ? farmForecast() : null);
   lastSnapshot = snapshot;
   if (!ui.priceCrop || !snapshot.economy.prices.some((p) => p.cropId === ui.priceCrop)) {
     ui.priceCrop = snapshot.economy.prices[0]?.cropId ?? null;
@@ -134,10 +134,16 @@ function selectOnMap(id) {
 // --- Weather ---------------------------------------------------------------
 // The real forecast uses the real clock; the rest of the demo plays on a summer day.
 
-// Both pages that show the weather follow the farm's own place.
+// Both pages that show the weather follow the farm's own place. On a farm the farmer
+// has put in, every page does, because its advice is built on SMHI's forecast.
 const onWeather = () => {
-  if (['vader', 'oversikt'].includes(currentRoute().route)) requestAnimationFrame(() => render());
+  if (ownFarm() || ['vader', 'oversikt'].includes(currentRoute().route)) requestAnimationFrame(() => render());
 };
+
+/** A farm put in with the guide (it has a total area); the demo farm has none. */
+function ownFarm() {
+  return state.config.farm.areaHa != null && !!state.config.farm.location;
+}
 
 /** SMHI's days for the farm's place, or null while there is none to show (the overview then uses the demo's). */
 function farmForecast() {

@@ -30,15 +30,20 @@ const pct = (theta) => fmt1(theta * 100);
  * @param today    ISO date
  * @param now      timestamp
  * @param live     the buoy's real latest reading from the API, { reading, fetchedAt }, or null
+ * @param realDays SMHI's days for the farm's own place (weather.js dailySummary), or null.
+ *                 Given for a farm the farmer has put in, so its advice follows the real forecast;
+ *                 the demo farm keeps its simulated summer weather.
  */
-export function buildSnapshot(storedConfig, userLog, demo, today, now, live = null) {
+export function buildSnapshot(storedConfig, userLog, demo, today, now, live = null, realDays = null) {
   // Sowing dates are stored in the demo season's frame: move them to the real calendar.
   const config = {
     ...storedConfig,
     fields: storedConfig.fields.map((f) => ({ ...f, sowDate: toReal(f.sowDate, today) })),
   };
-  const sim = simulate(config, demo, today, now);
-  const { weather, todayIdx } = sim;
+  const simulated = simulate(config, demo, today, now);
+  const { weather, used: weatherSource } = withRealForecast(simulated.weather, simulated.todayIdx, realDays);
+  const sim = { ...simulated, weather };
+  const { todayIdx } = sim;
   const forecast = weather.slice(todayIdx, todayIdx + FORECAST_DAYS);
   const pond = buildPond(config, sim, userLog, today, now, live);
   const fields = config.fields.map((f) => buildField(f, config, sim, forecast, userLog, today));
@@ -65,7 +70,34 @@ export function buildSnapshot(storedConfig, userLog, demo, today, now, live = nu
     economy,
     alarms,
     weather: { today: forecast[0], forecast },
+    weatherSource,
   };
+}
+
+/**
+ * The forecast days of the simulation, swapped for SMHI's where SMHI has the same date.
+ * Rain, wind, temperatures and ET0 are taken from SMHI; the past stays simulated, since
+ * the soil moisture history is built from it. 'smhi' only when SMHI covers today.
+ */
+export function withRealForecast(weather, todayIdx, realDays) {
+  if (!realDays?.length) return { weather, used: 'demo' };
+  const byDate = new Map(realDays.map((d) => [d.date, d]));
+  if (!byDate.has(weather[todayIdx]?.date)) return { weather, used: 'demo' };
+  const out = weather.map((w, i) => {
+    const d = i >= todayIdx ? byDate.get(w.date) : null;
+    if (!d) return w;
+    return {
+      ...w,
+      tMin: Math.round(d.tMin * 10) / 10,
+      tMax: Math.round(d.tMax * 10) / 10,
+      rain: Math.round(d.rain * 10) / 10,
+      wind: Math.round(d.wind * 10) / 10,
+      et0: Math.round(d.et0 * 10) / 10,
+      symbol: d.symbol,
+      source: 'smhi',
+    };
+  });
+  return { weather: out, used: 'smhi' };
 }
 
 // --- Pond ------------------------------------------------------------------
