@@ -1,0 +1,58 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Skärmar</title>
+<link rel="stylesheet" href="../css/screens.css">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#69a644}#duk{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}#ui{position:fixed;inset:0;pointer-events:none}</style></head>
+<body><canvas id="duk" aria-hidden="true"></canvas><div id="ui"></div>
+<script type="module">
+// ui-skarmar.html?s=tidning&ar=2&v=1&stilla=1   Opens one dialog with mock data.
+// s: titel titel-spar brev ar tidning best aktiva handelse prat notis rapport butik slut dagens dagenskort meny om, or 'flode' for the whole Monday
+import { createGame } from './mockskarmar.js';
+import * as screens from '../js/ui/screens.js';
+import { PAL } from '../js/gfx/palette.js';
+import { noise2, vnoise, dither, Px } from '../js/gfx/px.js';
+const q = new URLSearchParams(location.search), s = q.get('s') || 'titel';
+
+// A flat stand-in for the farm: iso checks, field-ish blocks and a pond, so contrast is judged against something busy.
+function backdrop() {
+  const c = document.getElementById('duk'), k = innerWidth > 900 ? 3 : 2, w = Math.ceil(innerWidth / k), h = Math.ceil(innerHeight / k), px = new Px(w, h), snow = s === 'butik';
+  const cx = w / 2, cy = h / 2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const tx = Math.floor((x - cx) / 32 + (y - cy) / 16 + 200), ty = Math.floor((y - cy) / 16 - (x - cx) / 32 + 200);
+    const f = (tx % 13 > 2 && ty % 9 > 2) ? (Math.floor(tx / 13) + Math.floor(ty / 9)) % 4 : -1;
+    let r = snow ? PAL.white : PAL.grass, v = 2.6 + vnoise(x, y, 14, 3) * 1.6;
+    if (f === 0) { r = snow ? PAL.white : PAL.soilDry; v = 1.6 + ((x + 2 * y) % 8 < 3 ? 1 : 0); }
+    if (f === 1) { r = snow ? PAL.white : PAL.leaf; v = 2 + ((x + 2 * y) % 8 < 4 ? 1.4 : 0); }
+    if (f === 2) { r = PAL.water; v = 2.4 + noise2(x >> 3, y, 1); }
+    px.set(x, y, dither(r, v, x, y));
+  }
+  const o = px.toCanvas(); c.width = w; c.height = h; c.getContext('2d').drawImage(o, 0, 0);
+}
+backdrop(); addEventListener('resize', backdrop);
+
+const save = { year: 2, month: 'juli' };
+const game = createGame({ year: +(q.get('ar') || 2), week: +(q.get('v') || 1), mode: s.startsWith('dagens') ? 'dagens' : 'kampanj', save: s === 'titel' ? null : save, tier: q.get('tier') || 'lysande', reduced: q.has('stilla') });
+window.game = game;
+document.documentElement.classList.toggle('mindre-rorelse', game.reduced);
+game.on('settings', (v) => { game.reduced = v.mindreRorelse; document.documentElement.classList.toggle('mindre-rorelse', v.mindreRorelse); });
+screens.mount(document.getElementById('ui'), game);
+const go = {
+  titel: () => game.emit('titel'), 'titel-spar': () => game.emit('titel'),
+  brev: () => { game.S.week = 0; game.sim.see.world = ((w) => () => ({ ...w(), year: 1, week: 0 }))(game.sim.see.world); game.start('kampanj'); },
+  ar: () => { game.sim.see.world = ((w) => () => ({ ...w(), week: 0 }))(game.sim.see.world); game.start('kampanj'); },
+  tidning: () => { game.state = game.S; game.emit('visa', 'tidning'); },
+  best: () => game.resume(), aktiva: () => { game.state = game.S; game.emit('visa', 'bestallningar'); },
+  handelse: () => game.set('handelse', { event: q.get('e') || 'granneVatten' }),
+  prat: () => game.start('kampanj'),
+  notis: () => { game.state = game.S; screens.notis({ who: 'yvonne', text: 'Jag ska inte störa. Men är det sant att dammen har fått en egen telefon?' }); },
+  rapport: () => game.set('rapport'), butik: () => game.set('vinter', { kr: +(q.get('kr') || 4180) }), slut: () => game.set('slut'),
+  dagens: () => game.set('dagensklar'), dagenskort: () => game.start('dagens'),
+  meny: () => { game.state = game.S; game.emit('visa', 'meny'); }, om: () => game.emit('visa', 'om'), flode: () => game.start('kampanj'),
+};
+if (getComputedStyle(document.documentElement).getPropertyValue('--ram-tra').trim() === 'none') {   // TILLF
+  const mk = (n, edge, lo, face, hi, lip) => { const p = new Px(24, 24); p.rect(1, 0, 22, 24, PAL.ink).rect(0, 1, 24, 22, PAL.ink); p.rect(1, 1, 22, 22, lo); p.rect(2, 1, 20, 21 - lip, face); p.rect(2, 1, 20, 1, hi); p.rect(1, 2, 1, 19 - lip, hi); document.documentElement.style.setProperty('--ram-' + n, `url(${p.toCanvas().toDataURL()})`); };
+  mk('papper', 0, PAL.cream[0], PAL.cream[2], PAL.cream[3], 1); mk('tra', 0, PAL.wood[0], PAL.wood[1], PAL.wood[3], 1); mk('knapp', 0, PAL.wood[3], PAL.cream[1], PAL.cream[3], 3); mk('knapp-ned', 0, PAL.wood[2], PAL.cream[0], PAL.cream[0], 0);
+  mk('knapp-gron', 0, PAL.limna[1], PAL.limna[3], PAL.limna[4], 3); mk('chip', 0, PAL.cream[0], PAL.cream[2], PAL.cream[3], 1); mk('ruta', 0, PAL.cream[2], PAL.cream[1], PAL.cream[0], 1);
+}
+await document.fonts.ready;
+go[s]();
+document.body.dataset.done = '1';
+</script></body></html>

@@ -1,0 +1,48 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Markprov</title>
+<style>body{margin:0;background:#222;overflow:hidden}canvas{image-rendering:pixelated;display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// Terrain on its own, at integer scale. All parameters are optional:
+// mark.html?z=2&x=27&y=22  zoom and the tile in the middle    &all=1 whole world, scaled down to fit
+// &dry=0..1 &level=0..1 &alg=0..1 &river=0..1 &season=vinter &rain=0..1 &fill=1
+// &moist=0..1 or a list per field (hem,stor,backe,pil,norr,soder,mosse,sand)  &own=hem,stor|alla|inga  &p=0..1 watering progress  &drip=1
+// &t=seconds (frozen clock) &perf=1 prints timings &trees=1 test shade &reduced=1
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d);
+const { createTerrain } = await import('../js/gfx/terrain.js');
+const { FIELDS } = await import('../js/data/map.js');
+const { iso } = await import('../js/gfx/px.js');
+const own = q.get('own') || 'alla', moist = (q.get('moist') || '0.55').split(',').map(Number);
+const world = {
+  season: q.get('season') || 'sommar', dryness: num('dry', 0), river: num('river', 0.9), pond: { level: num('level', 0.9), algae: num('alg', 0), filling: !!num('fill', 0) },
+  weather: { rain: num('rain', 0), wind: 2, windDir: 1 }, neighbour: { crop: 'raps', stage: 3, dry: 0, spraying: false, out: 0 },
+  fields: FIELDS.map((f, i) => ({ id: f.id, owned: own === 'alla' || own.split(',').includes(f.id), moisture: moist[i % moist.length], drip: !!num('drip', 0), water: q.has('p') ? { p: num('p', 0.5) } : null })),
+};
+const trees = num('trees', 0) ? Array.from({ length: 40 }, (_, i) => ({ x: 34 + (i * 7.3) % 10, y: 27.5 + (i * 3.7) % 6, r: 0.9 })) : null;
+const terrain = createTerrain({ reduced: !!num('reduced', 0), trees }), b = terrain.bounds;
+const cv = document.getElementById('c'), all = num('all', 0), z = all ? 1 : num('z', 2);
+let view;
+if (all) { cv.width = b.w; cv.height = b.h; view = b; cv.style.width = b.w * Math.min(innerWidth / b.w, innerHeight / b.h) + 'px'; cv.style.imageRendering = 'auto'; } else {
+  cv.width = Math.ceil(innerWidth / z); cv.height = Math.ceil(innerHeight / z); cv.style.width = cv.width * z + 'px';
+  const c = iso(num('x', 27), num('y', 22));
+  view = { x: Math.round(c.x - cv.width / 2), y: Math.round(c.y - cv.height / 2), w: cv.width, h: cv.height };
+}
+const g = cv.getContext('2d');
+g.imageSmoothingEnabled = false;
+g.translate(-view.x, -view.y);
+const frame = (t) => { terrain.draw(g, view, world, t); terrain.drawFields(g, view, world, t); };
+const t1 = performance.now();
+frame(num('t', 3));
+const t2 = performance.now();
+while (terrain.warm(1000) < 1);
+const t3 = performance.now();
+if (num('perf', 0)) {
+  const time = (t) => { const a = performance.now(); frame(t); return performance.now() - a; }, stat = (l) => `avg ${(l.reduce((s, v) => s + v, 0) / l.length).toFixed(2)} max ${Math.max(...l).toFixed(2)} ms`;
+  const anim = Array.from({ length: 120 }, (_, i) => time(5 + i / 60)), dry = [];
+  world.dryness = world.dryness > 0.4 ? 0.1 : 0.7;
+  do dry.push(time(30 + dry.length / 60)); while (terrain.pending && dry.length < 600);
+  const level = Array.from({ length: 10 }, (_, i) => { world.pond.level = 0.3 + i * 0.05; return time(40 + i); });
+  const wet = Array.from({ length: 30 }, (_, i) => { world.fields.forEach((f) => { f.water = { p: i / 30 }; }); return time(60 + i); });
+  console.warn(`view ${view.w}x${view.h}: first ${(t2 - t1).toFixed(0)} ms, all chunks ${(t3 - t2).toFixed(0)} ms | 60 fps ${stat(anim)} | dryness step, ${dry.length} frames, ${stat(dry)} | level ${stat(level)} | eight wet fronts ${stat(wet)}`);
+} else if (q.has('t')) frame(num('t', 3)); else { const s = performance.now(); const loop = () => { frame(3 + (performance.now() - s) / 1000); requestAnimationFrame(loop); }; loop(); }
+document.body.dataset.done = '1';
+</script></body></html>

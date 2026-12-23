@@ -1,0 +1,124 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Ljusstudio</title>
+<style>body{margin:0;background:#17141f;color:#eee;font:12px system-ui}canvas{image-rendering:pixelated;display:block}#ut{display:flex;flex-wrap:wrap;gap:8px}figure{margin:0}figcaption{padding:2px 4px}
+#ctl{padding:8px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}label{display:flex;gap:4px;align-items:center}</style></head>
+<body><div id="ut"></div><div id="ctl"></div>
+<script type="module">
+// Light and effects studio.
+//   fx.html?hour=20.5&rain=0&wind=3&dir=0&kind=kanon        live, with sliders
+//   fx.html?sheet=dag                                       eight hours of the day (also: sheet=vader, sheet=jet, sheet=skurar, sheet=vinter)
+//   params: w h scale x y hour rain wind cloud fog temp storm season week dry emit every reduced run warm=seconds simulated before the first frame
+import { createFx, grade } from '../js/gfx/fx.js';
+import { iso, Px, noise2, vnoise, dither, drawSprite, makeCanvas } from '../js/gfx/px.js';
+import { PAL } from '../js/gfx/palette.js';
+import { groundAt, fieldAt, FIELDS, BUILDINGS, POND } from '../js/data/map.js';
+const load = (m) => import(`../js/gfx/${m}.js`).catch((e) => (console.log('saknar', m, e.message), {}));
+const [crops, nature, buildings, vehicles, icons] = await Promise.all(['crops', 'nature', 'buildings', 'vehicles', 'icons'].map(load));
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d);
+const safe = (f, d = null) => { try { return f() ?? d; } catch (e) { return d; } };
+
+// ---- a plain bit of farm to light ----
+const bgs = new Map();
+function background(vw, vh, cx, cy, season, dry) {
+  const key = [vw, vh, cx, cy, season, dry].join();
+  if (bgs.has(key)) return bgs.get(key);
+  const c = iso(cx, cy), view = { x: Math.round(c.x - vw / 2), y: Math.round(c.y - vh / 2), w: vw, h: vh }, p = new Px(vw, vh), snow = season === 'vinter';
+  for (let y = 0; y < vh; y++) for (let x = 0; x < vw; x++) {
+    const sx = x + view.x, sy = y + view.y, tx = sx / 32 + sy / 16, ty = sy / 16 - sx / 32, k = groundAt(Math.floor(tx), Math.floor(ty));
+    const n = vnoise(sx, sy * 2, 26, 1) * 0.7 + vnoise(sx, sy * 2, 7, 2) * 0.3, s = noise2(sx, sy, 3);
+    let v;
+    if (snow && k !== 'damm' && k !== 'a') v = dither(PAL.white, 3 + n * 1.8, sx, sy);
+    else if (k === 'falt') { const f = fieldAt(tx, ty), r = Math.abs((ty * 4) % 1 - 0.5) * 2; v = dither(PAL[f && f.id.length % 2 ? 'soilWet' : 'soilDry'], 1.1 + r * 1.6 + n * 0.5, sx, sy); }
+    else if (k === 'grus' || k === 'gard') v = s < 0.06 ? PAL.path[1] : dither(PAL.path, 1.8 + n * 1.1, sx, sy);
+    else if (k === 'asfalt') v = dither(PAL.asphalt, 1.6 + n * 0.6, sx, sy);
+    else if (k === 'damm' || k === 'a') v = dither(PAL.water, 1.8 + n * 1.3, sx, sy);
+    else if (k === 'strand') v = dither(PAL.mud, 2.2 + n, sx, sy);
+    else v = s > 0.965 ? PAL.grass[4] : s < 0.03 ? PAL.grass[1] : dither(dry ? PAL.dry : PAL.grass, 2.15 + n * 1.2, sx, sy);
+    p.set(x, y, v);
+  }
+  const things = [], bare = q.has('bar');
+  const add = (x, y, s) => s && !bare && things.push({ d: x + y, x, y, s });
+  for (const b of BUILDINGS) add(b.x + b.w / 2, b.y + b.d / 2, safe(() => buildings.building(b.kind, { winter: snow, w: b.w, d: b.d }).sprite));
+  const list = safe(() => nature.scatter(), []);
+  for (const t of list) add(t.x, t.y, safe(() => nature.prop(t.kind, { v: t.v, season })));
+  if (!list.length) for (let i = 0; i < 260; i++) { const x = noise2(i, 1, 9) * 56, y = noise2(i, 2, 9) * 48; if (groundAt(Math.floor(x), Math.floor(y)) === 'gras' && !(x > 32 && x < 48 && y > 18 && y < 33)) add(x, y, safe(() => nature.prop(['ek', 'bjork', 'pil', 'busk', 'bok'][i % 5], { v: i % 2, season }))); }
+  if (!snow) for (const f of FIELDS) { const c = crops.CROPS?.[FIELDS.indexOf(f) % 5]; if (c) for (let y = 0; y < f.rect.h; y++) for (let x = 0; x < f.rect.w; x++) add(f.rect.x + x + 0.5, f.rect.y + y + 0.5, safe(() => crops.cropSprite(c, 2 + FIELDS.indexOf(f) % 3, { v: (x + y) % 3 }))); }
+  const bg = { img: p.toCanvas(), view, things: things.sort((a, b) => a.d - b.d) };
+  bgs.set(key, bg);
+  return bg;
+}
+
+function studio(o) {
+  const bg = background(o.w, o.h, o.x, o.y, o.season, o.dry), { view } = bg, c = makeCanvas(o.w, o.h), g = c.getContext('2d');
+  c.style.width = o.w * o.scale + 'px';
+  const fx = createFx({ reduced: !!o.reduced, cloudsOver: !q.has('under') });
+  const world = { hour: o.hour, time: 0, week: o.week, season: o.season, dryness: o.dry, weather: { rain: o.rain, wind: Math.abs(o.wind), windDir: o.wind < 0 ? -1 : 1, cloud: o.cloud, temp: o.temp, storm: !!o.storm, fog: o.fog }, pond: { level: 0.8 } };
+  const at = (x, y, z = 0) => { const p = iso(x, y, z); return { x: p.x - view.x, y: p.y - view.y }; };
+  const lights = [];
+  const lamp = (x, y, z, r, kind, dir) => { const p = at(x, y, z); lights.push({ ...p, r, kind, dir, z }); };
+  for (const b of BUILDINGS) { const info = safe(() => buildings.building(b.kind, { w: b.w, d: b.d })), p = at(b.x + b.w / 2, b.y + b.d / 2); for (const l of info?.lights || []) lights.push({ x: p.x + l.x, y: p.y + l.y, r: l.r, c: l.c, kind: 'fonster' }); }
+  lamp(20.4, 15.2, 24, 44, 'lampa'); lamp(33.6, 24, 6, 74, 'stralkastare', 1); lamp(33.5, 17.6, 22, 40, 'lampa');
+  const tractor = safe(() => vehicles.vehicle('traktor', 1)), gun = safe(() => vehicles.vehicle('kanon', o.dir)) , ramp = safe(() => vehicles.vehicle('ramp', o.dir));
+  let t = 0, last = -1;
+  function step(dt) {
+    t += dt;
+    if (o.run) world.hour = (world.hour + dt * 1.5) % 24;
+    for (const k of (o.kind || '').split(',')) {
+      if (k === 'kanon') fx.jet('a', { x: o.jx, y: o.jy, z: 14, dir: o.dir, power: 1, active: !o.stop || t % 6 < 4 });
+      if (k === 'ramp') fx.jet('r', { kind: 'ramp', x: o.jx, y: o.jy, z: 11, dir: o.dir, power: 1, active: true });
+      if (k === 'dropp') fx.jet('d', { kind: 'dropp', x: 35, y: 19, w: 9, h: 6, power: 1, active: true });
+    }
+    const n = Math.floor(t / o.every);
+    if (o.emit && n !== last) { last = n; o.emit.split(',').forEach((k, i, all) => fx.emit(k, o.x + (i % 4 - Math.min(3, all.length - 1) / 2) * 2.4, o.y - (i % 4 - 1.5) * 2.4 + Math.floor(i / 4) * 2, k === 'rok' ? 24 : k === 'konfetti' ? 10 : 2, { n: o.n, icon: safe(() => icons.icon('morot')), crop: 'morot', to: k === 'mynt' || k === 'skord' ? { x: o.w - 14, y: 10 } : null, c: k === 'blad' ? 'leaf' : undefined })); }
+    fx.update(dt, world, view);
+  }
+  function draw() {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg.img, 0, 0);
+    g.translate(-view.x, -view.y);
+    fx.drawGround(g, view, world);
+    const put = (s, x, y) => { const p = iso(x, y); drawSprite(g, s, p.x, p.y); };
+    let done = !o.kind;
+    for (const th of bg.things) { if (!done && th.d > o.jx + o.jy) { done = true; const s = o.kind.includes('ramp') ? ramp : o.kind.includes('kanon') && gun; if (s) put(s, o.jx, o.jy); } put(th.s, th.x, th.y); }
+    if (tractor && !q.has('bar')) put(tractor, 33.6, 23);
+    fx.drawAir(g, view, world);
+    fx.drawScreen(g, o.w, o.h, world, lights);
+  }
+  for (let i = 0; i < o.warm * 60; i++) step(1 / 60);
+  draw();
+  return { c, step, draw, world, fx, o };
+}
+
+const base = { w: num('w', 360), h: num('h', 230), scale: num('scale', 3), x: num('x', 33), y: num('y', 21.5), hour: num('hour', 12), rain: num('rain', 0), wind: num('wind', 2), cloud: num('cloud', 0.25), fog: num('fog', 0), temp: num('temp', 20), storm: num('storm', 0),
+  season: q.get('season') || 'sommar', week: num('week', 1), dry: num('dry', 0), dir: num('dir', 0), kind: q.get('kind') ?? 'kanon', jx: num('jx', 36.5), jy: num('jy', 22), emit: q.get('emit') || '', every: num('every', 1.6), n: q.has('n') ? num('n') : undefined, reduced: num('reduced', 0), run: num('run', 0), stop: num('stop', 0), warm: num('warm', 3) };
+const SHEETS = {
+  dag: [5, 9, 12, 18, 20.5, 22, 0.5, 4].map((hour) => ({ hour, name: `kl ${hour}` })),
+  vader: [{ name: 'regn 0.5', rain: 0.5, cloud: 0.8, hour: 14 }, { name: 'skyfall, blåst', rain: 1, cloud: 1, wind: 8, hour: 14 }, { name: 'åska natt', rain: 1, cloud: 1, wind: 6, storm: 1, hour: 23.5 }, { name: 'dimma', fog: 0.9, hour: 5, wind: 1, cloud: 0.6 }, { name: 'värmebölja', temp: 33, dry: 1, hour: 14, cloud: 0.05 }, { name: 'blåst', wind: 11, hour: 16, cloud: 0.5 }, { name: 'mulet', cloud: 1, hour: 12 }, { name: 'kväll', hour: 19.2 }],
+  jet: [0, 1, 2, 3].flatMap((dir) => [2.2, 3.5].map((warm) => ({ dir, warm, name: `dir ${dir} t ${warm}` }))),
+  vinter: [8, 12, 15.5, 22].map((hour) => ({ hour, season: 'vinter', rain: 0.5, cloud: 0.6, name: `vinter ${hour}`, kind: '' })),
+  remsa: Array.from({ length: num('antal', 8) }, (_, i) => ({ warm: num('warm', 2) + i * num('var', 0.18), name: `t ${(num('warm', 2) + i * num('var', 0.18)).toFixed(2)}`, w: num('w', 150), h: num('h', 110), x: num('x', 37.5), y: num('y', 22.2), scale: num('scale', 3) })),
+  skurar: [0.1, 0.25, 0.45, 0.7, 1, 1.3].map((warm) => ({ warm: 0.02 + warm, every: 99, name: `t ${warm}` })),
+};
+const add = (s, name) => { const f = document.createElement('figure'); f.append(s.c, Object.assign(document.createElement('figcaption'), { textContent: name || '' })); document.getElementById('ut').append(f); };
+if (q.get('sheet')) {
+  for (const s of SHEETS[q.get('sheet')]) add(studio({ ...base, scale: num('scale', 1), ...s }), s.name);
+} else if (q.has('bench')) {
+  const s = studio(base), n = 300, t0 = performance.now(); for (let i = 0; i < n; i++) { s.step(1 / 60); s.fx.drawGround(s.c.getContext('2d'), { x: 0, y: 0, w: 1, h: 1 }, s.world); }
+  add(s, 'bench');
+} else {
+  const s = studio(base); add(s);
+  const ctl = document.getElementById('ctl'), W = s.world.weather;
+  const range = (name, a, b, st, get, set) => { const l = document.createElement('label'), i = Object.assign(document.createElement('input'), { type: 'range', min: a, max: b, step: st, value: get() }); i.oninput = () => set(+i.value); l.append(name, i); ctl.append(l); };
+  range('timme', 0, 24, 0.1, () => s.world.hour, (v) => (s.world.hour = v)); range('regn', 0, 1, 0.05, () => W.rain, (v) => (W.rain = v)); range('vind', -12, 12, 0.5, () => base.wind, (v) => { W.wind = Math.abs(v); W.windDir = v < 0 ? -1 : 1; });
+  range('moln', 0, 1, 0.05, () => W.cloud, (v) => (W.cloud = v)); range('dimma', 0, 1, 0.05, () => W.fog, (v) => (W.fog = v)); range('riktning', 0, 3, 1, () => s.o.dir, (v) => (s.o.dir = v)); range('temp', 0, 38, 1, () => W.temp, (v) => (W.temp = v));
+  const sel = document.createElement('select'); ['kanon', 'ramp', 'dropp', 'kanon,dropp', ''].forEach((k) => sel.append(new Option(k || 'inget', k))); sel.value = s.o.kind; sel.onchange = () => (s.o.kind = sel.value); ctl.append(sel);
+  const e = document.createElement('select'); ['', 'damm', 'rok', 'plask', 'stank', 'skord', 'mynt', 'hjarta', 'not', 'stjarna', 'blad', 'sno', 'bubblor', 'zzz', 'konfetti', 'damm-ring', 'jord', 'utrop', 'blixt'].forEach((k) => e.append(new Option(k || 'ingen skur', k))); e.value = s.o.emit; e.onchange = () => (s.o.emit = e.value); ctl.append(e);
+  const out = document.createElement('span'); ctl.append(out);
+  let last = performance.now(), cost = 0;
+  requestAnimationFrame(function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const a = performance.now(); s.step(dt); s.draw(); cost += (performance.now() - a - cost) * 0.05;
+    out.textContent = `${cost.toFixed(2)} ms  ${s.fx.stats.alive} partiklar  ${JSON.stringify(grade(s.world.hour, s.world))}`;
+    requestAnimationFrame(loop);
+  });
+}
+document.body.dataset.done = '1';
+</script></body></html>

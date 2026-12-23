@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sista droppen, ett spel om vatten på gården | Limna</title>
+<meta name="description" content="Ett mysigt gårdsspel om torka och logistik. Planera veckans bevattning när vattnet i dammen inte räcker till allt. Gratis, direkt i webbläsaren.">
+<link rel="canonical" href="https://limna.se/spel/">
+<link rel="alternate" hreflang="sv" href="https://limna.se/spel/">
+<link rel="alternate" hreflang="x-default" href="https://limna.se/spel/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#1D4743">
+<meta property="og:site_name" content="Limna">
+<meta property="og:locale" content="sv_SE">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://limna.se/spel/">
+<meta property="og:title" content="Sista droppen, ett spel från Limna">
+<meta property="og:description" content="Vattnet räcker inte till allt. Vilket fält får det i natt? Ett mysigt gårdsspel om torka, planering och en alldeles för kort natt.">
+<meta property="og:image" content="https://limna.se/spel/bilder/delning.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="En gård i pixelgrafik i kvällsljus, med en bevattningsmaskin som sprutar vatten över ett potatisfält">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "Sista droppen",
+  "url": "https://limna.se/spel/",
+  "image": "https://limna.se/spel/bilder/delning.png",
+  "description": "Ett gårdsspel om torka och logistik. Planera veckans bevattning när vattnet i dammen inte räcker till allt.",
+  "inLanguage": "sv-SE",
+  "genre": ["Simulering", "Pussel", "Strategi"],
+  "gamePlatform": "Webbläsare",
+  "applicationCategory": "Game",
+  "operatingSystem": "Alla",
+  "isAccessibleForFree": true,
+  "publisher": {"@id": "https://limna.se/#organisation"}
+}
+</script>
+<link rel="preload" href="fonts/pixelify-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/screens.css">
+<link rel="stylesheet" href="css/plan.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2f6138;overscroll-behavior:none}
+#duk{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#ui{position:fixed;inset:0;pointer-events:none}
+/* each UI module turns pointer events back on for its own panels, so taps elsewhere reach the farm */
+#laddar{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:18px;padding:24px;text-align:center;background:#1D4743;color:#F2EFE7;font:500 18px/1.45 "Pixelify Sans",ui-monospace,monospace;transition:opacity .5s,visibility 0s .5s}
+#laddar i{width:14px;height:14px;background:#E3C567;animation:droppa 1s steps(6) infinite}
+#laddar p{margin:0;max-width:30em}
+.redo #laddar{opacity:0;visibility:hidden}
+@keyframes droppa{0%{transform:translateY(-22px)}70%{transform:none}85%{transform:scaleY(.5) translateY(7px)}100%{transform:translateY(-22px)}}
+@media (prefers-reduced-motion:reduce){#laddar i{animation:none}}
+</style>
+</head>
+<body>
+<h1 class="vh" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Sista droppen, ett spel från Limna</h1>
+<canvas id="duk" aria-hidden="true"></canvas>
+<div id="ui"></div>
+<div id="laddar" role="status"><i aria-hidden="true"></i><p id="laddtext">Pumpen startar.</p></div>
+<noscript><p style="position:fixed;inset:0;background:#1D4743;color:#F2EFE7;padding:24px;font:18px/1.5 system-ui">Spelet behöver JavaScript. Slå på det, eller <a style="color:#E3C567" href="../">gå till startsidan</a>.</p></noscript>
+<script>
+// If the modules cannot load (very old browser, blocked file), say so instead of showing a dead screen.
+window.addEventListener("error", function (e) {
+  if (document.documentElement.classList.contains("redo")) return;
+  document.getElementById("laddtext").textContent = "Spelet gick inte att starta. Ladda om sidan, eller prova en nyare webbläsare.";
+}, true);
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
