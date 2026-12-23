@@ -224,12 +224,23 @@ section{position:relative}
 /* app */
 .app .grid{align-items:center}
 .app .phone-col{grid-column:2 / 6;display:flex;justify-content:center}
-.phone{display:block;width:min(330px,100%);aspect-ratio:390/800;border:1px solid var(--ink);border-radius:46px;padding:10px;text-decoration:none;position:relative;transition:transform .7s var(--ease)}
-.phone:hover{transform:translateY(-6px)}
-.phone .scr{display:block;width:100%;height:100%;border-radius:36px;overflow:hidden;position:relative;background:#f2efe6}
+/* a solid phone: the front is one flat plate, the metal edge is built from narrow faces in the script below */
+.phone{--rx:7deg;--ry:26deg;--rz:-2deg;display:block;width:min(318px,100%);aspect-ratio:318/662;text-decoration:none;position:relative;perspective:1500px}
+.phone .solid{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(var(--rz))}
+.phone .shade{position:absolute;inset:4% 0 -4% 0;border-radius:70px;background:rgba(22,58,55,.4);filter:blur(30px);transform:translate3d(52px,34px,-70px)}
+.phone .edge{position:absolute;left:0;top:0;transform-style:preserve-3d}
+.phone .edge i{position:absolute;left:0;top:0;transform-origin:0 0;backface-visibility:hidden}
+.phone .front{position:absolute;inset:0;border-radius:50px;padding:10px;background:#0B1F1D;box-shadow:inset 0 0 0 1.5px #7F9C95,inset 0 0 0 3px #16322F}
+.phone .scr{display:block;width:100%;height:100%;border-radius:40px;overflow:hidden;position:relative;background:#f2efe6}
+.phone .view{position:absolute;inset:4.7% 0 2.6%;overflow:hidden}
+/* covers the seam under the app's bottom bar, where the scaled frame can round a few pixels off */
+.phone .scr::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(2.6% + 5px);background:#F2EFE7}
+.phone .cam{position:absolute;left:50%;top:1.35%;width:25%;height:3.1%;margin-left:-12.5%;border-radius:99px;background:#0B1F1D}
 .phone iframe{position:absolute;left:0;top:0;width:390px;height:800px;border:0;transform-origin:0 0;pointer-events:none}
+.phone .glare{position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,rgba(255,255,255,.34) 0,rgba(255,255,255,.1) 24%,rgba(255,255,255,0) 24.4%)}
 .phone .open{position:absolute;left:50%;bottom:26px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:12px 18px;font-size:15px;border-radius:2px;opacity:0;transition:opacity .4s,transform .5s var(--ease);white-space:nowrap}
 .phone:hover .open,.phone:focus-visible .open{opacity:1;transform:translate(-50%,0)}
+.phone:focus-visible{outline-offset:28px}
 @media (hover:none){.phone .open{opacity:1;transform:translate(-50%,0)}}
 .app .text{grid-column:7 / 13}
 .app .text p{font-size:var(--lead);color:var(--ink-2);max-width:30em;margin-top:28px}
@@ -389,7 +400,8 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
   .band .frame{aspect-ratio:2400/840}
   .gains .h2{grid-column:1 / 13}
   .gains ul{grid-template-columns:minmax(0,1fr);margin-top:48px;row-gap:32px}
-  .app .phone-col{grid-column:1 / 13;order:2;margin-top:56px}
+  .app .phone-col{grid-column:1 / 13;order:2;margin-top:56px;padding-bottom:28px}
+  .phone{width:min(284px,82%)}
   .app .text{grid-column:1 / 13}
   .team .h2,.team .intro,.team ul{grid-column:1 / 13;grid-row:auto}
   .log .h2,.log .intro,.log .side{grid-column:1 / 13;grid-row:auto}
@@ -413,7 +425,7 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
   .say .w{color:var(--ink)!important;transition:none}
   .band .frame{clip-path:none!important}
   .band .frame img{transform:none!important}
-  .nav,.btn::before,.phone{transition:none}
+  .nav,.btn::before,.phone .open{transition:none}
 }
 </style>
 </head>
@@ -530,8 +542,18 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
     <div class="wrap grid">
       <div class="phone-col">
         <a class="phone" href="app/" aria-label="Öppna demon: Limna-appen med en påhittad damm">
-          <span class="scr"><iframe src="app/" title="Limna-appen med en påhittad damm" tabindex="-1" loading="lazy" id="appFrame"></iframe></span>
-          <span class="open" aria-hidden="true">Öppna demon →</span>
+          <span class="solid">
+            <span class="shade"></span>
+            <span class="edge" id="phoneEdge" aria-hidden="true"></span>
+            <span class="front">
+              <span class="scr">
+                <span class="view"><iframe src="app/" title="Limna-appen med en påhittad damm" tabindex="-1" loading="lazy" id="appFrame"></iframe></span>
+                <span class="cam"></span>
+                <span class="glare"></span>
+                <span class="open" aria-hidden="true">Öppna demon →</span>
+              </span>
+            </span>
+          </span>
         </a>
       </div>
       <div class="text">
@@ -759,6 +781,64 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
   const fr = $("#appFrame"), scr = fr.parentElement;
   const fit = () => { const s = scr.clientWidth / 390; fr.style.transform = `scale(${s})`; fr.style.height = (scr.clientHeight / s) + "px"; };
   new ResizeObserver(fit).observe(scr); fit();
+
+  /* the phone's metal edge: narrow faces around the rounded outline, each lit by the way it points */
+  const phone = $(".phone"), edge = $("#phoneEdge");
+  const DEPTH = 27, RADIUS = 50, STEPS = 10;
+  const buildEdge = () => {
+    const w = phone.clientWidth, h = phone.clientHeight, pts = [];
+    /* counter-clockwise from the top right corner, so every face points outwards */
+    [[w - RADIUS, RADIUS, 0], [RADIUS, RADIUS, 90], [RADIUS, h - RADIUS, 180], [w - RADIUS, h - RADIUS, 270]].forEach(([cx, cy, from]) => {
+      for (let i = 0; i <= STEPS; i++) {
+        const a = (from + 90 * i / STEPS) * Math.PI / 180;
+        pts.push([cx + RADIUS * Math.cos(a), cy - RADIUS * Math.sin(a)]);
+      }
+    });
+    const tone = (l, k) => `rgb(${[[16, 150], [40, 184], [38, 174]].map(([d, b]) => Math.round((d + (b - d) * l) * k)).join(",")})`;
+    const face = (x, y, z, len, deep, a, l) => `<i style="width:${len.toFixed(2)}px;height:${deep}px;transform:translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,${z}px) rotateZ(${a.toFixed(3)}deg) rotateX(-90deg);background:linear-gradient(${tone(l, 1.25)} 0,${tone(l, .8)} 9%,${tone(l, 1)} 45%,${tone(l, .72)} 88%,${tone(l, .4)})"></i>`;
+    let out = "";
+    pts.forEach(([x, y], i) => {
+      const [x2, y2] = pts[(i + 1) % pts.length], dx = x2 - x, dy = y2 - y, len = Math.hypot(dx, dy);
+      const light = Math.min(1, Math.max(.06, .34 + .62 * (dy / len * .5 - dx / len * .8)));
+      out += face(x, y, 0, len + .7, DEPTH, Math.atan2(dy, dx) * 180 / Math.PI, light);
+    });
+    /* the buttons on the left side: an outer face and the sliver you see from the front */
+    [[.17, .045], [.25, .085], [.35, .085]].forEach(([t, k]) => {
+      out += face(-2.5, h * t, -8, h * k, 11, 90, 1);
+      out += `<i style="width:3px;height:${(h * k).toFixed(1)}px;transform:translate3d(-2.5px,${(h * t).toFixed(1)}px,-8px);background:${tone(.7, 1)}"></i>`;
+    });
+    edge.innerHTML = out;
+  };
+  new ResizeObserver(buildEdge).observe(phone); buildEdge();
+
+  /* it turns towards you as it scrolls in, then leans a little after the pointer */
+  if (!reduce) {
+    const now = { x: 7, y: 26 }, aim = { x: 0, y: 0 };
+    let raf = 0, near = false;
+    const turn = () => {
+      const r = phone.getBoundingClientRect(), vh = innerHeight;
+      const p = Math.min(1, Math.max(0, (vh - r.top) / (vh * .5 + r.height * .5)));
+      const far = Math.pow(1 - p, 2);
+      const tx = 7 + 9 * far + aim.x, ty = 26 + 26 * far + aim.y;
+      now.x += (tx - now.x) * .09; now.y += (ty - now.y) * .09;
+      phone.style.setProperty("--rx", now.x.toFixed(2) + "deg");
+      phone.style.setProperty("--ry", now.y.toFixed(2) + "deg");
+      raf = near && Math.abs(tx - now.x) + Math.abs(ty - now.y) > .02 ? requestAnimationFrame(turn) : 0;
+    };
+    const wake = () => { if (near && !raf) raf = requestAnimationFrame(turn); };
+    new IntersectionObserver(es => { near = es[es.length - 1].isIntersecting; wake(); }, { rootMargin: "20% 0px" }).observe(phone);
+    addEventListener("scroll", wake, { passive: true });
+    addEventListener("resize", wake);
+    const sec = $("#appen");
+    sec.addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse") return;
+      const r = sec.getBoundingClientRect();
+      aim.y = ((e.clientX - r.left) / r.width - .5) * 16;
+      aim.x = -((e.clientY - r.top) / r.height - .5) * 10;
+      wake();
+    });
+    sec.addEventListener("pointerleave", () => { aim.x = aim.y = 0; wake(); });
+  }
 
   /* "Vi behöver din hjälp": pick a path, then only that path's questions (mirrors the Microsoft Forms form) */
   const ENDPOINT = "https://script.google.com/macros/s/AKfycbyWOohCV6zBawMYc6IjSynC6GzUHecElTvZievfA54MdRpzmetIMsUXciDNcSPZQ8rA/exec"; /* paste the Google Apps Script web app URL here; empty = fall back to a ready email */
