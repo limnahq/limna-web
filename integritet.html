@@ -64,14 +64,12 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
 <main class="wrap">
   <h1>Så hanterar vi dina uppgifter</h1>
   <p class="lead">Limna är ett studentprojekt på LTH. Här står vilka uppgifter vi får när du fyller i formuläret, när du har ett konto i appen och när du bara besöker limna.se, och vad vi gör med dem.</p>
-  <p class="date">Senast uppdaterad 16 december 2026</p>
-  <!-- GRANSKA: Datumet ska vara dagen ändringen läggs ut, inte dagen förslaget skrevs. -->
+  <p class="date">Senast uppdaterad 23 december 2026</p>
 
   <div class="body">
     <section>
       <h2>Vem som ansvarar</h2>
-      <p>Personuppgiftsansvarig är Fabian Bertilsson, för Limna-teamet. Limna är inget bolag ännu. Frågor om dina uppgifter mejlar du till <a class="ul" href="mailto:info@limna.se">info@limna.se</a>.</p>
-      <!-- GRANSKA (juridik): Stämmer det att Fabian som privatperson är personuppgiftsansvarig, nu när appen har konton och en egen server? Om ni bildar bolag, eller om LU/LTH står bakom projektet, ska ansvaret flyttas hit. -->
+      <p>Personuppgiftsansvarig är Fabian Bertilsson, för Limna-teamet. Limna är inget bolag ännu. Bildar vi ett bolag tar det över ansvaret, och då uppdaterar vi den här sidan. Frågor om dina uppgifter mejlar du till <a class="ul" href="mailto:info@limna.se">info@limna.se</a>.</p>
     </section>
 
     <section>
@@ -88,25 +86,23 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
       <p>Vi använder uppgifterna för att kontakta dig om det du valt. Har du valt att följa projektet mejlar vi dig uppdateringar några gånger per termin. Annars skickar vi inga utskick, och vi säljer aldrig uppgifterna vidare.</p>
       <p>Vi sparar dem med ditt samtycke, som du ger med kryssrutan innan du skickar (artikel 6.1 a i dataskyddsförordningen). Du kan när som helst ta tillbaka ditt samtycke genom att mejla oss. Då raderar vi dina uppgifter.</p>
       <p>Svaren lagras i ett Google Kalkylark, och vi får en kopia som mejl till info@limna.se.</p>
-      <!-- GRANSKA (fakta): Går svaren fortfarande både till kalkylarket och som mejl? Vilken e-posttjänst ligger info@limna.se hos (Google Workspace, one.com, annat)? Den ska nämnas i avsnittet "Vem som kan se dem". -->
-      <!-- GRANSKA (juridik): Uppdateringarna till den som valt "Följa projektet" är utskick. Räcker samtyckesrutan som den är formulerad i dag, eller ska den nämna uppdateringarna uttryckligen? Förslag på ny text i rutan finns i PR-beskrivningen. -->
     </section>
 
-    <section>
+    <section id="konto">
       <h2>Konto i appen</h2>
-      <p>Konton i appen gör vi i teamet åt de gårdar som är med i piloten. Har du ett konto sparar vi:</p>
+      <p>Vem som helst kan skapa ett konto i appen. Har du ett konto sparar vi:</p>
       <ul>
-        <li>din e-postadress och ditt lösenord, som vi bara sparar i krypterad form (som en hash)</li>
-        <li>gårdens uppgifter som du lägger in: namn, var gården och dammen ligger, fältens gränser, gröda, jordart, sådatum och pumpens inställningar</li>
+        <li>din e-postadress</li>
+        <li>ditt lösenord, men bara som en hash (scrypt, med ett eget salt). Vi kan inte läsa ditt lösenord.</li>
+        <li>gårdens uppgifter som du lägger in: namn, var gården och dammen ligger, fältens gränser, gröda, jordart, sådatum, brunnar och pumpens inställningar</li>
         <li>de bevattningar du loggar</li>
-        <li>mätvärdena från bojen i din damm</li>
-        <li>när du loggade in, så att inloggningen kan fortsätta gälla en tid</li>
+        <li>mätvärdena från bojen i din damm, om vi har kopplat en boj till din gård</li>
+        <li>när kontot skapades och när du senast använde det</li>
       </ul>
-      <p>Vi använder uppgifterna för att appen ska fungera: visa din gård, din damm och dina bevattningar, och räkna fram bevattningsråd. Vi använder dem också för att utvärdera piloten och förbättra systemet. Vi delar inte uppgifterna med någon utanför teamet, utöver de tjänster som står nedan.</p>
-      <p>Den rättsliga grunden är att vi behöver uppgifterna för att ge dig den tjänst vi kommit överens om (artikel 6.1 b i dataskyddsförordningen).</p>
-      <!-- GRANSKA (juridik): Artikel 6.1 b (avtal) förutsätter att det finns en överenskommelse med pilotgården. Finns ett skriftligt pilotavtal? Om inte är 6.1 f (berättigat intresse) eller ett uttryckligt samtycke vid kontoskapandet alternativ. Gårdens uppgifter är personuppgifter när gården drivs som enskild firma. -->
-      <!-- GRANSKA (fakta): Bekräfta med Fabian: (1) var servern bakom api.limna.se står (egen dator, hyrd server, molntjänst, och i vilket land), (2) att lösenorden hashas, (3) hur länge en inloggning gäller. Serverkoden för inloggningen finns inte i det här repot. -->
-      <p>Servern finns på api.limna.se och nås via Cloudflare (Cloudflare Inc., USA), som skyddar och vidarebefordrar trafiken.</p>
+      <p>Vi använder uppgifterna för att appen ska fungera: visa din gård, din damm och dina bevattningar, räkna fram bevattningsråd och spara din gård så att den följer med till alla dina enheter. Den rättsliga grunden är att vi behöver uppgifterna för att ge dig den tjänst du bett om när du skapade kontot (artikel 6.1 b i dataskyddsförordningen).</p>
+      <p>Vi tittar också på hur appen och bojarna fungerar, för att hitta fel och förbättra systemet. Det gör vi med stöd av vårt berättigade intresse av att utveckla Limna (artikel 6.1 f), och du kan invända mot det.</p>
+      <p>När du skapar ett konto skickar vi ett mejl med en länk som bekräftar adressen. En inloggning gäller i 90 dagar, eller tills du loggar ut. Du loggar in igen med e-post och lösenord.</p>
+      <p>Servern som kör appen (api.limna.se) hyr vi av Hetzner (Hetzner Online GmbH, Tyskland), och den står i Helsingfors i Finland. Trafiken till servern går via Cloudflare, som skyddar den mot attacker. Din IP-adress hålls i serverns minne högst en timme för att stoppa för många inloggningsförsök, men den sparas inte.</p>
     </section>
 
     <section>
@@ -116,35 +112,36 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
         <li><b>SMHI</b> (Sverige): väderprognos för gårdens plats</li>
         <li><b>SGU</b>, Sveriges geologiska undersökning (Sverige): jordart på gårdens plats</li>
         <li><b>Esri</b> (Esri Inc., USA): satellitbilder till kartan</li>
-        <li><b>OpenStreetMap Foundation</b> (Nominatim, Storbritannien): det du skriver när du söker efter din gårds adress</li>
-        <li><b>Jordbruksverket</b> (Sverige): åkerblocken runt gården. Den frågan går via vår server, så Jordbruksverket ser vår server och inte dig.</li>
+        <li><b>OpenStreetMap Foundation</b> (Nominatim, Storbritannien): det du skriver när du söker efter din gårds adress, och gårdens koordinater när appen tar fram namnet på närmaste ort</li>
       </ul>
-      <p>Det gäller även demon på startsidan, som hämtar SMHI:s prognos för demogården och bojens mätvärden från vår server.</p>
-      <!-- GRANSKA (juridik): Grund för att skicka IP-adress och koordinater till tredje part när någon besöker sidan: förslaget är berättigat intresse (6.1 f), eftersom det krävs för att funktionen ska fungera. Bedöm om det räcker. -->
+      <p>Åkerblock från Jordbruksverket, och brunnar och grundvatten från SGU, hämtar appen via vår server. Då ser myndigheterna vår server och inte dig.</p>
+      <p>Det gäller även demon på startsidan, som hämtar SMHI:s prognos och namnet på orten för den påhittade demogården. Där skickas alltså inga uppgifter om dig, bara din IP-adress.</p>
+      <p>Vi gör de här anropen med stöd av vårt berättigade intresse av att appen ska kunna visa kartor och väder (artikel 6.1 f). Utan dem fungerar inte funktionerna.</p>
     </section>
 
     <section>
       <h2>Vem som kan se uppgifterna</h2>
-      <p>Bara vi fyra i teamet läser svaren och kontona: Sean Banegas, Vilmer Kullberg, Egon Artberger och Fabian Bertilsson.</p>
+      <p>Bara vi fyra i teamet läser formulärsvaren och kontona: Sean Banegas, Vilmer Kullberg, Egon Artberger och Fabian Bertilsson.</p>
       <p>Tjänster som lagrar eller förmedlar uppgifterna åt oss:</p>
       <ul>
+        <li>Hetzner (Hetzner Online GmbH, Tyskland): servern med konton och gårdarnas uppgifter, i Finland</li>
+        <li>Cloudflare (Cloudflare Inc., USA): trafiken till och från servern</li>
+        <li>Zoho (Zoho Corporation B.V., Nederländerna): vår e-post, med lagring i EU. Därifrån skickas också mejlen som bekräftar nya konton.</li>
         <li>Google (Google LLC, USA): kalkylarket med formulärsvaren</li>
-        <li>vår e-posttjänst: kopian av formulärsvaren och mejl du skickar oss</li>
-        <li>Cloudflare (Cloudflare Inc., USA): trafiken till och från appens server</li>
         <li>GitHub (GitHub Inc., USA): själva webbplatsen</li>
       </ul>
       <p>Google, Cloudflare, GitHub och Esri kan lagra data i USA. De är anslutna till EU–US Data Privacy Framework, som EU-kommissionen har godkänt för överföringar till USA. Storbritannien har ett eget beslut från EU-kommissionen om att skyddet där är tillräckligt.</p>
-      <!-- GRANSKA (juridik): Kontrollera på dataprivacyframework.gov att Google LLC, Cloudflare Inc., GitHub Inc. och Esri Inc. är aktivt certifierade när sidan läggs ut. Fyll i vilken e-posttjänst ni använder. Personuppgiftsbiträdesavtal (DPA): Google, Cloudflare och GitHub har standardvillkor som gäller automatiskt för de flesta konton, men bekräfta för de konton ni faktiskt använder. -->
     </section>
 
     <section>
       <h2>Hur länge</h2>
       <ul>
         <li><b>Formulärsvar:</b> vi raderar dem när du ber om det, eller senast två år efter vår senaste kontakt med dig. Det gäller både kalkylarket och mejlen.</li>
-        <li><b>Konto och gårdens uppgifter:</b> så länge du har kontot. Vi raderar dem när du ber om det, eller senast ett år efter att piloten har avslutats.</li>
-        <li><b>Bojens mätvärden</b> kan vi spara längre, utan koppling till dig eller gården, för att utveckla systemet.</li>
+        <li><b>Konto och gårdens uppgifter:</b> så länge du har kontot. Vi raderar kontot och gårdens uppgifter när du ber om det. Har du inte använt kontot på två år tar vi bort det. Du får ett mejl 30 dagar innan, och loggar du in blir kontot kvar.</li>
+        <li><b>Konton som aldrig bekräftas</b> tar vi bort efter en vecka.</li>
+        <li><b>Säkerhetskopior:</b> servern gör en säkerhetskopia om dagen och sparar de senaste 14. Det du har raderat försvinner därför helt ur säkerhetskopiorna inom 14 dagar.</li>
+        <li><b>Bojens mätvärden</b> (vattennivå, temperatur och liknande från dammen) kan vi spara längre för att utveckla systemet. Då kopplar vi dem inte till dig eller gården.</li>
       </ul>
-      <!-- GRANSKA (juridik + fakta): "Ett år efter att piloten avslutats" är ett förslag, inte något teamet bestämt. Bestäm en tid ni faktiskt kan hålla. Mätvärden från en enskild damm kan gå att koppla till gården även utan namn: avgör om de ska avidentifieras eller raderas. -->
     </section>
 
     <section>
@@ -165,15 +162,14 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
     <section>
       <h2>Cookies och lagring i din webbläsare</h2>
       <p>Vi använder inga cookies, ingen besöksstatistik och ingen spårning. Typsnitten och bilderna ligger på vår egen sida.</p>
-      <p>Appen sparar däremot vissa saker i din egen webbläsare (local storage och webbläsarens cache), så att den fungerar och går snabbare:</p>
+      <p>När du öppnar appen sparar den vissa saker i din egen webbläsare (local storage och webbläsarens cache), så att den fungerar och går snabbare:</p>
       <ul>
         <li>demons inställningar och ett utkast när du lägger in din gård</li>
-        <li>den senaste väderprognosen, så att den inte hämtas om vid varje besök. Det sker även när demon visas på startsidan.</li>
+        <li>den senaste väderprognosen och namnet på orten, så att de inte hämtas om vid varje besök</li>
         <li>appens filer och kartbilder, så att appen öppnas snabbt och fungerar utan uppkoppling</li>
-        <li>din inloggning, om du har ett konto, tills du loggar ut</li>
+        <li>din inloggning, om du har ett konto, tills du loggar ut eller den gått ut</li>
       </ul>
-      <p>Det som ligger i din webbläsare skickas inte till oss. Du tar bort det genom att logga ut och rensa webbplatsdata för limna.se i webbläsarens inställningar.</p>
-      <!-- GRANSKA (juridik): Lagen om elektronisk kommunikation (9 kap. 28 §) gäller all lagring i besökarens webbläsare, inte bara cookies. Undantaget för lagring som behövs för en tjänst användaren uttryckligen begärt täcker appen och inloggningen. Väderprognosen som sparas när demon visas på startsidan är mer tveksam: bedöm om den ska tas bort, flyttas till när besökaren öppnar appen, eller nämnas så här. -->
+      <p>Demon på startsidan sparar ingenting i din webbläsare. Det som ligger i din webbläsare skickas inte till oss, förutom din inloggning, som bara visar servern vem du är. Du tar bort det genom att logga ut och rensa webbplatsdata för limna.se i webbläsarens inställningar.</p>
       <p>Webbplatsen drivs av GitHub Pages (GitHub, USA), som tekniskt behöver ta emot din IP-adress för att visa sidan och kan spara den en kort tid i loggar för att skydda tjänsten.</p>
     </section>
   </div>

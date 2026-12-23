@@ -1046,7 +1046,8 @@ function accountCard(api, login) {
         <span class="fld__in"><input type="password" name="password" autocomplete="${isNew ? 'new-password' : 'current-password'}"${isNew ? ' minlength="10"' : ''} required></span>
         ${isNew ? '<span class="fld__hint">Minst 10 tecken.</span>' : ''}</label>
       ${isNew ? `<label class="fld"><span class="fld__label">Lösenordet igen</span>
-        <span class="fld__in"><input type="password" name="password2" autocomplete="new-password" minlength="10" required></span></label>` : ''}
+        <span class="fld__in"><input type="password" name="password2" autocomplete="new-password" minlength="10" required></span></label>
+      <label class="check"><input type="checkbox" name="terms" required><span>Jag har läst <a class="ul" href="../integritet.html#konto" target="_blank" rel="noopener">hur Limna hanterar mina uppgifter</a>.</span></label>` : ''}
       ${login.message ? `<p class="card__line" role="alert"><b>${esc(login.message)}</b></p>` : ''}
       ${login.needsVerify ? (login.resent
         ? '<p class="card__line" role="status"><b>Nytt mejl skickat.</b> Klicka på länken i det.</p>'

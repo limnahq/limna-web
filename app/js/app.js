@@ -410,7 +410,10 @@ setInterval(() => {
 
 onboard.setupOnboard({ render: () => render(), state: () => state, save: commit, fetchBlocks });
 
-if ('serviceWorker' in navigator) {
+// Not inside the phone on limna.se's front page: the visitor has not opened the app,
+// so it installs nothing in their browser there (lagen om elektronisk kommunikation 9 kap. 28 §).
+const EMBEDDED = (() => { try { return window.self !== window.top; } catch { return true; } })();
+if ('serviceWorker' in navigator && !EMBEDDED) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 

@@ -2,7 +2,7 @@
 // Network first, so a new version always wins when there is a connection;
 // the cached copy is only used when the network does not answer.
 
-const CACHE = 'limna-v17';
+const CACHE = 'limna-v18';
 // Satellite tiles, kept across app versions: the farm's own area then opens at once,
 // also out in the field without coverage. Oldest go first past TILE_MAX (about 40 MB).
 const TILES = 'limna-tiles-v1';
