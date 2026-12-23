@@ -6,6 +6,7 @@ import { SCENARIOS } from './defaults.js';
 import { icon, weatherIcon } from './icons.js';
 import { chartSlot } from './charts.js';
 import { farmMap } from './map.js';
+import { pondArt, wellArt } from './waterart.js';
 import { soilText } from './soil.js';
 import { symbolText, symbolIcon, localParts } from './weather.js';
 import { RAIN_HOLD_MM, EFFECTIVE_RAIN_MIN_MM } from './calc.js';
@@ -429,6 +430,13 @@ function sourceValue(s, w) {
   return { big: `${fmt1(w.margin)} m`, line: 'vatten över pumpen' };
 }
 
+/** The word on a water card's pill: what the farmer should take from it at a glance. */
+function tileWord(s, w) {
+  if (w.silent) return 'Tyst boj';
+  if (w.kind === 'pond') return w.status === 'ok' ? 'Gott om vatten' : w.status === 'bad' ? 'Nästan tom' : 'Håll koll';
+  return w.status === 'ok' ? 'Gott om vatten' : w.status === 'bad' ? 'Vänta med att pumpa' : 'Lite vatten';
+}
+
 function waterHeadline(sum) {
   if (sum.bad) return sum.bad === 1 ? 'En vattenkälla behöver åtgärd' : `${sum.bad} vattenkällor behöver åtgärd`;
   if (sum.warn) return sum.warn === 1 ? 'En vattenkälla att hålla koll på' : `${sum.warn} vattenkällor att hålla koll på`;
@@ -450,14 +458,19 @@ export function water(s) {
     </ul>
   </section>`;
 
-  const list = `<ul class="waterlist">${s.waters.map((w) => {
+  const list = `<ul class="watergrid">${s.waters.map((w) => {
     const v = sourceValue(s, w);
     const where = fieldName(s, w.place);
-    return `<li><a class="watercard" href="#/vatten/${esc(w.id)}">
-      <i class="dot dot--${w.status}" aria-hidden="true"></i>
-      <span class="watercard__name"><b>${esc(w.name)}</b><span>${KIND[w.kind]}${where ? ` · ${where}` : ''}${w.silent ? ' · tyst boj' : ''}</span></span>
-      <span class="watercard__value"><b>${v.big}</b><span>${esc(v.line)}</span></span>
-      ${icon('chevron', 'icon--end')}
+    const art = w.kind === 'pond'
+      ? pondArt(s.pond.level / s.pond.depth, s.pond.hMin / s.pond.depth)
+      : wellArt(w.margin / w.pumpDepth);
+    return `<li><a class="watertile watertile--${w.status}" href="#/vatten/${esc(w.id)}">
+      <span class="watertile__art">${art}</span>
+      <span class="watertile__body">
+        <span class="watertile__head"><b>${esc(w.name)}</b>${pill(w.status, tileWord(s, w))}</span>
+        <span class="watertile__where">${KIND[w.kind]}${where ? ` · ${where}` : ''}</span>
+        <span class="watertile__value"><b>${v.big}</b><span>${esc(v.line)}</span></span>
+      </span>
     </a></li>`;
   }).join('')}</ul>`;
 
