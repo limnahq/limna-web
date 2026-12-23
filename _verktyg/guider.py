@@ -17,6 +17,16 @@ EXTRA_CSS = """
 .hub b{font-weight:400;font-size:clamp(26px,2.6vw,40px);letter-spacing:-.025em;line-height:1.1}
 .hub span.d{color:var(--ink-2)}
 .hub .arrow{font-size:20px}
+.hub h2{grid-column:1 / 13;font-size:15px;font-weight:400;color:var(--muted);letter-spacing:.02em;margin:clamp(36px,5vw,72px) 0 12px;scroll-margin-top:24px}
+.hub h2:first-child{margin-top:0}
+.body .av{font-size:15px;color:var(--muted);margin:0 0 28px}
+.tabell{overflow-x:auto;margin-top:24px}
+.tabell table{border-collapse:collapse;width:100%;font-size:17px;line-height:1.4;font-variant-numeric:tabular-nums}
+.tabell th{text-align:left;font-weight:400;font-size:15px;color:var(--muted);padding:0 16px 10px 0}
+.tabell td{border-top:1px solid var(--line);padding:12px 16px 12px 0;vertical-align:top}
+.tabell tr:last-child td{border-bottom:1px solid var(--line)}
+.tabell + p{margin-top:24px}
+.body .calc-ut p{margin:0}
 .hub a:hover .arrow{transform:translateX(6px)}
 .hub a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em}
 .calc{display:grid;gap:0;max-width:34em;margin-top:8px}
@@ -43,28 +53,82 @@ IMG = {
     "vete": ("vete.webp", 1200, 798, "En knippe torkat vete mot mörk bakgrund"),
 }
 
-# Alla guider, i den ordning de visas på /guider/.
-GUIDER = [
-    ("sensorstyrd-bevattning", "Sensorstyrd bevattning", "Bevattna efter mätvärden från fält och damm, inte efter schema"),
-    ("smart-bevattning", "Smart bevattning", "Markfuktsensorer, väder och data i lantbruket"),
-    ("markfuktsensor", "Markfuktsensorer", "Vilka typer som finns, var de ska sitta och hur du läser värdena"),
-    ("nar-ska-man-bevattna", "När ska man bevattna?", "Bevattningsbehov, givor i millimeter och vad det kostar i dammen"),
-    ("bevattningsdamm", "Bevattningsdammen", "Så håller du koll på nivå och vattenkvalitet"),
-    ("anlagga-bevattningsdamm", "Anlägga en bevattningsdamm", "Vattenuttag, anmälan, stöd och placering"),
-    ("matboj", "Mätbojen", "Vad en mätboj gör och vad den mäter"),
-    ("bevattningskalkylator", "Bevattningskalkylator", "Hur många givor räcker dammen till?"),
-    ("bevattningsmetoder", "Kanon, ramp eller dropp?", "Så skiljer sig bevattningsmetoderna i vatten, energi och arbete"),
-    ("droppbevattning", "Droppbevattning", "Vad det sparar, vad det kostar och vad som brukar gå fel"),
-    ("bevattning-potatis", "Bevattning av potatis", "Hur mycket, när i säsongen och varför jämn fukt är viktigast"),
-    ("bevattning-gronsaker", "Bevattning av grönsaker", "Givor och känsliga perioder för lök, morot, kål och gurka"),
-    ("algblomning-bevattningsdamm", "Algblomning i dammen", "Tecken, risker för grödan och hur du förebygger"),
-    ("vattenkvalitet-bevattningsvatten", "Bevattningsvattnets kvalitet", "E. coli, riktvärden och provtagning"),
-    ("torka-lantbruk", "Torka och vattenbrist", "Så förbereder du bevattningen inför en torr sommar"),
-    ("egenkontroll-vattenuttag", "Egenkontroll av vattenuttaget", "Vad du ska mäta och spara när du tar vatten"),
-    ("iot-lantbruk", "IoT i lantbruket", "Uppkopplade sensorer på gården och vad du ska tänka på"),
-    ("ai-lantbruk", "AI i lantbruket", "Vad AI faktiskt kan göra på gården, och vad som behövs först"),
+# Alla guider i grupper, i den ordning de visas på /guider/.
+GRUPPER = [
+    ("smart", "Smart lantbruk, appar och AI", [
+        ("smart-lantbruk", "Smart lantbruk", "Tekniken som gör nytta på gården, och var du börjar"),
+        ("ai-lantbruk", "AI i lantbruket", "Verktyg, exempel och vad som behövs först"),
+        ("app-lantbruk", "Appar för lantbrukare", "Växtodling, satellit, väder och AI, med pris"),
+        ("precisionsodling", "Precisionsodling", "Från markkartering till styrfil, och stödet du kan söka"),
+        ("iot-lantbruk", "IoT i lantbruket", "Uppkopplade sensorer på gården och vad du ska tänka på"),
+    ]),
+    ("bevattning", "Bevattning", [
+        ("smart-bevattning", "Smart bevattning", "Markfuktsensorer, väder och data i lantbruket"),
+        ("sensorstyrd-bevattning", "Sensorstyrd bevattning", "Bevattna efter mätvärden från fält och damm, inte efter schema"),
+        ("nar-ska-man-bevattna", "När ska man bevattna?", "Bevattningsbehov, givor i millimeter och vad det kostar i dammen"),
+        ("markfuktsensor", "Markfuktsensorer", "Vilka typer som finns, var de ska sitta och hur du läser värdena"),
+        ("bevattningsmaskin", "Bevattningsmaskin", "Räkna ut rätt kapacitet, pump och energi"),
+        ("bevattningsmetoder", "Kanon, ramp eller dropp?", "Så skiljer sig bevattningsmetoderna i vatten, energi och arbete"),
+        ("droppbevattning", "Droppbevattning", "Vad det sparar, vad det kostar och vad som brukar gå fel"),
+        ("bevattning-potatis", "Bevattning av potatis", "Hur mycket, när i säsongen och varför jämn fukt är viktigast"),
+        ("bevattning-gronsaker", "Bevattning av grönsaker", "Givor och känsliga perioder för lök, morot, kål och gurka"),
+    ]),
+    ("vatten", "Dammen och vattnet", [
+        ("bevattningsdamm", "Bevattningsdammen", "Så håller du koll på nivå och vattenkvalitet"),
+        ("anlagga-bevattningsdamm", "Anlägga en bevattningsdamm", "Vattenuttag, anmälan, stöd och placering"),
+        ("mata-vattenniva", "Mäta vattennivå", "Metoder för damm, brunn och tank"),
+        ("matboj", "Mätbojen", "Vad en mätboj gör och vad den mäter"),
+        ("vattenkvalitet-bevattningsvatten", "Bevattningsvattnets kvalitet", "E. coli, riktvärden och provtagning"),
+        ("algblomning-bevattningsdamm", "Algblomning i dammen", "Tecken, risker för grödan och hur du förebygger"),
+        ("torka-lantbruk", "Torka och vattenbrist", "Så förbereder du bevattningen inför en torr sommar"),
+    ]),
+    ("verktyg", "Räkna, kartor och stöd", [
+        ("bevattningskalkylator", "Bevattningskalkylator", "Hur många givor räcker dammen till?"),
+        ("mm-till-kubikmeter", "Millimeter till kubikmeter", "Räkna om regn och givor till liter och m³ per hektar"),
+        ("kartor-lantbruk", "Kartor för lantbrukare", "Jordart, lerhalt, markfukt och grundvatten, gratis"),
+        ("stod-bevattning", "Stöd för bevattning", "Vad du kan få stöd för, hur mycket och i vilken ordning"),
+        ("egenkontroll-vattenuttag", "Egenkontroll av vattenuttaget", "Vad du ska mäta och spara när du tar vatten"),
+    ]),
 ]
+GUIDER = [g for _, _, gs in GRUPPER for g in gs]
 NAMN = {s: (t, d) for s, t, d in GUIDER}
+
+# Fler relaterade guider, utöver dem som står i sidans egen "more".
+MER = {
+    "sensorstyrd-bevattning": ["smart-bevattning", "precisionsodling", "smart-lantbruk"],
+    "markfuktsensor": ["kartor-lantbruk", "smart-bevattning", "bevattning-potatis"],
+    "nar-ska-man-bevattna": ["bevattningsmaskin", "mm-till-kubikmeter", "bevattningsmetoder"],
+    "anlagga-bevattningsdamm": ["stod-bevattning", "bevattningskalkylator", "mata-vattenniva"],
+    "ai-lantbruk": ["iot-lantbruk", "smart-bevattning", "sensorstyrd-bevattning"],
+    "algblomning-bevattningsdamm": ["mata-vattenniva", "matboj", "droppbevattning"],
+    "vattenkvalitet-bevattningsvatten": ["droppbevattning", "bevattningsdamm", "matboj"],
+    "droppbevattning": ["bevattningsmaskin", "stod-bevattning", "smart-bevattning"],
+    "bevattning-potatis": ["bevattningsmaskin", "bevattningsmetoder", "bevattning-gronsaker"],
+    "torka-lantbruk": ["kartor-lantbruk", "stod-bevattning", "bevattningsmaskin"],
+    "egenkontroll-vattenuttag": ["mata-vattenniva", "stod-bevattning", "bevattningskalkylator"],
+    "bevattningsmetoder": ["bevattningsmaskin", "bevattning-gronsaker", "stod-bevattning"],
+    "bevattningskalkylator": ["mm-till-kubikmeter", "bevattningsmaskin", "mata-vattenniva"],
+    "bevattning-gronsaker": ["bevattningsmetoder", "markfuktsensor", "nar-ska-man-bevattna"],
+    "iot-lantbruk": ["smart-lantbruk", "app-lantbruk", "mata-vattenniva"],
+    # De tre handskrivna sidorna: hela listan.
+    "smart-bevattning": ["sensorstyrd-bevattning", "markfuktsensor", "smart-lantbruk", "app-lantbruk", "ai-lantbruk", "nar-ska-man-bevattna"],
+    "bevattningsdamm": ["anlagga-bevattningsdamm", "mata-vattenniva", "matboj", "bevattningskalkylator", "stod-bevattning", "algblomning-bevattningsdamm"],
+    "matboj": ["bevattningsdamm", "mata-vattenniva", "sensorstyrd-bevattning", "iot-lantbruk", "vattenkvalitet-bevattningsvatten", "egenkontroll-vattenuttag"],
+}
+HANDSKRIVNA = ("smart-bevattning", "bevattningsdamm", "matboj")
+# Räknesidor får även WebApplication i strukturerad data.
+VERKTYG = {"bevattningskalkylator", "mm-till-kubikmeter", "bevattningsmaskin"}
+MAN = ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"]
+
+
+def datum(iso):
+    a, m, d = iso.split("-")
+    return f"{int(d)} {MAN[int(m) - 1]} {a}"
+
+
+def titel(t):
+    """Google visar ungefär 60 tecken: är titeln längre tas "| Limna" bort (sajtnamnet visas ändå)."""
+    return t if len(t) <= 60 else t.removesuffix(" | Limna")
 
 
 def esc(s):
@@ -78,7 +142,7 @@ def head(p, ld, depth="../", nav=("../guider/", "Alla guider")):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{esc(p['title'])}</title>
+<title>{esc(titel(p['title']))}</title>
 <meta name="description" content="{esc(p['desc'])}">
 <link rel="canonical" href="{url}">
 <link rel="alternate" hreflang="sv" href="{url}">
@@ -137,6 +201,10 @@ SLUT = """
     <nav aria-label="Sidfot">
       <a class="ul" href="../">Startsidan</a>
       <a class="ul" href="../guider/">Guider</a>
+      <a class="ul" href="../smart-lantbruk/">Smart lantbruk</a>
+      <a class="ul" href="../ai-lantbruk/">AI i lantbruket</a>
+      <a class="ul" href="../app-lantbruk/">Appar</a>
+      <a class="ul" href="../smart-bevattning/">Smart bevattning</a>
       <a class="ul" href="../app/">Demo-app</a>
       <a class="ul" href="../dagbok/">Dagboken</a>
       <a class="ul" href="https://www.linkedin.com/company/limnaa" target="_blank" rel="noopener">LinkedIn</a>
@@ -200,6 +268,10 @@ def guide(p):
         graph.append({"@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": strip_tags(q), "acceptedAnswer": {"@type": "Answer", "text": strip_tags(a)}}
             for q, a in p["faq"]]})
+    if p["slug"] in VERKTYG:
+        graph.append({"@type": "WebApplication", "name": p["h1_plain"], "url": url, "inLanguage": "sv-SE",
+                      "applicationCategory": "UtilitiesApplication", "operatingSystem": "Alla, i webbläsaren",
+                      "isAccessibleForFree": True, "publisher": {"@id": SITE + "#organisation"}})
     ld = {"@context": "https://schema.org", "@graph": graph}
     f, w, h, alt = IMG[p["img"]]
     toc = "".join(f'<li><a href="#{i}">{strip_tags(t)}</a></li>' for i, t, _ in secs)
@@ -220,21 +292,22 @@ def guide(p):
     <div class="wrap grid art">
       <nav class="toc" aria-label="Innehåll"><h2>På den här sidan</h2><ol>{toc}</ol></nav>
       <div class="body">
+      <p class="av">Skriven av Limna-teamet på LTH. Uppdaterad {datum(p['modified'])}.</p>
       {body}
       </div>
     </div>
   </article>
-{las_mer(p['more'])}{SLUT}"""
+{las_mer(p['more'] + [s for s in MER.get(p['slug'], []) if s not in p['more']])}{SLUT}"""
     d = ROT / p["slug"]
     d.mkdir(exist_ok=True)
-    (d / "index.html").write_text(out)
+    (d / "index.html").write_text(out, newline="\n")
 
 
 def hub():
-    p = {"slug": "guider", "title": "Guider om bevattning, bevattningsdammar och sensorer | Limna",
-         "desc": "Guider för lantbrukare om sensorstyrd bevattning, markfuktsensorer, bevattningsdammar, bevattningsbehov och AI i lantbruket. Från Limna, ett projekt på LTH.",
-         "og_title": "Guider om bevattning och bevattningsdammar",
-         "og_desc": "Sensorstyrd bevattning, markfuktsensorer, bevattningsdammar och AI i lantbruket, skrivet för dig som odlar.",
+    p = {"slug": "guider", "title": "Guider för lantbrukare: bevattning, teknik och AI | Limna",
+         "desc": "Guider för lantbrukare om smart lantbruk, AI, appar, precisionsodling, bevattning och bevattningsdammar. Med kalkylatorer och källor. Av Limna på LTH.",
+         "og_title": "Guider för lantbrukare",
+         "og_desc": "Smart lantbruk, AI, appar, bevattning och dammar, skrivet för dig som odlar.",
          "ogtype": "website"}
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "CollectionPage", "name": "Guider", "url": SITE + "guider/", "description": p["desc"],
@@ -242,29 +315,46 @@ def hub():
          "mainEntity": {"@type": "ItemList", "itemListElement": [
              {"@type": "ListItem", "position": i + 1, "url": SITE + s + "/", "name": t} for i, (s, t, _) in enumerate(GUIDER)]}},
         ORG, crumbs_ld([("Limna", SITE), ("Guider", SITE + "guider/")])]}
-    rows = "".join(
-        f'<li><a href="../{s}/"><b>{t}</b><span class="d">{d}</span><span class="arrow" aria-hidden="true">→</span></a></li>'
-        for s, t, d in GUIDER)
+    rows = ""
+    for gid, namn, gs in GRUPPER:
+        li = "".join(
+            f'<li><a href="../{s}/"><b>{t}</b><span class="d">{d}</span><span class="arrow" aria-hidden="true">→</span></a></li>'
+            for s, t, d in gs)
+        rows += f'<h2 id="{gid}">{namn}</h2>\n    <ol>{li}</ol>\n    '
     out = head(p, ld, nav=("../", "Till startsidan")) + f"""
 <main>
   <header class="wrap hero" id="hero">
     <p class="crumbs"><a href="../">Limna</a> / Guider</p>
-    <h1><span class="ln"><span>Guider om vatten</span></span><span class="ln soft"><span>och bevattning.</span></span></h1>
-    <p class="lead rise">Det vi har lärt oss om bevattningsdammar, sensorer och bevattning, från samtal med lantbrukare, rådgivare och forskare. Skrivet för dig som odlar.</p>
+    <h1><span class="ln"><span>Guider om vatten</span></span><span class="ln soft"><span>och smart lantbruk.</span></span></h1>
+    <p class="lead rise">Det vi har lärt oss om bevattning, dammar, sensorer, appar och AI, från samtal med lantbrukare, rådgivare och forskare. Skrivet för dig som odlar.</p>
   </header>
   <section class="wrap grid hub" aria-label="Alla guider">
-    <ol>{rows}</ol>
+    {rows}
   </section>
 {SLUT}"""
     (ROT / "guider").mkdir(exist_ok=True)
-    (ROT / "guider/index.html").write_text(out)
+    (ROT / "guider/index.html").write_text(out, newline="\n")
+
+
+def handskriven(slug):
+    """Uppdaterar "Läs mer" och sidfoten på de sidor som inte byggs från mallen."""
+    f = ROT / slug / "index.html"
+    s = f.read_text()
+    s, a = re.subn(r'\n  <section class="wrap grid more".*?</section>\n', lambda _: las_mer(MER[slug]), s, count=1, flags=re.S)
+    s, b = re.subn(r"\n<footer>.*?</footer>\n", lambda _: re.search(r"\n<footer>.*?</footer>\n", SLUT, re.S).group(0), s, count=1, flags=re.S)
+    assert a == b == 1, slug
+    f.write_text(s, newline="\n")
 
 
 from innehall import SIDOR  # noqa: E402
 from innehall2 import SIDOR2  # noqa: E402
-SIDOR = SIDOR + SIDOR2
+from innehall3 import SIDOR3  # noqa: E402
+SIDOR = SIDOR + SIDOR2 + SIDOR3
 
+assert {s["slug"] for s in SIDOR} | set(HANDSKRIVNA) == set(NAMN), "GRUPPER och innehållet stämmer inte överens"
 for s in SIDOR:
     guide(s)
+for s in HANDSKRIVNA:
+    handskriven(s)
 hub()
-print("klart:", ", ".join(s["slug"] for s in SIDOR), "+ guider")
+print("klart:", len(SIDOR), "guider +", len(HANDSKRIVNA), "handskrivna + guider")
