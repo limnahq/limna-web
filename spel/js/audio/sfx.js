@@ -160,8 +160,8 @@ let lastTalk = 0, talk = [];
 const jit = (x) => 1 + (Math.random() - 0.5) * x;
 
 export const ACTS = {
-  klick: (E, t, o) => E.shot('klick', { t, vel: 0.34 * o.vel, rate: jit(0.06) }),
-  tra: (E, t, o) => E.shot('tra', { t, vel: 0.4 * o.vel }),
+  klick: (E, t, o) => E.shot('klick', { t, vel: 0.5 * o.vel, rate: jit(0.06) }),
+  tra: (E, t, o) => E.shot('tra', { t, vel: 0.5 * o.vel }),
   oppna: (E, t, o) => { E.shot('svep', { t, vel: 0.26 * o.vel }); E.note('harpa', tone(E, 0, 66), t + 0.03, 0.5, 0.36 * o.vel, E.near); E.note('harpa', tone(E, 3, 66), t + 0.1, 0.7, 0.4 * o.vel, E.near); },
   stang: (E, t, o) => { E.shot('svep', { t, vel: 0.2 * o.vel, rate: 0.8 }); E.note('harpa', tone(E, 3, 66), t, 0.3, 0.32 * o.vel, E.near); E.note('harpa', tone(E, 0, 66), t + 0.07, 0.5, 0.36 * o.vel, E.near); },
   papper: (E, t, o) => E.shot('papper', { t, vel: 0.5 * o.vel, rate: jit(0.1), room: 0.05 }),
@@ -263,8 +263,8 @@ export const ACTS = {
 function drops(E, t, o, steps) {
   steps.forEach((s, i) => {
     const m = tone(E, s, 72), x = t + i * 0.075, v = (0.8 + i * 0.12) * o.vel;
-    E.shot('droppe', { t: x, vel: 0.44 * v, rate: hz(m) / 880 * jit(0.02), pan: o.pan, room: 0.12 });
-    E.note('kalimba', m, x + 0.012, 0.28, 0.3 * v, E.near);
+    E.shot('droppe', { t: x, vel: 0.46 * v, rate: hz(m) / 880 * jit(0.02), pan: o.pan, room: 0.12 });
+    E.note('kalimba', m + 12, x + 0.012, 0.28, 0.2 * v, E.near);      // an octave up, or the two would cancel each other
   });
 }
 function star(E, t, o, chord, glitter) {

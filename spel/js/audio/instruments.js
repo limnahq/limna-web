@@ -1,7 +1,9 @@
 // The band. Each instrument is a set of prerendered notes, a few semitones
 // apart; the notes between are made by playing the nearest one a little faster.
 // render(f, i) -> Tape. loop = sustained: the sample is a seamless ring.
-import { SR, Tape, string, ring, hz } from './dsp.js';
+// tilt = [centre, dB per semitone, floor, ceiling] evens the loudness over the range
+// (measured, A-weighted), so that a velocity means the same thing on every string.
+import { Tape, string, ring, hz } from './dsp.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -24,19 +26,19 @@ function reed(f, sec, amps, detune = [0], vib = 0) {
 export const INSTRUMENTS = {
   // Two gut courses over a wooden box: somewhere between a guitar and a plucked nyckelharpa.
   harpa: {
-    lo: 45, hi: 88, step: 4, gain: 0.62, rel: 0.12,
+    lo: 45, hi: 88, step: 4, gain: 0.6, rel: 0.12,
     render(f, i) {
       const t = new Tape(clamp(2.6 - f / 900, 1.3, 2.4), 100 + i), t60 = clamp(3.4 * (220 / f) ** 0.45, 1.2, 4);
       const damp = clamp(0.5 - f / 4200, 0.28, 0.5);
       string(t, { f: f * 0.9988, t60, soft: 0.62, damp, pos: 0.21, g: 0.6 });
       string(t, { t: 0.004, f: f * 1.0012, t60: t60 * 0.8, soft: 0.7, damp, pos: 0.31, g: 0.5 });
       t.noise({ d: 0.02, f: 900, q: 0.7, g: 0.12, k: 6 });
-      return t.body(205, 1.6, 0.5).body(410, 2, 0.35).filter('hp', 80).filter('lp', 5200).peak(0.8).ends(0.0015, 0.25);
+      return t.body(205, 1.6, 0.5).body(410, 2, 0.35).filter('hp', 80).filter('lp', 5200).squash().peak(0.8).ends(0.0015, 0.25);
     },
   },
   // Upright piano with a strip of felt over the strings.
   piano: {
-    lo: 40, hi: 90, step: 4, gain: 0.72, rel: 0.22,
+    lo: 40, hi: 90, step: 4, gain: 0.76, rel: 0.22, tilt: [54, -0.3, -5, 3],
     render(f, i) {
       const t = new Tape(clamp(3.2 - f / 700, 1.6, 3), 200 + i), T = clamp(5.2 * (220 / f) ** 0.6, 1.1, 6), parts = [];
       for (let k = 1; k <= 9; k++) {
@@ -45,46 +47,46 @@ export const INSTRUMENTS = {
       }
       ring(t, { f, a: 0.007, parts });
       t.noise({ d: 0.05, f: 420, q: 0.8, type: 'lp', g: 0.5, k: 6 }).noise({ d: 0.03, f: 1500, q: 0.6, g: 0.06, k: 6 });
-      return t.filter('hp', 50).peak(0.8).ends(0.001, 0.35);
+      return t.filter('hp', 50).squash().peak(0.8).ends(0.001, 0.35);
     },
   },
   kalimba: {
-    lo: 60, hi: 98, step: 4, gain: 0.58, rel: 0.2,
+    lo: 60, hi: 98, step: 4, gain: 0.46, rel: 0.2,
     render(f, i) {
       const t = new Tape(1.7, 300 + i), T = clamp(1.9 * (440 / f) ** 0.5, 0.7, 2.4);
       ring(t, { f, a: 0.0025, parts: [[1, 1, T], [1.0015, 0.25, T * 1.3], [2.01, 0.07, T * 0.4], [5.42, 0.13, 0.13], [6.3, 0.05, 0.09]] });
       t.noise({ d: 0.014, f: 1300, q: 1, g: 0.28, k: 5 });
-      return t.filter('hp', 120).peak(0.8).ends(0.001, 0.2);
+      return t.filter('hp', 120).squash(0.3).peak(0.8).ends(0.001, 0.2);
     },
   },
   speldosa: {
-    lo: 69, hi: 103, step: 4, gain: 0.42, rel: 0.35,
+    lo: 69, hi: 103, step: 4, gain: 0.38, rel: 0.35,
     render(f, i) {
       const t = new Tape(2.6, 400 + i), T = clamp(3.4 * (700 / f) ** 0.5, 1.1, 4);
       ring(t, { f, a: 0.0015, parts: [[1, 1, T], [1.0022, 0.42, T * 0.9], [2.003, 0.1, T * 0.35], [3.01, 0.05, T * 0.25], [6.27, 0.12, 0.25]] });
       t.noise({ d: 0.006, f: 5200, q: 1.2, g: 0.16, k: 4 });
-      return t.filter('hp', 200).peak(0.8).ends(0.0008, 0.3);
+      return t.filter('hp', 200).squash(0.3).peak(0.8).ends(0.0008, 0.3);
     },
   },
   bas: {
-    lo: 36, hi: 57, step: 3, gain: 0.95, rel: 0.09,
+    lo: 36, hi: 57, step: 3, gain: 0.54, rel: 0.09,
     render(f, i) {
       const t = new Tape(1.7, 500 + i);
-      ring(t, { f, a: 0.008, parts: [[1, 1, 1.9], [2, 0.5, 1.2], [3.003, 0.2, 0.7], [4.01, 0.08, 0.4]] });
+      ring(t, { f, a: 0.008, parts: [[1, 1, 1.9], [2, 0.62, 1.3], [3.003, 0.3, 0.8], [4.01, 0.12, 0.45]] });   // the overtones carry it on a phone
       t.tone({ d: 0.09, f: [f * 1.25, f], g: 0.25, a: 0.004, k: 4 }).noise({ d: 0.03, f: 700, q: 0.8, g: 0.1, k: 5 });
-      return t.filter('hp', 34).peak(0.8).ends(0.001, 0.3);
+      return t.filter('hp', 34).squash(0.3).peak(0.8).ends(0.001, 0.3);
     },
   },
   klarinett: {
-    lo: 55, hi: 87, step: 4, gain: 0.4, loop: true, att: 0.07, rel: 0.09,
+    lo: 55, hi: 87, step: 4, gain: 0.36, loop: true, att: 0.07, rel: 0.09, tilt: [59, -0.25, -7, 1],
     render: (f) => {
       const high = clamp((f - 250) / 700, 0, 1);                             // the upper register is purer
       return reed(f, 2, [1, 0.03 + high * 0.05, 0.42 - high * 0.26, 0.03, 0.2 - high * 0.13, 0.02, 0.09 - high * 0.06, 0.01, 0.04], [0], f * 0.00015);
     },
   },
   dragspel: {
-    lo: 48, hi: 76, step: 4, gain: 0.3, loop: true, att: 0.22, rel: 0.25,
-    render: (f) => reed(f, 2, [1, 0.6, 0.4, 0.26, 0.2, 0.13, 0.1, 0.06, 0.04], [0, 3], 0),
+    lo: 48, hi: 76, step: 4, gain: 0.24, loop: true, att: 0.22, rel: 0.25, tilt: [62, -0.28, -4, 4],
+    render: (f) => reed(f, 2, [1, 0.55, 0.32, 0.18, 0.12, 0.07, 0.05, 0.03], [0, 3], 0),
   },
 };
 
@@ -109,4 +111,8 @@ export function sampleFor(name, midi) {
   return { key: `${name}:${n}`, base, n };
 }
 export const renderNote = (name, n) => { const ins = INSTRUMENTS[name]; return ins.render(hz(ins.lo + n * ins.step), n); };
-export { SR };
+/** Playing gain for a pitch. */
+export function levelOf(name, midi) {
+  const { gain, tilt } = INSTRUMENTS[name];
+  return tilt ? gain * 10 ** (clamp((midi - tilt[0]) * tilt[1], tilt[2], tilt[3]) / 20) : gain;
+}

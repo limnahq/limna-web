@@ -49,7 +49,7 @@ const FAMILY = {
     form: [['A', 0, 'e', 'lugn'], ['A', 1, 'heo', 'bruten'], ['B', 2, 'pe', 'bruten'], ['A', 1, 'hop', 'takt']] },
   plan: { tunes: ['veckoplanen', 'kaffe', 'vattenspegeln', 'torstarp'], gap: [9, 17], intro: 1,
     form: [['A', 0, 'e', 'lugn'], ['B', 1, 'ep', 'lugn'], ['A', 2, 'eo', 'bruten']] },
-  vecka: { tunes: ['grusvagen', 'nattvak', 'mjolkbilen', 'torstarp'], gap: [4, 8], intro: 1,
+  vecka: { tunes: ['grusvagen', 'nattvak', 'mjolkbilen', 'torstarp'], gap: [4, 8], intro: 1, lights: true,
     form: [['A', 0, 'e', 'takt'], ['A', 1, 'heo', 'takt'], ['B', 2, 'pe', 'bruten'], ['B', 0, 'ho', 'takt'], ['A', 1, 'heo', 'takt']] },
   vinter: { tunes: ['forstasnon', 'vattenspegeln', 'torstarp'], gap: [8, 14], intro: 2,
     form: [['A', 0, '', 'lugn'], ['A', 1, 'eo', 'bruten'], ['B', 2, 'pe', 'bruten'], ['A', 0, 'eh', 'lugn']] },
@@ -142,7 +142,9 @@ function arrange(theme, fam, r) {
   const waltz = M === 6;
   let at0 = 0;
 
-  const comp = (style, cs, off, len, level) => {
+  // when = 'dag' | 'natt': this pattern is only heard in that light (see play)
+  const comp = (style, cs, off, when) => {
+    const from = ev.length;
     // cs = voiced chords, positions relative to off
     cs.forEach((c, i) => {
       const u = off + c.u, [a, b, d] = c.v, next = cs[i + 1] || cs[0], f = { flat: 0 }, half = c.d < M;
@@ -177,7 +179,10 @@ function arrange(theme, fam, r) {
         }
       }
     });
-    // brushes, foot, shaker and the sprinkler: the bar's own small clockwork
+    if (when) for (let i = from; i < ev.length; i++) ev[i].when = when;
+  };
+  // brushes, foot, shaker and the sprinkler: the bar's own small clockwork
+  const clockwork = (off, len, level) => {
     for (let u = 0; u < len; u++) {
       const b = u % M, bar = Math.floor(u / M), U = off + u;
       const drum = (kind, w, imp = 1) => add(kind, U, 0.5, 0, w * level, { imp });
@@ -191,15 +196,22 @@ function arrange(theme, fam, r) {
         if (b === 7 && bar % 2) drum('borste', 0.35, 0.3);
       }
       drum('skaka', b % 2 ? 0.6 : 0.9, b % 2 ? 0.3 : 0.7);
-      // four ticks to the beat, and in every fourth bar the arm swings back
-      const back = bar % 4 === 3 && b >= M - 2;
-      for (let k = 0; k < (back ? 4 : 2); k++) add('tick', U + k / (back ? 4 : 2), 0.25, 0, back ? 0.42 : k ? 0.55 : b % 2 ? 0.75 : 1, { back });
+      // the sprinkler: tick tick tick tick in eighths, and in every fourth bar the arm swings back in a rush.
+      // turn = where the arm points, once around in four bars
+      const back = bar % 4 === 3 && b >= M - 2, turn = (u % (4 * M)) / (4 * M);
+      for (let k = 0; k < (back ? 4 : 2); k++) add('tick', U + k / (back ? 4 : 2), 0.25, 0, back ? 0.4 : k ? 0.16 : b % 2 ? 0.7 : 1, { back, turn });
     }
   };
 
   // intro: the band finds its place, the kalimba lets a drop fall
   const introCs = voicings(theme, theme.A.chords.filter((c) => c.u < fam.intro * M).map((c) => c), theme.A.notes);
-  comp(fam.form[0][3] === 'takt' ? 'takt' : 'lugn', introCs, 0, fam.intro * M, 0.6);
+  const both = (style, cs, off) => {
+    if (!fam.lights) return comp(style, cs, off);
+    comp(style, cs, off, 'dag');
+    comp(style === 'takt' ? 'lugn' : style, cs, off, 'natt');
+  };
+  both(fam.form[0][3] === 'takt' ? 'takt' : 'lugn', introCs, 0);
+  clockwork(0, fam.intro * M, 0.6);
   add('answer', fam.intro * M - 4, 1, 11, 0.8, {}); add('answer', fam.intro * M - 3, 3, 7, 0.9, {});
   at0 = fam.intro * M;
 
@@ -216,7 +228,8 @@ function arrange(theme, fam, r) {
     if (has('h')) for (const n of secondVoice(tune, cs, M)) add('second', at0 + n.u, n.d, n.step, n.u % 2 ? 0.75 : 0.9, { imp: 0.7 });
     if (has('e')) for (const n of answers(tune, cs, M, len, r)) add('answer', at0 + n.u, n.d, n.step, 0.9, { imp: 0.8 });
     if (has('p')) for (const c of cs) for (const s of c.v.slice(0, 2)) add('pad', at0 + c.u, c.d * 0.97, s, 0.9, { flat: c.flat && theme.scale === 'dur' && (s - c.step) % 7 === 0 ? 1 : 0 });
-    comp(style, cs, at0, len, p === 0 ? 0.8 : 1);
+    both(style, cs, at0);
+    clockwork(at0, len, p === 0 ? 0.8 : 1);
     at0 += len;
   });
 
@@ -262,7 +275,7 @@ class Deck {
 }
 
 export class Music {
-  /** ticker(t, weight, back) plays the sprinkler; look() -> { night 0..1, dry 0..1 } for the mood 'vecka'. */
+  /** ticker(t, weight, back, turn) plays the sprinkler; look() -> { night 0..1, dry 0..1 } for the mood 'vecka'. */
   constructor(E, { seed = 1, ticker = () => {}, look = () => ({ night: 0, dry: 0 }) } = {}) {
     Object.assign(this, { E, ticker, look, r: rng(seed), mood: null, family: null, dress: null, piece: null, old: [], nextAt: 0, turn: {}, night: 0 });
     this.key = { root: 67, minor: false };
@@ -376,10 +389,16 @@ export class Music {
       const goal = this.dress === 'natt' ? 1 : this.dress === 'dag' ? 0 : this.look().night;
       this.night += (goal - this.night) * (1 - Math.exp(-dt / 0.9));
     }
-    const wear = this.wear(), r = p.r, theme = p.theme, scale = this.dry && this.family === 'vecka' ? 'dorisk' : theme.scale;
+    const r = p.r, theme = p.theme, scale = this.dry && this.family === 'vecka' ? 'dorisk' : theme.scale;
+    let wear = this.wear();
+    if (e.when) {                                                        // written for one light only: fades with it
+      const n = this.dry || this.dress === 'torka' ? 1 : this.night, share = e.when === 'natt' ? n : 1 - n;
+      if (share < 0.12) return;
+      wear = wear.length > 1 && !this.dry ? [[e.when === 'natt' ? DRESS.natt : DRESS.dag, share]] : wear;
+    }
     if (e.role === 'tick') {
       const s = wear.reduce((a, [d, v]) => a + (d.tick || 0) * v, 0);
-      if (s > 0.05) this.ticker(t, e.w * Math.min(1, s * 1.2), e.back);
+      if (s > 0.05) this.ticker(t, e.w * Math.min(1, s * 1.2), e.back, e.turn);
       return;
     }
     const sparse = wear.reduce((a, [d, s]) => a + d.sparse * s, 0);
@@ -405,7 +424,7 @@ export class Music {
       while (m > I.hi + 3) m -= 12;
       const vel = v * e.w * (0.94 + r() * 0.12), out = p.deck.strip(ins);
       // plucked notes may ring past their written length, wind and reeds breathe before the next one
-      const hold = I.loop ? Math.max(0.12, sec * (e.role === 'chord' ? 0.55 : 0.93)) : e.role === 'chord' && e.d <= 1.3 ? sec * 0.9 : sec * 1.25 + 0.05;
+      const hold = I.loop ? Math.max(0.12, sec * (e.role === 'chord' ? 0.55 : 0.93)) : e.role === 'chord' || e.role === 'bass' ? sec * 0.96 : sec * 1.2 + 0.05;
       if (e.grace && e.role === 'tune') E.note(ins, pitch(theme, e.step + 1, 0, scale), Math.max(E.now, tt - 0.07), 0.07, vel * 0.5, out, 'forslag');
       E.note(ins, m, tt, hold, vel, out, e.role);
     }

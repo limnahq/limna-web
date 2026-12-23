@@ -89,11 +89,11 @@ const dropArt = () => new Px(8, 10).text(0, 0, DROP, { o: PAL.ink, b: PAL.water[
 function flowerArt() {
   return new Px(7, 7).text(0, 0, ['..ooo..', '.owwwo.', 'owwgwwo', 'owgggwo', 'owwgwwo', '.owwwo.', '..ooo..'], { o: PAL.ink, w: PAL.pink[4], g: PAL.gold[2] });
 }
-// Water that the soil would not take: two streams over the edge into a puddle.
+// Water that the soil would not take: a stream along the bottom edge. Seamless
+// sideways, so the stylesheet can let it run off.
 function runoffArt() {
-  const p = new Px(20, 8), w = PAL.water;
-  for (const [x, l] of [[3, 5], [9, 6], [15, 5]]) for (let i = 0; i < l; i++) { p.set(x, i, w[4]); p.set(x + 1, i, i % 3 ? w[3] : w[5]); }
-  for (let x = 1; x < 19; x++) { p.set(x, 6, x % 5 === 2 ? w[5] : w[4]); p.set(x, 7, w[2]); }
+  const p = new Px(20, 6), W = PAL.water, top = [2, 1, 1, 0, 0, 1, 1, 2, 2, 2, 1, 1, 0, 0, 0, 1, 2, 2, 2, 2];
+  for (let x = 0; x < 20; x++) for (let y = top[x]; y < 6; y++) p.set(x, y, y === top[x] ? PAL.ink : y === top[x] + 1 ? W[5] : (x + y * 3) % 9 < 2 ? W[5] : W[4]);
   return p;
 }
 // Three frames side by side: drops flying outward.
@@ -129,6 +129,7 @@ export function planArt() {
 }
 
 /** Is there water at this pixel? lo/hi = the span of possible surfaces. Dithered in between, never a clean lie. */
+// (the thresholds keep some dots at the top and some holes at the bottom of the band)
 const wet = (x, y, yLo, yHi, shift) => y >= yLo || (y >= yHi && bayer(x + shift, y) < 0.12 + 0.76 * ((y - yHi) / Math.max(1, yLo - yHi)));
 
 /** The pond in cross-section, for the wooden sign. */
@@ -170,12 +171,12 @@ export function drawWeekPond(c, nights, cap, artW, artH, tick = 0) {
       if (wet(x, y, l.lo, l.hi, tick)) {
         const k = (y - l.hi) / Math.max(4, artH - l.hi);
         p.set(x, y, l.short ? A[y - l.lo < 2 ? 1 : 0] : k < 0.3 ? W[3] : W[2]);
-      } else p.set(x, y, PAL.soilWet[1]);
+      } else p.set(x, y, l.short ? (bayer(x, y) < 0.25 + 0.75 * (y / artH) ? A[0] : PAL.falu[0]) : PAL.soilWet[1]);
       if (l.ex && y === l.lo) p.set(x, y, l.short ? A[2] : W[5]);
       // riser of the step, only where the level is known
       if (edge && l.ex && prev.ex && y > Math.min(l.lo, prev.lo) && y < Math.max(l.lo, prev.lo)) p.set(x, y, l.short ? A[2] : W[5]);
     }
-    if (l.short && !l.ex) { p.set(x, l.lo - 1, A[2]); }
+    if (l.short) for (let y = Math.min(l.lo, artH - 4); y < Math.min(l.lo, artH - 4) + 2; y++) p.set(x, y, A[2]);
   }
   const g = c.getContext('2d');
   g.clearRect(0, 0, artW, artH);
@@ -232,7 +233,6 @@ export function mount(root, game) {
 
     const p = h.pond;
     text(pondNum, givor(p));
-    text(pondUnit, p.exact ? 'givor' : 'givor, kanske');
     show(trend, p.exact && p.trend);
     if (p.trend) setIc(trend, p.trend > 0 ? 'upp' : 'ner');
     attr(pond, 'aria-label', (p.exact ? `Dammen: ${komma(p.givor)} givor. ` : `Dammen: mellan ${p.lo} och ${p.hi} givor, ${p.word}. `) + 'Visa den på gården.');

@@ -30,7 +30,7 @@ export function createBand(ctx, opts = {}) {
   // effects that play on instruments share one small strip with a bit of room
   E.near = E.gain(1, E.fx); E.near.connect(E.gain(0.22, E.roomSound));
   const amb = new Ambience(E);
-  const mus = new Music(E, { seed: opts.seed ?? Math.floor(Math.random() * 1e6), ticker: (t, w, back) => amb.tick(t, w, back), look: () => amb.look() });
+  const mus = new Music(E, { seed: opts.seed ?? Math.floor(Math.random() * 1e6), ticker: (t, w, back, turn) => amb.tick(t, w, back, turn), look: () => amb.look() });
   Object.defineProperty(E, 'key', { get: () => mus.key });
   return { E, amb, mus, step(now, until) { mus.schedule(now, until); amb.step(now, until, mus.playing > 0 && mus.family === 'vecka' && amb.look().night > 0.3); } };
 }

@@ -167,9 +167,9 @@ export function createTraffic({ sound = () => {} } = {}) {
       }
       for (const a of critters) if (Math.abs(a.y - ROAD_Y) < 0.9) consider(a.x * fwd, 0.5, 0, a);
 
-      // the bus calls at the shelter
-      if (c.stop === 'to') consider(STOP + 1.4 + c.front, 0, 0, null);
-      if (c.stop === 'to' && c.v < 0.05 && Math.abs(me - (STOP + 1.4)) < 1.2) { c.stop = 'at'; c.wait = 2.6; ctx.passenger?.(c.x - 0.2, ROAD_Y + 0.75); }
+      // the bus calls at the shelter, just short of it so that it can be seen
+      if (c.stop === 'to') consider(STOP - 1, 0, 0, null);
+      if (c.stop === 'to' && c.v < 0.05 && Math.abs(me + c.front - (STOP - 1.6)) < 1.2) { c.stop = 'at'; c.wait = 2.6; ctx.passenger?.(c.x + c.front - 0.4, ROAD_Y + 0.8); }
       if (c.stop === 'at') { v0 = 0; c.wait -= dt; if (c.wait <= 0) c.stop = 'gone'; }
 
       // Bengt-Åke waters the road again

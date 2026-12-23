@@ -18,7 +18,7 @@
               All text pairs used here pass AA.
 
    TYPE       --typ-px    Pixelify Sans: headings, numbers, buttons, labels.
-                          Always through the variable: it swaps in readable 2, 5, 7, j.
+                          Always through the variable: it swaps in readable B T 2 5 7 j.
               --typ-text  Albert Sans: anything longer than a line
               --t-1 14  --t-2 16 (body)  --t-3 18  --t-4 22  --t-5 28  --t-6 36
 
@@ -64,12 +64,13 @@
   font-display: swap;
   src: url(../fonts/pixelify-latin.woff2) format("woff2");
 }
-/* Pixelify draws 2, 5 and 7 almost like S and the j without a dot. In a game about
-   numbers that will not do, so those four are redrawn here on the same 5x7 grid,
-   one tiny font per weight. Modified from Pixelify Sans, same licence (fonts/OFL-pixelify.txt). */
-@font-face { font-family: "Pixelify Siffror"; font-weight: 400 500; unicode-range: U+32, U+35, U+37, U+6A; src: url(data:font/woff2;base64,d09GMgABAAAAAAIYAAoAAAAABKAAAAHMAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAATAqDDIJfATYCJAMUCwwABCAFgX8HIBu3AwAeBW5zc3Vbr6YvkZCc4YmH//ZL75v5G2Kd82UAQLiwYw3kwsaxcRE2Om2NbOq3ld3LOb+388AyIHTVpglcY0v4yQicmFAzrq1QA2VbvP9TN7WxMJFIolDH2KABZUsw0s7zjyZYIosS7TxtVytJ8nCm7T48PTxRTkNRVVFo3ACv/g4mHOfX/9/k1xgAxGeCEiRk9MgCPQpzaNIgSSZMm3VcCz+j9uuPX98FFBX8Xxy9uAZeAAWgQYN69QWqh1qro2jWHNl3olYakStQPdYRdOiO1gm6vGPNnuoVv3oYMpOVxJVulDmFwAxLoTJVCJWqXMivhGH91Vd9tFqK7Ck7Ohox03BfEOsV0R4d51Iq0aDms9IFv1/AvJ46bwmSIg/9NTQmg8r9AIHg8eNPflhf+tuQ8zf83vwj9GmjWjV1pxsAWQLBJfDShoKy3HFsUVShRCr+vSNQUWoASTuizhoNhA4ESLIOAVr16ZZF0SiUFjmT1NktW20w3zzuCb0r2Q49b4c7fWxse7Yk6+MlGR8ZHyp/1FVzgJrZHrZCF65EyHNFbA9wzw7a0Y0Zs21miVg3rqvGjRg3pHQGOUKekMtBuPtTJP/gpsxezQQAAAA=) format("woff2"); }
-@font-face { font-family: "Pixelify Siffror"; font-weight: 600; unicode-range: U+32, U+35, U+37, U+6A; src: url(data:font/woff2;base64,d09GMgABAAAAAAIYAAoAAAAABKAAAAHNAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAATAqDDIJfATYCJAMUCwwABCAFgX8HIBu3AwCeg3Hj1lx4+XKISykhyuqn1ouKh//2a/fN/DXEM+dHRCQ0seQN76TiLZKtROlQd3+6n4uyadThvq1pwy79lau6twKf4EhDA2TUurLljf+pm/rf5sAjiULckx40oGwJRtp5/tEGSmRRop0H5aYcijg4mAT+s7Rjhz5RTlOpy6ywpQFu/g5mXOfn5oP8HA6AeEtRgoSMAVlgQGEJbeqSZMa8Rdct6jNaXx/vrwKogv+LYxD3dJ4ABaCurqZWUD6KTufRrj2KH+SdNHptYnr8c1Tao39Bm3eo3UMTCNi18RQ/8Sxz2nPKubWarS4dmMO5A1M4tfAd6xJNuMNNa09Ae+zVgSk/g5vzLOzdoAm9lZpE037eDBkwBxl7poPHaNqK2MEDCIDLbh0Egt/Uz5l97d9mzD/wXbv28nHJ1n9yJEwnSyB4CeJ0qOCstzy2PP4wIxf/dwQqSnWQ7COqtuhB6EGAJOsRoNOQflkUDaG0WgtJ1VHRaQf5zeMWkVughshxw94wHpzazxVRJV1EoYnpsfKPuioOXFIb6apEcyyFiLOA7B98zlDPUNyUKftyipBt6bVo2oRpY0p3ehgijojFQNzdKtS/d5JmxOgCAAA=) format("woff2"); }
-@font-face { font-family: "Pixelify Siffror"; font-weight: 700; unicode-range: U+32, U+35, U+37, U+6A; src: url(data:font/woff2;base64,d09GMgABAAAAAAIMAAoAAAAABKAAAAHDAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAATAqDDIJfATYCJAMUCwwABCAFgX8HIBu3AwAuB2xjGlw3TPI0S12Ti21ohjNuOdjmh3j4fr927n1/Mc87PyIiiYo3b3gnBW2Z1DbB9KWCOmfPlYlxU7eDQcWFLWyBwr9CZz7hnrx+A4nxlt8A//TP4T+8DWcJpkV+M+3O9l9EhdKWrVGpydz8fzf131EkkUQhjzFBsyxbgpH2PL9oAyWyKNGep25KRMRDwVpM8ui5Y09UciVpqHR2QHu/g0UP5fPvp3wGgPhKqEGiYEwRGFNZR48uKS1asebhP/IzWlcEZA30XxxNvBAfgArQpUunzgrl8+h3E716I/NZ1I/D5SJkjXkDDq3RvEWLdqjXa5sFZHJNxU61OqVZjdoLQSs4j+lT2j4tBrdw2I9WHnY8skkYmXsRJ2cq+3EC4TBL++3UuinYNVmhEzbou0EguGx9XS/bv7mUH/g+ftuPu/rNZk4UCYJH4OQ5g7LTcm1BtCFH6B2BhloXSP2IDgcOEIYQIBVDAvQbN6qIqluobeV06nCe9zti3zxucW6cOpmRZX7+tCkOq2JhdmG6/qOuioLU5pKb+wwPRxucDnJKIRXz5p1qFByqbdGCWQum1Z6FzpEbOlB3v+Dfu5mW0wI=) format("woff2"); }
+/* Pixelify draws B like G, T like an arrow, 2, 5 and 7 almost like S, and j without a dot.
+   In a game about numbers that will not do, so B E F J T Z 2 5 7 j % ( ) are redrawn here on
+   the same 5x7 grid, one tiny font per weight. The f is only here to break up the fl ligature,
+   which reads as an A. Modified from Pixelify Sans, same licence (fonts/OFL-pixelify.txt). */
+@font-face { font-family: "Pixelify Klar"; font-weight: 400 500; unicode-range: U+25, U+28, U+29, U+32, U+35, U+37, U+42, U+45, U+46, U+4A, U+54, U+5A, U+66, U+6A; src: url(data:font/woff2;base64,d09GMgABAAAAAAL8AAoAAAAACQQAAAKvAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgQwKinyIeQE2AiQDPAsgAAQgBYF2ByAbMAcgLgbsxrXGQ6HlhHoKY7ktKz7EW4rgeRqb79/hh1gyswSb91FnfalYCE0ri2t5IP9HIA/sANUkUzvktklHYCSTGytGxxbdFBP/7dr3qynglALCgI/h6gMWWmT5bw4wcDrtfqAPFFCjMMP9Ux/s8nlHOAwkOxyllxJMMIXUqYhS2mNQCJZrxUk86LVj34gur5wNFj1aqJcqpTLvqX39H9yp+GvdX21pU9UKaBAGI9Rt8fauCD/NJa+so29oI06SHAVqNDwhrxSOiP0F9uLWtSuH9u3YsGzRcNEtPqaE5keKXNQGZ6EXHBzsnAw7O1dv/wfpxxF/qerhFIMxwPdxDxLExUEMYU9A0NeoHvqGuqfsWgJBB3hMyJFUXe7g4azhGV1m8NTdGHSLWo/KDFZCIjxoOZa5R2Y/zJ03XHGR8/U+pS17CAr8R0BB7C2nFAScUSnkKZVcnlC8RyVqynt5J73ICfaiNwUAQSXIu5P652RP09toJkRPpGO5hR5nlU+7xy8pADhtfui4BeQI8pwTvWsU7niZQi/0TD9xhy3sHcbxdcRaYA4vUwnVDAv7Qe3g+2atdANsrHdtNGdoiRHgdc6eyqkp9iF4ilNyUKPaTVHkR6WP0EDTq7w0HPbUhGEWbB4OjGPfsUq8f9OCfCu/EIH+Dwc5FAAECP5LOdelbrOvpesf4PvmOZBeN3vRWkjrVBQ0BUDwdhXVEZjMdyryPovnDNwkMkbpHxAhArbEIEnDBfjUGK3qxkewuaQCEB4gABTNQwB4lPhp0p2IiJEbUmxuCx7X6I+OT9fXdBrJrLwpMiQkOzHFSI9DOTQoNMD4P2uE+u7Z5aJZyVCvQzWmXo1OhgOmXJNILS13EqUwXImjmbZGq69JeQWqBmbqVTtqw9sE8H6Jqbvr4EIzXQcAAAA=) format("woff2"); }
+@font-face { font-family: "Pixelify Klar"; font-weight: 600; unicode-range: U+25, U+28, U+29, U+32, U+35, U+37, U+42, U+45, U+46, U+4A, U+54, U+5A, U+66, U+6A; src: url(data:font/woff2;base64,d09GMgABAAAAAAMMAAoAAAAACQQAAALAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgQwKinyIeQE2AiQDPAsgAAQgBYF2ByAbMAcAvgxvjFF+lsOJPGIHS4EPWiqK28WQQu88/oWDKMdyL3nOE0IBFbBjBeSrDAnh2vE9fu73tTSNW/tm1b25wN3kHhb6OlZJlPY9byGzkKgAf57/93b/28bTndSjVCIMOPS0uY2dO7wiiFfpnPrFKCoL1OSgLbMM/9+ga17+mwNkHwJ6a6LC1vrp3um79tQxPaCxOKPfGBNwLFt03TU4SiAMJCuP0kkJJphCOqepS/xMEEZF4fDasW9EJ5Q2KwsRLNAmMF3x0n7OaFpk5Ruy87MKaBBGVnSlxce7kvw0l4qGoYmZHUlZdV1j8y1U1P0uiV9g70yFySJCZH1AWXgWyCNRR7IKaYd0tHMy7FGba/8H6eKE/zJ6uC+Dmd1f1jxwonYCyTW5e0RBnOGK6MP3xM6Q1Inv8fOAwWx6/57hEXR5eHFPmyPbA4aqhriffUWe6eGwP4x46LjKNS7nM569moB0kKCp3HKTjPI9TGC3MGBXkYYh/tNO5aYe0XnDzgNQIVPTupF6fbh8LFREKUK8LIIBCPAXNtFPCikhBBknuBYBxXr3ZgYs6NbbIYuqMZT8tq/7Jw8CKnpLrss+Kkzr8DJHyz62NfAA4D2HCbGBPnHgFQIhObPlxcncebEaR/dMFLpzO2WPQ0w3FD5DgrtSBN07BqUPy0UP8iPblonzvLKxr+8/cptrdwlb+mN/GwACBA93jbu59tX0H/CbNvp169vEQwxoCoDgei2pkyGwvpNcaLX6R2Ku17ee+UfSl4SkctGozgJ82gxb4fgINseMAIQHCABF8xAAHnV+mnQnImluWxWb857HqfZXx+dnY9GVW/b2QXf/IpN3lZIYerqDdv6H1pL0u9d664OhbEYwsjQzJnI5sNSzF9TXdyEjz+VEUm8PdNtiW967jeFKBumRhVyGvY0VKXL6oh997cBMAAAA) format("woff2"); }
+@font-face { font-family: "Pixelify Klar"; font-weight: 700; unicode-range: U+25, U+28, U+29, U+32, U+35, U+37, U+42, U+45, U+46, U+4A, U+54, U+5A, U+66, U+6A; src: url(data:font/woff2;base64,d09GMgABAAAAAALkAAoAAAAACQQAAAKYAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgQwKinyIeQE2AiQDPAsgAAQgBYF2ByAbMAcgrgd4wwn1Y3HUNjYmdKWUyt52eG3PZCVz8x8JHuF+vW3/IkusjM88mrStRSLxDFrX7Mv5EwCHdjz03v7dNpFUwyMPJen5KOSlzcTZOodSILcqn2iU68Xlbsoh58xanldRWN19MRNFL//NAVoTFbbW2VrahWewgP6FApLyEwC2wOq5OL0t6Co0ssLUNb7CARlfI2tFVedSTPQi4pgr2+Dg8vA3YpnLyYWhhQvcQ9huObTJ/6c2I8tVvzlpdVcBA5LIkutzGX5AngQdj5qeg5tXQkZBy8DGYQstOrNH+i+wm6uzk72tlUUkWjYCXHbvgzzQo8gipL0PVzYuPnZU5bP/A+ntiWiRELMIwBfeW7UQlOiRQHJIfoYouAQacppgSJBCssvyOplOVACV2XwjwBZs0/Bv5j2UDAvS5KIBMxkyCHa4pEdAQnR44a8/l4OlKhrBH4MwKtgtI4cr1F3QbvyytJe++hjBZpR4ohGQT/p392ms1LinqM+Euyg/auuU31rhwvCCpdkpsPrIwucV5Xjl0x+kkuGLH9wyali2yQhds+ScbbgAGgJaxvOKFfZ5owVSIc5eGzJiSxwNmVjnXtc6k4d0rvQIhwyMyWAZbAJTMSIbPaJ2VGOg0f3zD+rYOn0q/PfbcpsAgAACJ/pZ3P4OZi/g2d3cfVl4F7ScF2BoAAjsriUtgkj4WmQ/q8UfCVGPW803eClZnFGn7gSIMOFThejjVgk7F0JQ7YpO2A3R7eRHSfdBSPlgp2FpTIVqeh8dP7/f/GXF0/zhtdma+ZKsmhELu8Vukv3PWpL96s355YmavZ+1k72NP5mik7kHLxubprwSmapMt21nKQdNZM6uVgPbe2sFy0wPV2cux+nm+egXT3QNAAA=) format("woff2"); }
 @font-face {
   font-family: "Albert Sans";
   font-style: normal;
@@ -102,7 +103,7 @@
   --larm: #c4553b;
   --larm-text: #7e2c2a;
 
-  --typ-px: "Pixelify Siffror", "Pixelify Sans", "Albert Sans", system-ui, sans-serif;
+  --typ-px: "Pixelify Klar", "Pixelify Sans", "Albert Sans", system-ui, sans-serif;
   --typ-text: "Albert Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --t-1: .875rem;
   --t-2: 1rem;
@@ -144,9 +145,6 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --snabb: 0ms; --lugn: 0ms; }
 }
-
-/* Pixelify's fl and fi ligatures read as other letters. */
-.pf-skarm, .titel, .pf-knapp, .pf-chip, .notis { font-variant-ligatures: none; }
 
 /* ---- frames -------------------------------------------------------------- */
 
@@ -305,6 +303,7 @@
   overflow: hidden;
   pointer-events: auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   box-sizing: border-box;
   padding: max(var(--m-2), env(safe-area-inset-top)) max(var(--m-2), env(safe-area-inset-right))
@@ -378,8 +377,8 @@
 .titel * { box-sizing: border-box; }
 .titel p { margin: 0; }
 .titel-logga { display: flex; flex-direction: column; align-items: center; }
-.logga { display: block; width: calc(108px * var(--logga, 3)); height: calc(66px * var(--logga, 3)); image-rendering: pixelated; }
-.titel-av { margin-top: -4px; }
+.logga { display: block; width: calc(108px * var(--logga, 3)); height: calc(59px * var(--logga, 3)); image-rendering: pixelated; }
+.titel-av { margin-top: var(--m-1); }
 .titel-bord { width: min(100%, 420px); padding: var(--m-1); pointer-events: auto; }
 .titel-val { display: grid; gap: var(--m-1); }
 .titel-knapp { justify-content: flex-start; width: 100%; min-height: 60px; text-align: left; }
@@ -415,12 +414,14 @@
 
 /* ---- year card ----------------------------------------------------------- */
 
-.arskort { width: min(100%, 460px); padding: var(--m-3); text-align: center; }
+.arskort { width: min(100%, 460px); padding: var(--m-1); text-align: center; }
 .arskort-ar { font: 500 var(--t-3)/1.2 var(--typ-px); color: var(--guld); }
 .pf-skarm .arskort h2 { margin: var(--m-1) 0 var(--m-3); font-size: var(--t-6); }
+/* Running text never sits straight on the boards, their seams cut through it. */
+.arskort-ark { padding: var(--m-3) var(--m-4) var(--m-4); background: var(--tra-mork); box-shadow: 0 0 0 2px var(--tra), inset 0 2px 0 #1f1020; }
 .arskort-text { font-size: var(--t-3); line-height: 1.5; text-wrap: pretty; }
 .arskort-text + .arskort-text { margin-top: var(--m-2); }
-.arskort > .pf-dialog-fot { padding-top: var(--m-4); }
+.arskort > .pf-dialog-fot { padding-top: var(--m-2); }
 
 /* ---- Byahornet ----------------------------------------------------------- */
 
@@ -443,11 +444,11 @@
 .pf-skarm .tidning h2 { font: 700 26px/1.05 var(--typ-px); }
 .tidning-topp { display: grid; gap: var(--m-2); }
 .tidning-topp p { margin-top: 4px; }
-.tidning-bild { overflow: hidden; border: 2px solid var(--black); height: 112px; display: grid; place-items: end center; }
+.tidning-bild { box-sizing: content-box !important; width: calc(160px * var(--nyhets-px)); max-width: calc(100% - 4px); overflow: hidden; border: 2px solid var(--black); height: 128px; display: flex; align-items: flex-end; justify-content: center; }
 .tidning-bild > .pf-bild { width: calc(160px * var(--nyhets-px)); height: calc(72px * var(--nyhets-px)); }
 .tidning-notiser { display: grid; gap: var(--m-3); }
 .tidning-notiser p, .tidning-tips p { font-size: var(--t-2); line-height: 1.45; }
-.tidning section > h3 { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 4px; border-bottom: 2px solid var(--black); }
+.tidning section > h3 { display: flex; justify-content: space-between; align-items: baseline; gap: var(--m-2); white-space: nowrap; padding-bottom: 4px; border-bottom: 2px solid var(--black); }
 .tidning section > h3 small { font: 500 var(--t-1)/1 var(--typ-text); color: var(--brun); }
 .tidning-tips { padding: var(--m-2) var(--m-3) var(--m-3); border: 2px dashed var(--brun); }
 .pf-skarm .tidning-tips > h3 { border: 0; padding: 0; }
@@ -479,16 +480,19 @@
 /* ---- orders -------------------------------------------------------------- */
 
 .tavla { width: min(100%, 460px); padding: var(--m-1); }
-.tavla > header { padding: var(--m-1) var(--m-2) var(--m-3); }
+.tavla > header { padding: var(--m-2) var(--m-3); margin-bottom: var(--m-2); background: var(--tra-mork); box-shadow: 0 0 0 2px var(--tra); }
 .tavla > header h2 { font-size: var(--t-4); }
-.lappar { display: grid; gap: 14px; padding: 10px 6px 8px 4px; background: #a96b3d;
+.lappar { display: grid; gap: 14px; padding: 16px 6px 8px 4px; background: #a96b3d;
   background-image: conic-gradient(#8f5633 25%, transparent 0 50%, #bd7f4c 0 75%, transparent 0); background-size: 12px 12px; box-shadow: inset 0 0 0 2px var(--tra-mork); }
 .lapp { position: relative; padding: 14px 12px 10px; color: var(--black); box-shadow: 3px 3px 0 #2a1a2e66; }
 .lapp.gul { background: #f4e19a; }
 .lapp.gradde { background: #fbf8ef; margin-left: 6px; margin-right: -2px; }
 .lapp.bla { background: #c6efe0; margin-left: 2px; }
-.lapp-nal { position: absolute; top: calc(-3px * var(--px)); left: 50%; }
-.lapp-topp { display: flex; align-items: center; gap: var(--m-2); }
+.lapp-nal { position: absolute; top: calc(-6px * var(--px)); left: 50%; z-index: 1; }
+.lapp-topp { display: flex; align-items: center; gap: var(--m-3); }
+.lapp-vem { position: relative; flex: none; --foto: 1; }
+.lapp-vem .pf-portratt { box-shadow: 0 0 0 2px var(--black); }
+.lapp-vem:not(.utan) .pf-ikon { position: absolute; right: -10px; bottom: -8px; }
 .lapp-text { margin-top: 6px !important; font: 400 var(--t-2)/1.35 var(--typ-px); }
 .lapp dl { margin-top: 8px; border-top: 2px dotted var(--brun); }
 .lapp dl > div { display: grid; grid-template-columns: 74px 1fr; gap: var(--m-2); padding-top: 5px; line-height: 1.3; }
@@ -602,7 +606,7 @@
 
 .sk-butik { place-items: end center; }
 .butik { width: min(100%, 560px); height: min(100%, 78dvh); }
-.butik-huvud { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--m-2); padding: 0 var(--m-1) var(--m-2); }
+.butik-huvud { display: flex; align-items: center; justify-content: space-between; gap: var(--m-2); margin-bottom: var(--m-2); padding: var(--m-2) var(--m-2) var(--m-2) var(--m-3); background: var(--tra-mork); box-shadow: 0 0 0 2px var(--tra); }
 .butik-huvud p { line-height: 1.35; }
 .butik-kassa { flex: none; font-size: var(--t-3); }
 .butik-kassa b { font-weight: 600; white-space: nowrap; }
@@ -634,7 +638,7 @@
 
 .sk-slut { place-items: end center; }
 .slut { width: min(100%, 600px); max-height: 82dvh; padding: var(--m-1); }
-.slut-foto { display: flex; justify-content: center; margin-bottom: var(--m-3); --foto: 1; }
+.slut-foto { display: flex; flex-wrap: wrap; justify-content: center; max-height: 136px; overflow: hidden; margin-bottom: var(--m-3); --foto: 1; }
 .slut-foto > * { box-shadow: 0 0 0 2px var(--black); margin: 2px 0 0 2px; min-width: 0; }
 .slut .pf-dialog-kropp { padding: 0 var(--m-1); }
 .slut .pf-dialog-kropp > p { padding-top: var(--m-2); font-size: var(--t-3); line-height: 1.5; }
@@ -651,7 +655,7 @@
 .dagens-dag { font: 500 var(--t-2)/1.2 var(--typ-px); color: var(--teal); }
 .dagens .droppar { padding: var(--m-3) 0 var(--m-1); }
 .dagens-poang { display: grid; font-size: var(--t-2); }
-.dagens-poang b { font-size: 64px; line-height: 1; font-weight: 600; }
+.dagens-poang b { font-size: 60px; line-height: 1; font-weight: 600; }
 .dagens-rad { padding-top: var(--m-3) !important; font-size: var(--t-3); line-height: 1.45; text-wrap: balance; }
 .dagens-bast { padding-top: var(--m-2) !important; color: var(--brun); }
 .dagens > .pf-dialog-fot { padding-top: var(--m-4); }
@@ -715,7 +719,7 @@
   .tidning > .pf-dialog-fot { padding-top: 6px; }
   .tidning > .pf-dialog-fot .pf-knapp { flex: 0 1 300px; margin-left: auto; }
 
-  .tavla > header { display: flex; align-items: baseline; gap: var(--m-3); padding-bottom: var(--m-2); }
+  .tavla > header { display: flex; align-items: baseline; gap: var(--m-3); padding: var(--m-1) var(--m-3); margin-bottom: var(--m-1); }
   .lappar { grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .aktiva .lappar { grid-template-columns: repeat(2, 1fr); }
   .lapp { display: flex; flex-direction: column; padding: 12px 10px 8px; }
@@ -732,15 +736,34 @@
 
   .sk-butik { place-items: end; }
   .butik { width: 62%; height: 100%; }
-  .butik-huvud p:not(.butik-kassa) { display: none; }
+  .butik { display: grid; grid-template: auto auto minmax(0, 1fr) / 1fr auto; gap: 0 var(--m-1); }
+  .butik-huvud { margin-bottom: var(--m-1); padding: 0 var(--m-1) 0 var(--m-3); }
+  .butik-huvud div p, .butik-svar { display: none; }
+  .butik > .pf-dialog-fot { grid-area: 1 / 2; padding: 0 0 var(--m-1); }
+  .butik-flikar, .butik-lista { grid-column: 1 / 3; }
+  .vara { grid-template-columns: auto 1fr auto; padding: var(--m-2) 0; }
+  .vara-kop { grid-column: 3; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; }
+  .vara-falt { grid-column: 1 / 4; }
   .flik { grid-template-columns: auto auto; align-items: center; justify-content: center; min-height: 44px; }
   .flik .pf-ikon { width: 16px; height: 16px; }
 
   .sk-slut { place-items: center end; }
   .slut { width: 64%; max-height: 100%; }
-  .dagens { width: min(100%, 620px); }
-  .meny { width: min(100%, 560px); }
+  .slut-foto { max-height: 68px; }
+  .brev-text { font-size: var(--t-2); }
+  .brev-text p { margin-top: var(--m-2); }
+  .dagens { width: min(100%, 660px); }
+  .dagens .pf-dialog-kropp { display: grid; grid-template-columns: auto 1fr; gap: 0 var(--m-5); text-align: left; }
+  .dagens .droppar { --dropp: 4; grid-area: 1 / 1 / 6 / 2; align-items: center; padding: 0; }
+  .dagens-rad { padding-top: var(--m-1) !important; }
+  .dagens-poang b { font-size: 44px; }
+  .dagens > .pf-dialog-fot { padding-top: var(--m-3); }
+  .meny { width: min(100%, 660px); }
   .meny h2 { padding-bottom: var(--m-1); }
+  .meny .pf-dialog-kropp { grid-template-columns: 1fr 1.2fr; gap: var(--m-2) var(--m-3); align-items: start; }
+  .meny-val { grid-area: 1 / 2 / 4 / 3; }
+  .meny-lankar { justify-content: flex-start; }
+  .arskort { width: 560px; }
 }
 
 /* ==== a real screen ======================================================= */
@@ -756,7 +779,8 @@
   .brev-foto .pf-portratt { --foto: 2; }
   .brev > .pf-dialog-fot, .arskort > .pf-dialog-fot, .rapport > .pf-dialog-fot { justify-content: center; }
   .brev > .pf-dialog-fot .pf-knapp, .arskort > .pf-dialog-fot .pf-knapp, .rapport > .pf-dialog-fot .pf-knapp { flex: 0 1 260px; }
-  .arskort { width: 560px; padding: var(--m-5); }
+  .arskort { width: 560px; padding: var(--m-3); }
+  .arskort-ark { padding: var(--m-5); }
 
   .tidning { --nyhets-px: 3; width: 940px; padding: 0 24px 16px; }
   .tidning-kropp { grid-template-columns: 484px 1fr; gap: var(--m-4) var(--m-5); }
@@ -775,7 +799,7 @@
   .prognos-stapel { width: 24px; height: 48px; }
 
   .tavla { width: 980px; padding: var(--m-3); }
-  .tavla > header { padding: 0 var(--m-2) var(--m-4); }
+  .tavla > header { padding: var(--m-3) var(--m-4); margin-bottom: var(--m-3); }
   .pf-skarm .tavla > header h2 { font-size: var(--t-5); }
   .lappar { grid-template-columns: repeat(3, 1fr); align-items: start; gap: 22px; padding: 28px 22px 26px; }
   .lapp { padding: 24px 18px 16px; }

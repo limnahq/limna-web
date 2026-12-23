@@ -167,6 +167,7 @@ const YARDS = [{ ...YARD, r: 1.3, home: true }, { x: 48.6, y: 22.5, w: 5.2, h: 2
 // Tyre marks in the yard: the turns the tractor always takes.
 const TYRES = [[[26.5, 34], [26.4, 33], [25.4, 32.2], [23, 32]], [[26.5, 33.4], [27.2, 32.3], [28.6, 31.4], [29.6, 30.6]], [[22, 30.6], [24.5, 30.8], [28, 31.2], [31.4, 32.8]]]
   .flatMap((p) => segments(smooth(p, 5)));
+const TYRE_IDS = [...new Set(TYRES.map((g) => g.id))];
 const RECTS = [...FIELDS, NEIGHBOUR_FIELD].map((f) => f.rect);
 
 // Land beyond the farm: other people's fields, in big tile-aligned parcels.
@@ -225,80 +226,93 @@ const boxDist = (x, y, r, round) => {
 const GR = 0, RO = 1, AS = 2, YA = 3, HE = 4, FI = 5, RI = 6, SH = 7, PO = 8, PA = 9, PC = 10, FO = 11;
 const U = 0, V = 1, Q = 2, R = new Float64Array(3);
 let K = 0, PARC = null;
+const say = (k, u, v) => { K = k; R[U] = u; R[V] = v; return true; };
+/** Closest point on a list of segments, left in N: distance, length along the line, side. Skips line `not`, returns the line's id. */
+const N = new Float64Array(3);
+function nearest(list, x, y, not) {
+  let bd = 1e9, id = 0;
+  for (let i = 0; i < list.length; i++) {
+    const g = list[i];
+    if (g.id === not) continue;
+    const px = x - g.ax, py = y - g.ay, t = Math.max(0, Math.min(1, (px * g.vx + py * g.vy) / (g.l * g.l)));
+    const ex = px - g.vx * t, ey = py - g.vy * t, d = ex * ex + ey * ey;
+    if (d < bd) { bd = d; id = g.id; N[1] = g.s + g.l * t; N[2] = g.vx * py - g.vy * px; }
+  }
+  N[0] = Math.sqrt(bd);
+  return id;
+}
+// Each kind of ground has its own small function. Besides being readable, that keeps the
+// browser from recompiling one giant function every time a new kind of ground turns up.
+function inRiver(f, x, y, wob) {
+  nearest(f.river, x, y, -1);
+  const d = N[0], s = N[1], hw = RIVER.width - 0.04 + 0.16 * Math.sin(s * 0.9) + 0.1 * Math.sin(s * 2.3 + 1) + wob * 0.3;
+  if (d < hw) { R[Q] = 1; return say(RI, s, (N[2] < 0 ? -d : d) / hw); }
+  R[Q] = Math.max(0, 1 - (d - hw) / 1.9);
+  return false;
+}
+function inPond(x, y, wob) {
+  const b = pondBed(x, y);
+  if (b > -0.075 + wob * 0.07) { R[Q] = 1; return say(b > 0 ? PO : SH, b, 9); }
+  R[Q] = Math.max(R[Q], 1 + (b + 0.08) / 0.3);
+  return false;
+}
+function onAsphalt(x, y, wob) {
+  const lat = y - ASPHALT.y, d = Math.abs(lat);
+  if (d < ASPHALT.hw + wob * 0.07) return say(AS, x, lat);
+  return d < ASPHALT.hw + 0.24 + wob * 0.34 && say(RO, x, 2);
+}
+function onRoad(f, x, y, wob) {
+  const id = nearest(f.road, x, y, -1), d = N[0], s = N[1], side = N[2];
+  if (d >= ROAD_HW + wob * 0.16) return false;
+  // Where another road is close too it is a crossing, without ruts or grass strip.
+  const cross = (f.asphalt && Math.abs(y - ASPHALT.y) < 1.5) || (nearest(f.road, x, y, id) && N[0] < 0.95);
+  return say(RO, s + id * 7, cross ? 3 : (side < 0 ? -d : d) / ROAD_HW);
+}
+function inYardShape(f, x, y, wob) {
+  for (const r of f.yard) {
+    const d = boxDist(x, y, r, r.r);
+    if (d >= wob * 0.7) continue;
+    PARC = r;
+    let tyre = 9;                                                                // distance to the closest wheel track
+    if (f.tyre) for (const id of TYRE_IDS) { const only = f.tyre.filter((g) => g.id === id); if (only.length) { nearest(only, x, y, -1); tyre = Math.min(tyre, Math.abs(N[0] - 0.25)); } }
+    return say(YA, d, tyre);
+  }
+  return false;
+}
+function onPath(f, x, y, wob) {
+  if (f.path) for (const g of f.path) {
+    const px = x - g.ax, py = y - g.ay, t = Math.max(0, Math.min(1, (px * g.vx + py * g.vy) / (g.l * g.l))), ex = px - g.vx * t, ey = py - g.vy * t, d = Math.sqrt(ex * ex + ey * ey);
+    if (d < g.hw + wob * 0.18) return say(PA, d / g.hw, g.gate ? 1 : 0);
+  }
+  if (f.pad) for (const p of f.pad) { const dx = x - p.x, dy = y - p.y; if (Math.sqrt(dx * dx + dy * dy) < p.r + wob * 0.6) return say(PA, 0.6, 0); }
+  return false;
+}
+function inParcel(p, x, y, wob) {
+  const e = Math.min(x - p.x0, p.x1 - x, y - p.y0, p.y1 - y) + wob * 0.5;
+  if (p.kind === 'skog') {
+    const d = e < 3 ? e + Math.min(0, vn(x / 2.4, y / 2.4, 78) - 0.66) * 3.8 : e;       // the edge of a wood wanders, inwards only
+    if (d > 0.1) { PARC = p; say(FO, d, 9); }
+  } else if (p.kind !== 'ang' && e > 0.62) { PARC = p; say(PC, e, 9); }
+}
 /** What is at tile point (x, y). wob is a slow noise -.5 .. .5 that makes edges wander. */
 function classify(x, y, wob) {
   K = GR; R[U] = 0; R[V] = 9; R[Q] = 0; PARC = null;
   const f = feat(Math.floor(x), Math.floor(y));
   if (!f) return;
-  if (f.river) {
-    let bd = 1e9, s = 0, n = 0;
-    for (const g of f.river) {
-      const px = x - g.ax, py = y - g.ay, t = Math.max(0, Math.min(1, (px * g.vx + py * g.vy) / (g.l * g.l)));
-      const ex = px - g.vx * t, ey = py - g.vy * t, d = ex * ex + ey * ey;
-      if (d < bd) { bd = d; s = g.s + g.l * t; n = g.vx * py - g.vy * px; }
-    }
-    bd = Math.sqrt(bd);
-    const hw = RIVER.width - 0.04 + 0.16 * Math.sin(s * 0.9) + 0.1 * Math.sin(s * 2.3 + 1) + wob * 0.3;
-    if (bd < hw) { K = RI; R[U] = s; R[V] = (n < 0 ? -bd : bd) / hw; R[Q] = 1; return; }
-    R[Q] = Math.max(0, 1 - (bd - hw) / 1.9);
-  }
-  if (f.pond) {
-    const b = pondBed(x, y);
-    if (b > 0) { K = PO; R[U] = b; R[Q] = 1; return; }
-    if (b > -0.075 + wob * 0.07) { K = SH; R[U] = b; R[Q] = 1; return; }
-    R[Q] = Math.max(R[Q], 1 + (b + 0.08) / 0.3);
-  }
-  if (f.asphalt) {
-    const lat = y - ASPHALT.y, d = Math.abs(lat);
-    if (d < ASPHALT.hw + wob * 0.07) { K = AS; R[U] = x; R[V] = lat; return; }
-    if (d < ASPHALT.hw + 0.24 + wob * 0.34) { K = RO; R[U] = x; R[V] = 2; return; }
-  }
-  if (f.road) {
-    // Two nearest different roads: where both are close it is a crossing, without ruts or grass strip.
-    let d1 = 1e9, d2 = 1e9, id = 0, s = 0, side = 0;
-    for (const g of f.road) {
-      const px = x - g.ax, py = y - g.ay, t = Math.max(0, Math.min(1, (px * g.vx + py * g.vy) / (g.l * g.l)));
-      const ex = px - g.vx * t, ey = py - g.vy * t, d = Math.sqrt(ex * ex + ey * ey);
-      if (d < d1) { if (g.id !== id) d2 = d1; d1 = d; id = g.id; s = g.s + g.l * t; side = g.vx * py - g.vy * px; } else if (g.id !== id && d < d2) d2 = d;
-    }
-    if (d1 < ROAD_HW + wob * 0.16) {
-      K = RO; R[U] = s + id * 7; R[V] = d2 < 0.95 || (f.asphalt && Math.abs(y - ASPHALT.y) < 1.5) ? 3 : (side < 0 ? -d1 : d1) / ROAD_HW;
-      return;
-    }
-  }
-  if (f.yard) for (const r of f.yard) {
-    const d = boxDist(x, y, r, r.r);
-    if (d < wob * 0.7) {
-      K = YA; R[U] = d; R[V] = 9; PARC = r;
-      if (f.tyre) for (let i = 0; i < f.tyre.length;) {
-        const id = f.tyre[i].id;
-        let d = 9;
-        for (; i < f.tyre.length && f.tyre[i].id === id; i++) {
-          const g = f.tyre[i], px = x - g.ax, py = y - g.ay, t = Math.max(0, Math.min(1, (px * g.vx + py * g.vy) / (g.l * g.l)));
-          d = Math.min(d, Math.hypot(px - g.vx * t, py - g.vy * t));
-        }
-        R[V] = Math.min(R[V], Math.abs(d - 0.25));
-      }
-      return;
-    }
-  }
+  if (f.river && inRiver(f, x, y, wob)) return;
+  if (f.pond && inPond(x, y, wob)) return;
+  if (f.asphalt && onAsphalt(x, y, wob)) return;
+  if (f.road && onRoad(f, x, y, wob)) return;
+  if (f.yard && inYardShape(f, x, y, wob)) return;
   if (f.rect) {
     const d = boxDist(x, y, f.rect, 0.3);
-    if (d < 0.02) { K = FI; R[U] = d; return; }
-    if (d < 0.4 + wob * 0.55) { K = HE; R[U] = d; }
+    if (d < 0.02) { say(FI, d, 9); return; }
+    if (d < 0.4 + wob * 0.55) say(HE, d, 9);
   }
-  if (f.path) for (const g of f.path) {
-    const px = x - g.ax, py = y - g.ay, t = Math.max(0, Math.min(1, (px * g.vx + py * g.vy) / (g.l * g.l)));
-    const d = Math.hypot(px - g.vx * t, py - g.vy * t);
-    if (d < g.hw + wob * 0.18) { K = PA; R[U] = d / g.hw; R[V] = g.gate ? 1 : 0; return; }
-  }
-  if (f.pad) for (const p of f.pad) if (Math.hypot(x - p.x, y - p.y) < p.r + wob * 0.6) { K = PA; R[U] = 0.6; R[V] = 0; return; }
+  if ((f.path || f.pad) && onPath(f, x, y, wob)) return;
   if (K === HE) return;
-  if (f.house) for (const b of f.house) if (boxDist(x, y, b, 0.2) < 0.3 + wob * 0.4) { K = PA; R[U] = 0.5; R[V] = 0; return; }
-  if (f.parcel && R[Q] < 0.02) {
-    const p = f.parcel, e = Math.min(x - p.x0, p.x1 - x, y - p.y0, p.y1 - y) + wob * 0.5;
-    if (p.kind === 'skog') { const d = e < 3 ? e + (vn(x / 2.4, y / 2.4, 78) - 0.62) * 3.4 : e; if (d > 0.1) { K = FO; R[U] = d; PARC = p; } } else if (p.kind !== 'ang' && e > 0.62) { K = PC; R[U] = e; PARC = p; }
-  }
+  if (f.house) for (const b of f.house) if (boxDist(x, y, b, 0.2) < 0.3 + wob * 0.4) { say(PA, 0.5, 0); return; }
+  if (f.parcel && R[Q] < 0.02) inParcel(f.parcel, x, y, wob);
 }
 export function forestAt(x, y) { classify(x, y, 0); return K === FO; }
 
@@ -311,7 +325,7 @@ const INK = C(PAL.ink);
 const T = (a, b = a, c = 0) => [a, b, c];
 const LEG = {
   d: T(G[4], D[4]), m: T(G[5], D[5]), n: T(G[6], D[6]), l: T(G[7], D[7]), L: T(G[8], D[8]), H: T(G[9], D[9]), k: T(G[3], D[3]), K: T(G[2], D[2]),
-  t: T(L[3], D[3]), T: T(L[4], D[4]), u: T(L[7], D[5]), U: T(L[8], D[7]),                             // cooler leaves: clover, dock
+  t: T(L[3], D[1]), T: T(L[4], D[3]), u: T(L[7], D[7]), U: T(L[8], D[7]),                             // cooler leaves: clover, dock
   w: T(C(white[5]), C(white[4])), W: T(C(white[4]), D[9]), v: T(C(white[3]), D[8]),
   y: T(Y[3], Y[2]), Y: T(Y[4], Y[3]), o: T(Y[2], D[4]),
   r: T(C(PAL.red[3]), D[5]), R: T(C(PAL.red[2]), D[4]), q: T(C(PAL.red[4]), D[6]),
@@ -358,7 +372,7 @@ const ART = {
   paw: art(['Z.', '.Z'], ['ZZ']),
   leafy: art(['tT.', '.t'], ['T.t'], ['.k', 'k.']),
 };
-const reedLeg = { ...LEG, q: T(L[3], L[3], ST[2]), r: T(L[4], L[4], ST[3]), p: T(L[6], L[6], ST[4]), P: T(L[8], L[7], ST[5]), o: T(C(PAL.wood[2]), C(PAL.wood[2]), C(PAL.wood[2])) };
+const reedLeg = { ...LEG, q: T(L[3], L[3], STALK[0]), r: T(L[4], L[4], STALK[1]), p: T(L[6], L[6], STALK[2]), P: T(L[8], L[7], ST[4]), o: T(C(PAL.wood[2]), C(PAL.wood[2]), C(PAL.wood[2])) };
 ART.reed = [
   ['....P...', '.P..p..P', '.p.op..p', 'Pp.op.p.', '.p.or.p.', '.rprp.r.', '..rprrq.', '..qrqr..', '..qrq...'],
   ['..P..', 'P.p.P', 'p.p.p', '.prp.', '.rprp', '.qrq.', '.qrq.'],
@@ -488,157 +502,173 @@ function survey(X, Y, y0, y1) {
   }
 }
 
+// One brush per kind of ground. Each leaves its three answers in ca (lush), cb (drought) and cw (winter).
+// p = index in the working area, (sx, sy) = world pixel. bias moves the pixel's drought threshold.
+let ca = 0, cb = 0, cw = 0, bias = 0;
+function grassBrush(p, sx, sy) {
+  const k = cls[p], up = cls[p - RW], dn = cls[p + RW], n2 = nMid[p], q = p + blade(sx, sy) * RW;
+  // The four greens come from slow noise read through the blades.
+  const v = nBig[q] * 0.68 + nMid[q] * 0.32, wq = wet[p];
+  let t = v < 0.36 ? 5 : v < 0.55 ? 6 : v < 0.67 ? 7 : 8;
+  if (wq > 0.25 + n2 * 0.5) t = Math.max(4, t - 1);
+  if (k === HE) t = Math.max(5, t - 1);
+  const lip = !isGreen(dn) && dn !== PC && dn !== FI;
+  if (lip) t = Math.min(t, 4) - (dn === RI || dn === SH ? 1 : 0);
+  else if (!isGreen(up) && up !== PC && up !== FI) t = Math.min(9, t + 1);
+  // Combed blades: short upright strokes, thick in some places and missing in others.
+  const comb = H(sx, (sy + ((sx * 5) & 3)) >> 2, 47) < 0.1 + n2 * 0.34;
+  ca = comb ? Gq[t] : G[t];
+  cb = v < 0.31 && n2 < 0.42 && wq < 0.1 ? P[n2 < 0.36 ? 5 : 4] : comb ? Dq[t] : D[t];
+  cw = lip ? SN[2] : v < 0.33 ? SN[3] : v < 0.42 ? SN[4] : v < 0.6 ? SN[5] : SN[6];
+  bias = (wq * 130) | 0;
+}
+function woodBrush(p) {
+  const n2 = nMid[p];
+  const t = n2 > 0.6 ? 3 : n2 > 0.4 ? 2 : 1;
+  ca = L[t]; cb = LD[t]; cw = n2 > 0.55 ? SN[3] : SN[2];
+  if (u1[p] < 0.6) { ca = G[3]; cb = D[2]; }
+}
+function gravelBrush(p, sx, sy) {
+  const up = cls[p - RW], n1 = nBig[p], n2 = nMid[p], bb = blade(sx, sy);
+  const v = v1[p], ad = Math.abs(v);
+  let t = 5 + (n1 > 0.55 ? 1 : 0) + (n2 > 0.64 ? 1 : 0), snow = 4 + (n2 > 0.5 ? 1 : 0);
+  if (ad < 1.3) {
+    // the grass that lives between the wheels: a broken ribbon, bushier here and there
+    const lush = n1 * 0.8 + n2 - 0.72, half = 0.06 + lush * 0.75 + bb * 0.035;
+    if (lush > 0 && ad < Math.min(0.32, half)) {
+      const g = v < 0 && ad > half - 0.13 ? 8 : v > 0 && ad > half - 0.1 ? 5 : bb > 1 ? 7 : 6;
+      ca = G[g]; cb = D[g]; cw = SN[6]; bias = -20;
+      return;
+    }
+    const e = ad - 0.56 + (n2 - 0.5) * 0.16;
+    if (Math.abs(e) < 0.19) { t = 4 + (n2 > 0.6 ? 1 : 0) - ((v < 0 ? e > 0.09 : e < -0.09) ? 1 : 0); snow = -1; }                  // rut, darkest under its upper rim
+  } else if (v === 3) { t = 5 + (n2 > 0.56 ? 1 : 0) - (n1 < 0.42 ? 1 : 0); snow = n2 > 0.5 ? 4 : 3; }
+  if (isGreen(up)) t = Math.min(t, 3) - 1;
+  else if (isGreen(cls[p - 2 * RW])) t = Math.min(t, 4);
+  ca = P[t]; cb = P[Math.min(8, t + 1)];
+  cw = snow < 0 ? (n2 > 0.44 ? SN[2] : SN[1]) : isGreen(up) ? SN[2] : SN[snow];
+}
+function asphaltBrush(p, sx, sy) {
+  const n1 = nBig[p], n2 = nMid[p], tx = (sx + 0.5) / 32 + (sy + 0.5) / 16;
+  const lat = v1[p] * 16, al = Math.abs(lat), track = Math.abs(Math.abs(al - 5.8) - 3);
+  let t = 4 + (n1 > 0.55 ? 1 : 0) + (track < 1.3 ? 1 : 0);
+  if (al > 10.6 - (n2 - 0.4) * 7) t -= 1;                                  // crumbling edges
+  const crack = vn(sx / 9, sy / 7, 41), slab = ((tx % 2.7) + 2.7) % 2.7;
+  if (crack > 0.492 && crack < 0.508 && n1 < 0.52) t = 2;
+  if (slab > 0.9 && al > 2.5 && al < 9.5 && H(Math.floor(tx / 2.7), lat > 0 ? 1 : 0, 9) < 0.07) t = 3;   // tar patches
+  ca = A[t]; cb = A[Math.min(8, t + 1)];
+  cw = track < 1.8 ? A[4] : al > 10 + n2 ? SN[4] : n2 > 0.46 ? SN[2] : SN[1];
+  const dash = ((tx % 2.4) + 2.4) % 2.4, ed = ((tx % 1.2) + 1.2) % 1.2;
+  if (al < 0.95 && dash < 1.25 && n2 < 0.72) { ca = cb = lat < 0 ? PAINT : PAINTLOW; cw = SN[4]; } else if (Math.abs(al - 11.2) < 0.5 && ed < 0.55 && n2 < 0.6) { ca = cb = A[8]; }
+}
+function yardBrush(p, sx, sy) {
+  const up = cls[p - RW], n1 = nBig[p], n2 = nMid[p], tx = (sx + 0.5) / 32 + (sy + 0.5) / 16, ty = (sy + 0.5) / 16 - (sx + 0.5) / 32;
+  const d = -u1[p], home = par[p] && par[p].home;
+  let t = 5 + (n1 > 0.5 ? 1 : 0) + (n2 > 0.62 ? 1 : n2 < 0.34 ? -1 : 0);
+  cw = n2 > 0.55 ? SN[5] : n2 > 0.36 ? SN[4] : SN[3];
+  if (v1[p] < 0.07 && n2 > 0.33) { t = v1[p] < 0.035 ? 3 : 4; cw = SN[3]; }
+  if (d < 0.25) t -= 1;
+  // a worn apron of cobbles in front of the house and the barn door
+  const cob = home ? Math.min(Math.hypot((tx - 23.8) / 2.7, (ty - 29.3) / 0.95), Math.hypot((tx - 30) / 1.5, (ty - 30.9) / 0.85)) + (n2 - 0.5) * 0.7 : 9;
+  if (cob < 1) {
+    const cv = ty * 3.2, row = Math.floor(cv), cu = tx * 2.7 + (row & 1) * 0.5, iu = Math.floor(cu), fu = cu - iu - 0.5, fv = cv - row - 0.5, h = H(iu, row, 13);
+    if (h > cob - 0.45) {
+      // flat field stones: joint on the shaded sides, a light lip towards the sun
+      if (fu > 0.36 || fv > 0.34) { ca = P[2]; cb = P[3]; cw = SN[2]; } else {
+        ca = cb = COBBLE[Math.min(3, (h > 0.7 ? 2 : 1) + (fu < -0.3 || fv < -0.28 ? 1 : 0))]; cw = SN[h > 0.6 ? 5 : 4];
+      }
+      if (isGreen(up)) ca = cb = P[2];
+      return;
+    }
+  }
+  if (isGreen(up)) t = 2;
+  else if (isGreen(cls[p - 2 * RW])) t = Math.min(t, 4);
+  ca = P[t]; cb = P[Math.min(8, t + 1)];
+}
+function pathBrush(p) {
+  const up = cls[p - RW], n1 = nBig[p], n2 = nMid[p];
+  const gate = v1[p] > 0.5;
+  let t = (gate ? 3 : 4) + (n2 > 0.52 ? 1 : 0) + (n1 > 0.6 ? 1 : 0);
+  if (gate && Math.abs(u1[p] - 0.55) < 0.2) t -= 1;
+  if (u1[p] > 0.8) t -= 1;
+  if (isGreen(up)) t = Math.max(1, t - 2);
+  ca = P[t]; cb = P[Math.min(8, t + 1)]; cw = u1[p] < 0.5 ? SN[3] : SN[4];
+}
+function shoreBrush(p) {
+  const up = cls[p - RW], n2 = nMid[p];
+  const e = u1[p] + (n2 - 0.5) * 0.05, t = e > -0.022 ? 3 : 5;
+  ca = e > -0.05 ? M[t] : SAND; cb = e > -0.05 ? M[t + 1] : P[6]; cw = e > -0.03 ? SN[3] : SN[5];
+  if (isGreen(up)) { ca = M[2]; cb = M[3]; cw = SN[2]; }
+}
+const BED = new Int32Array(4);                                             // for the water: height of the bed (255 = bank), along, across, in shade
+function riverBrush(p, sx) {
+  const n2 = nMid[p];
+  // The far bank shows its earth face, the near one hides behind its grass.
+  let face = 0;
+  for (let j = 1; j <= 6; j++) if (cls[p - j * RW] !== RI) { face = j; break; }
+  const s = u1[p], n = v1[p];
+  if (face && face < 6) {
+    const root = H(sx, 0, 6) > 0.72 ? 1 : 0, t = face < 4 ? 2 + root : 1 + root;
+    ca = face === 1 ? G[2] : M[t]; cb = face === 1 ? D[2] : M[t + 1]; cw = face === 1 ? SN[2] : M[t]; BED[0] = 255;
+  } else {
+    const bar = Math.abs(n - 0.42 * Math.sin(s * 0.42 + 1.3) - 0.2 * Math.sin(s * 1.1)), t = bar < 0.35 ? 3 : n2 > 0.62 ? 6 : n2 > 0.38 ? 5 : 4;
+    ca = t > 4 ? GRAVELBED : M[t]; cb = t > 5 ? P[5] : t > 4 ? GRAVELDRY : M[t + 1]; cw = t > 5 ? SN[4] : t > 4 ? SN[3] : M[t];
+    const dep = bar * 0.86 + (n2 - 0.5) * 0.5 + Math.max(0, Math.abs(n) - 0.8) * 0.5;
+    BED[0] = Math.max(0, Math.min(249, Math.round(dep * 150 + 20)));
+    BED[1] = Math.round(s * 16) & 1023; BED[2] = Math.round((n + 1.2) * 26); BED[3] = face === 6 || Math.abs(n) > 0.82 ? 1 : 0;
+  }
+}
+function cropBrush(p, sx, sy) {
+  const up = cls[p - RW], n1 = nBig[p], n2 = nMid[p], tx = (sx + 0.5) / 32 + (sy + 0.5) / 16, ty = (sy + 0.5) / 16 - (sx + 0.5) / 32;
+  const pc = par[p], kind = pc ? pc.kind : 'vall', rows = !pc || pc.rows, r = rows ? sy - (sx >> 1) : sy + (sx >> 1), ph = r & 7, ac = rows ? ty : tx;
+  const lump = H((sx + (r >> 3) * 5) >> 1, r >> 2, 17);
+  if (kind === 'raps') {
+    const tuft = H((sx + (r >> 2) * 3) >> 2, r >> 2, 19), t = ph === 0 ? 0 : (ph & 3) === 0 ? 1 : n1 + (tuft - 0.5) * 0.3 > 0.54 ? 3 : 2;
+    ca = t === 0 ? (tuft < 0.55 ? G[6] : RAPSGREEN) : t === 1 ? Y[2] : t === 2 ? Y[3] : tuft > 0.3 ? RAPSLIGHT : Y[3]; cb = D[t + 4];
+  } else if (kind === 'vete') {
+    const tram = Math.abs(((ac % 5) + 5) % 5 - 2.5), t = 5 + (n1 > 0.52 ? 1 : 0) + ((ph & 3) === 0 ? -1 : 0) + (lump > 0.78 ? 1 : 0) - (tram > 0.2 && tram < 0.34 ? 2 : 0);
+    ca = ST[t]; cb = ST[Math.min(8, t + 1)];
+  } else if (kind === 'vall') {
+    const t = ((Math.floor(ac / 1.5) & 1) ? 7 : 6) + (ph === 0 ? -1 : 0) + (n2 > 0.7 ? 1 : 0);
+    ca = G[t]; cb = D[t];
+  } else if (kind === 'beta') {
+    const hill = ph > 1 && ph < 7, t = 4 + (ph < 4 ? 1 : 0) + (lump > 0.6 ? 1 : lump < 0.25 ? -1 : 0);
+    ca = hill ? L[t + (ph === 2 ? 1 : 0)] : SD[1]; cb = hill ? LD[t] : SD[3];
+  } else {
+    const t = [1, 2, 4, 5, 4, 3, 3, 2][ph] + (n2 > 0.6 ? 1 : 0);
+    ca = SD[Math.min(6, t)]; cb = SD[Math.min(8, t + 1)];
+  }
+  if (isGreen(up)) { ca = kind === 'vall' ? G[5] : kind === 'vete' ? ST[2] : L[3]; cb = D[3]; }
+  cw = isGreen(up) ? SN[2] : ph === 0 ? SN[3] : ph === 1 || ph === 7 ? SN[4] : n1 > 0.52 ? SN[6] : SN[5];
+}
+
 /** Colour rows y0..y1 of a chunk from what the survey found. */
 function colour(c, buf, river, winter, y0, y1) {
   const { a, b, m, over } = buf;
   for (let y = y0; y < y1; y++) for (let x = 0; x < CH; x++) {
     const p = (y + UP) * RW + x + PAD, o = y * CH + x, sx = c.x + x, sy = c.y + y, k = cls[p];
-    const up = cls[p - RW], dn = cls[p + RW], n1 = nBig[p], n2 = nMid[p], bb = blade(sx, sy), q = p + bb * RW;
-    const ty = (sy + 0.5) / 16 - (sx + 0.5) / 32, tx = (sx + 0.5) / 32 + (sy + 0.5) / 16;
-    let ca = 0, cb = 0, cw = 0, mask = ((n1 - 0.5) * 1.35 + (n2 - 0.5) * 0.45 + 0.5) * 205 + bayer(sx, sy) * 43 - 4;
+    bias = 0;
     switch (k) {
-      case GR: case HE: {
-        // The four greens come from slow noise read through the blades.
-        const v = nBig[q] * 0.68 + nMid[q] * 0.32, wq = wet[p];
-        let t = v < 0.36 ? 5 : v < 0.55 ? 6 : v < 0.67 ? 7 : 8;
-        if (wq > 0.25 + n2 * 0.5) t = Math.max(4, t - 1);
-        if (k === HE) t = Math.max(5, t - 1);
-        const lip = !isGreen(dn) && dn !== PC && dn !== FI;
-        if (lip) t = Math.min(t, 4) - (dn === RI || dn === SH ? 1 : 0);
-        else if (!isGreen(up) && up !== PC && up !== FI) t = Math.min(9, t + 1);
-        // Combed blades: short upright strokes, thick in some places and missing in others.
-        const comb = H(sx, (sy + ((sx * 5) & 3)) >> 2, 47) < 0.1 + n2 * 0.34;
-        ca = comb ? Gq[t] : G[t];
-        cb = v < 0.31 && n2 < 0.42 && wq < 0.1 ? P[n2 < 0.36 ? 5 : 4] : comb ? Dq[t] : D[t];
-        cw = lip ? SN[2] : v < 0.33 ? SN[3] : v < 0.42 ? SN[4] : v < 0.6 ? SN[5] : SN[6];
-        mask += wq * 130;
+      case GR: case HE: grassBrush(p, sx, sy); break;
+      case RO: gravelBrush(p, sx, sy); break;
+      case PC: cropBrush(p, sx, sy); break;
+      case FO: woodBrush(p); break;
+      case YA: yardBrush(p, sx, sy); break;
+      case PA: pathBrush(p); break;
+      case AS: asphaltBrush(p, sx, sy); break;
+      case SH: shoreBrush(p); break;
+      case RI:
+        riverBrush(p, sx);
+        if (BED[0] === 255) over[o] = 1; else river.push(o, BED[1], BED[2], BED[0], BED[3]);
         break;
-      }
-      case FO: {
-        const t = n2 > 0.6 ? 3 : n2 > 0.4 ? 2 : 1;
-        ca = L[t]; cb = LD[t]; cw = n2 > 0.55 ? SN[3] : SN[2];
-        if (u1[p] < 0.6) { ca = G[3]; cb = D[2]; }
-        break;
-      }
-      case RO: {
-        const v = v1[p], ad = Math.abs(v);
-        let t = 5 + (n1 > 0.55 ? 1 : 0) + (n2 > 0.64 ? 1 : 0), snow = 4 + (n2 > 0.5 ? 1 : 0);
-        if (ad < 1.3) {
-          // the grass that lives between the wheels: a broken ribbon, bushier here and there
-          const lush = n1 * 0.8 + n2 - 0.72, half = 0.06 + lush * 0.75 + bb * 0.035;
-          if (lush > 0 && ad < Math.min(0.32, half)) {
-            const g = v < 0 && ad > half - 0.13 ? 8 : v > 0 && ad > half - 0.1 ? 5 : bb > 1 ? 7 : 6;
-            ca = G[g]; cb = D[g]; cw = SN[6]; mask -= 20;
-            break;
-          }
-          const e = ad - 0.56 + (n2 - 0.5) * 0.16;
-          if (Math.abs(e) < 0.19) { t = 4 + (n2 > 0.6 ? 1 : 0) - ((v < 0 ? e > 0.09 : e < -0.09) ? 1 : 0); snow = -1; }                  // rut, darkest under its upper rim
-        } else if (v === 3) { t = 5 + (n2 > 0.56 ? 1 : 0) - (n1 < 0.42 ? 1 : 0); snow = n2 > 0.5 ? 4 : 3; }
-        if (isGreen(up)) t = Math.min(t, 3) - 1;
-        else if (isGreen(cls[p - 2 * RW])) t = Math.min(t, 4);
-        ca = P[t]; cb = P[Math.min(8, t + 1)];
-        cw = snow < 0 ? (n2 > 0.44 ? SN[2] : SN[1]) : isGreen(up) ? SN[2] : SN[snow];
-        break;
-      }
-      case AS: {
-        const lat = v1[p] * 16, al = Math.abs(lat), track = Math.abs(Math.abs(al - 5.8) - 3);
-        let t = 4 + (n1 > 0.55 ? 1 : 0) + (track < 1.3 ? 1 : 0);
-        if (al > 10.6 - (n2 - 0.4) * 7) t -= 1;                                  // crumbling edges
-        const crack = vn(sx / 9, sy / 7, 41), slab = ((tx % 2.7) + 2.7) % 2.7;
-        if (crack > 0.492 && crack < 0.508 && n1 < 0.52) t = 2;
-        if (slab > 0.9 && al > 2.5 && al < 9.5 && H(Math.floor(tx / 2.7), lat > 0 ? 1 : 0, 9) < 0.07) t = 3;   // tar patches
-        ca = A[t]; cb = A[Math.min(8, t + 1)];
-        cw = track < 1.8 ? A[4] : al > 10 + n2 ? SN[4] : n2 > 0.46 ? SN[2] : SN[1];
-        const dash = ((tx % 2.4) + 2.4) % 2.4, ed = ((tx % 1.2) + 1.2) % 1.2;
-        if (al < 0.95 && dash < 1.25 && n2 < 0.72) { ca = cb = lat < 0 ? PAINT : PAINTLOW; cw = SN[4]; } else if (Math.abs(al - 11.2) < 0.5 && ed < 0.55 && n2 < 0.6) { ca = cb = A[8]; }
-        break;
-      }
-      case YA: {
-        const d = -u1[p], home = par[p] && par[p].home;
-        let t = 5 + (n1 > 0.5 ? 1 : 0) + (n2 > 0.62 ? 1 : n2 < 0.34 ? -1 : 0);
-        cw = n2 > 0.55 ? SN[5] : n2 > 0.36 ? SN[4] : SN[3];
-        if (v1[p] < 0.07 && n2 > 0.33) { t = v1[p] < 0.035 ? 3 : 4; cw = SN[3]; }
-        if (d < 0.25) t -= 1;
-        // a worn apron of cobbles in front of the house and the barn door
-        const cob = home ? Math.min(Math.hypot((tx - 23.8) / 2.7, (ty - 29.3) / 0.95), Math.hypot((tx - 30) / 1.5, (ty - 30.9) / 0.85)) + (n2 - 0.5) * 0.7 : 9;
-        if (cob < 1) {
-          const cv = ty * 3.2, row = Math.floor(cv), cu = tx * 2.7 + (row & 1) * 0.5, iu = Math.floor(cu), fu = cu - iu - 0.5, fv = cv - row - 0.5, h = H(iu, row, 13);
-          if (h > cob - 0.45) {
-            // flat field stones: joint on the shaded sides, a light lip towards the sun
-            if (fu > 0.36 || fv > 0.34) { ca = P[2]; cb = P[3]; cw = SN[2]; } else {
-              ca = cb = COBBLE[Math.min(3, (h > 0.7 ? 2 : 1) + (fu < -0.3 || fv < -0.28 ? 1 : 0))]; cw = SN[h > 0.6 ? 5 : 4];
-            }
-            if (isGreen(up)) ca = cb = P[2];
-            break;
-          }
-        }
-        if (isGreen(up)) t = 2;
-        else if (isGreen(cls[p - 2 * RW])) t = Math.min(t, 4);
-        ca = P[t]; cb = P[Math.min(8, t + 1)];
-        break;
-      }
-      case PA: {
-        const gate = v1[p] > 0.5;
-        let t = (gate ? 3 : 4) + (n2 > 0.52 ? 1 : 0) + (n1 > 0.6 ? 1 : 0);
-        if (gate && Math.abs(u1[p] - 0.55) < 0.2) t -= 1;
-        if (u1[p] > 0.8) t -= 1;
-        if (isGreen(up)) t = Math.max(1, t - 2);
-        ca = P[t]; cb = P[Math.min(8, t + 1)]; cw = u1[p] < 0.5 ? SN[3] : SN[4];
-        break;
-      }
       case FI: ca = EARTH[0]; cb = EARTH[1]; cw = SN[4]; break;
-      case SH: {
-        const e = u1[p] + (n2 - 0.5) * 0.05, t = e > -0.022 ? 3 : 5;
-        ca = e > -0.05 ? M[t] : SAND; cb = e > -0.05 ? M[t + 1] : P[6]; cw = e > -0.03 ? SN[3] : SN[5];
-        if (isGreen(up)) { ca = M[2]; cb = M[3]; cw = SN[2]; }
-        break;
-      }
-      case PO: ca = M[4]; cb = M[5]; cw = ICE[2]; break;
-      case RI: {
-        // The far bank shows its earth face, the near one hides behind its grass.
-        let face = 0;
-        for (let j = 1; j <= 6; j++) if (cls[p - j * RW] !== RI) { face = j; break; }
-        const s = u1[p], n = v1[p];
-        if (face && face < 6) {
-          const root = H(sx, 0, 6) > 0.72 ? 1 : 0, t = face < 4 ? 2 + root : 1 + root;
-          ca = face === 1 ? G[2] : M[t]; cb = face === 1 ? D[2] : M[t + 1]; cw = face === 1 ? SN[2] : M[t]; over[o] = 1;
-        } else {
-          const bar = Math.abs(n - 0.42 * Math.sin(s * 0.42 + 1.3) - 0.2 * Math.sin(s * 1.1)), t = bar < 0.35 ? 3 : n2 > 0.62 ? 6 : n2 > 0.38 ? 5 : 4;
-          ca = t > 4 ? GRAVELBED : M[t]; cb = t > 5 ? P[5] : t > 4 ? GRAVELDRY : M[t + 1]; cw = t > 5 ? SN[4] : t > 4 ? SN[3] : M[t];
-          const dep = bar * 0.86 + (n2 - 0.5) * 0.5 + Math.max(0, Math.abs(n) - 0.8) * 0.5;
-          river.push(o, Math.round(s * 16) & 1023, Math.round((n + 1.2) * 26), Math.max(0, Math.min(249, Math.round(dep * 150 + 20))), face === 6 || Math.abs(n) > 0.82 ? 1 : 0);
-        }
-        break;
-      }
-      case PC: {
-        const pc = par[p], kind = pc ? pc.kind : 'vall', rows = !pc || pc.rows, r = rows ? sy - (sx >> 1) : sy + (sx >> 1), ph = r & 7, ac = rows ? ty : tx;
-        const lump = H((sx + (r >> 3) * 5) >> 1, r >> 2, 17);
-        if (kind === 'raps') {
-          const tuft = H((sx + (r >> 2) * 3) >> 2, r >> 2, 19), t = ph === 0 ? 0 : (ph & 3) === 0 ? 1 : n1 + (tuft - 0.5) * 0.3 > 0.54 ? 3 : 2;
-          ca = t === 0 ? (tuft < 0.55 ? G[6] : RAPSGREEN) : t === 1 ? Y[2] : t === 2 ? Y[3] : tuft > 0.3 ? RAPSLIGHT : Y[3]; cb = D[t + 4];
-        } else if (kind === 'vete') {
-          const tram = Math.abs(((ac % 5) + 5) % 5 - 2.5), t = 5 + (n1 > 0.52 ? 1 : 0) + ((ph & 3) === 0 ? -1 : 0) + (lump > 0.78 ? 1 : 0) - (tram > 0.2 && tram < 0.34 ? 2 : 0);
-          ca = ST[t]; cb = ST[Math.min(8, t + 1)];
-        } else if (kind === 'vall') {
-          const t = ((Math.floor(ac / 1.5) & 1) ? 7 : 6) + (ph === 0 ? -1 : 0) + (n2 > 0.7 ? 1 : 0);
-          ca = G[t]; cb = D[t];
-        } else if (kind === 'beta') {
-          const hill = ph > 1 && ph < 7, t = 4 + (ph < 4 ? 1 : 0) + (lump > 0.6 ? 1 : lump < 0.25 ? -1 : 0);
-          ca = hill ? L[t + (ph === 2 ? 1 : 0)] : SD[1]; cb = hill ? LD[t] : SD[3];
-        } else {
-          const t = [1, 2, 4, 5, 4, 3, 3, 2][ph] + (n2 > 0.6 ? 1 : 0);
-          ca = SD[Math.min(6, t)]; cb = SD[Math.min(8, t + 1)];
-        }
-        if (isGreen(up)) { ca = kind === 'vall' ? G[5] : kind === 'vete' ? ST[2] : L[3]; cb = D[3]; }
-        cw = isGreen(up) ? SN[2] : ph === 0 ? SN[3] : ph === 1 || ph === 7 ? SN[4] : n1 > 0.52 ? SN[6] : SN[5];
-        break;
-      }
-      default: ca = cb = cw = G[6];
+      default: ca = M[4]; cb = M[5]; cw = ICE[2];                                   // the pond lies on top of this
     }
     a[o] = winter ? cw : ca;
     if (!winter) b[o] = cb;
-    // Banks and shores keep their green even in the worst year.
-    m[o] = mask < 0 ? 0 : (k === GR || k === HE) && wet[p] > 0.55 && mask > 215 ? 255 : Math.min(248, mask);
+    // Turn in patches, with a dithered seam. Banks and shores keep their green even in the worst year.
+    const mask = ((nBig[p] - 0.5) * 1.35 + (nMid[p] - 0.5) * 0.45 + 0.5) * 205 + bayer(sx, sy) * 43 - 4 + bias;
+    m[o] = mask < 0 ? 0 : mask > 215 && (k === GR || k === HE) && wet[p] > 0.55 ? 255 : Math.min(248, mask);
   }
 }
 
@@ -838,7 +868,8 @@ class Pond {
       // Algae pile up along the shore the summer wind blows towards, then creep out.
       this.alg[i] = 0.5 * (1 - (tx - ty - 9.5) / 13.4) + 0.42 * b + (this.n1[i] - 0.5) * 0.9 + (this.n2[i] - 0.5) * 0.3;
       // Old shorelines: a pale line of silt where the water once paused.
-      if (this.n2[i] > 0.36 && SHORES.some((s) => Math.abs(b - s - (this.n1[i] - 0.5) * 0.02) < 0.006 + s * 0.006)) this.old[i] = 1;
+      const steep = Math.max(Math.abs(pondBed(tx + 0.0625, ty + 0.0625) - b), Math.abs(pondBed(tx + 0.03125, ty - 0.03125) - b)) * 0.5;       // bed change over half a pixel
+      if (this.n2[i] > 0.36 && SHORES.some((s) => Math.abs(b - s - (this.n1[i] - 0.5) * 0.02) < Math.max(steep, 0.005 + s * 0.005))) this.old[i] = 1;
     }
     this.list = Int32Array.from(list);
   }
@@ -860,7 +891,8 @@ class Pond {
         tone[i] = Math.max(16, Math.round(t * 16));
         if (algae > 0.02) {
           const g = this.alg[i] - (1.06 - algae * 1.16);
-          if (g > -0.02) greens[i] = g > 0.2 ? 4 : g > 0.1 ? 3 : g > 0.03 ? 2 : 1;
+          const hole = n2[i] < 0.3 && g < 0.45 && n1[i] < 0.52;                                    // the wind tears the carpet open
+          if (g > -0.02 && !hole) greens[i] = g < 0.03 ? 9 : g < 0.09 ? 3 : 4 + (n1[i] > 0.56 ? 1 : n1[i] < 0.4 ? -1 : 0) + (n2[i] > 0.62 ? 1 : 0);
         }
         if (winter) {
           const line = Math.abs(vn(gx / 40, gy / 26, 231) - 0.5) < 0.006 || Math.abs(vn(gx / 34, gy / 30, 232) - 0.42) < 0.006;
@@ -905,8 +937,8 @@ class Pond {
       for (let k = 0; k < this.nPx; k++) {
         const i = px[k], x = i % w, y = (i / w) | 0, g = greens[i];
         const s = waves[(((y + y1) & 63) << 8) | ((x + o1) & 255)] + waves[(((y * 2 + 31) & 63) << 8) | ((x - o2 + 97) & 255)];
-        if (g > 1 || (g && s > 5)) {
-          const t = (g === 4 ? 5 : g === 3 ? 4 : g === 2 ? 3 : 5) + (s > 46 ? 2 : s > 18 && s < 24 ? 1 : s < -26 ? -1 : 0);
+        if (g && (g < 9 || s > 5)) {
+          const t = (g === 9 ? 5 : g) + (s > 46 ? 2 : s > 18 && s < 24 ? 1 : s < -34 ? -1 : 0);
           out[i] = LUT[ALG[t]];
           continue;
         }
@@ -916,7 +948,7 @@ class Pond {
       }
       for (let k = 0; k < this.nEdge; k++) {
         const i = edge[k], ph = (H((i % w) >> 2, (i / w) | 0, 9) * 16 + tick * 0.5) & 15;
-        out[i] = greens[i] > 1 ? LUT[ALG[ph < 8 ? 7 : 6]] : LUT[W[ph < 11 ? 9 : 7]];
+        out[i] = greens[i] ? LUT[ALG[ph < 8 ? 7 : 6]] : LUT[W[ph < 11 ? 9 : 7]];
       }
       this.ripples(tick, world);
     }
@@ -1049,7 +1081,7 @@ class Field {
         if (e === 4) { out[i] = LUT[winter ? SN[3] : EARTH[H(sx >> 1, sy, 311) > 0.5 ? 1 : 0]]; continue; }
         let t = RIDGE[ph[i]] + off[i], k = dryStep;
         if (e === 2) t = 0; else if (e === 3) t = Math.min(t, 2);
-        if (winter) { out[i] = LUT[ph[i] === 0 && off[i] < 0 && H(sx >> 3, sy >> 2, 310) > 0.4 ? EARTH[0] : SN[t < 1 ? 3 : t < 3 ? 4 : t < 5 ? 5 : 6]]; continue; }
+        if (winter) { out[i] = LUT[ph[i] === 0 && off[i] < 0 && H(sx >> 3, sy >> 2, 310) > 0.4 ? EARTH[1] : SN[t < 1 ? 3 : t < 3 ? 4 : t < 5 ? 5 : 6]]; continue; }
         if (front >= 0) {
           const far = run[i] - 1 + front, d = far > 0.16 || far < -0.18 ? far : far + (bayer(sx, sy) - 0.5) * 0.1 + (H(sx >> 1, sy, 308) - 0.5) * 0.05;
           if (d > 0) k = d < 0.07 ? wetStep - 1 : wetStep;
@@ -1162,6 +1194,13 @@ export function createTerrain({ reduced = false, trees = null } = {}) {
     dirty = left > 0;
     return 1 - left / chunks.length;
   }
+  /** The same for a loading screen: fields first, so they are not all prepared in the first frame that shows them. */
+  function preload(ms) {
+    if (!waves) buildTextures();
+    const until = now() + ms;
+    for (const fl of fields) if (!fl.canvas) { if (now() > until) return 0; fl.prepare(); }
+    return warm(Math.max(0, until - now()));
+  }
   const hits = (o, w, h, v) => o.x < v.x + v.w && o.y < v.y + v.h && o.x + w > v.x && o.y + h > v.y;
 
   function draw(g, view, world = {}, tSec = 0) {
@@ -1235,7 +1274,7 @@ export function createTerrain({ reduced = false, trees = null } = {}) {
   }
 
   return {
-    bounds: { ...BOUNDS }, draw, drawFields, warm, forestAt,
+    bounds: { ...BOUNDS }, draw, drawFields, warm: preload, forestAt,
     ready: (view) => chunks.every((c) => c.canvas || !hits(c, CH, CH, view)),
     setTrees(list) { trees = list; treeVer++; dirty = true; },
     haze(world) { return HAZE_HEX[world?.season === 'vinter' ? 2 : (world?.dryness || 0) > 0.5 ? 1 : 0]; },

@@ -166,13 +166,18 @@ export function createCamera(bounds, { reduced = false } = {}) {
   // ---- projections (device px) ----
   cam.toWorld = (px, py) => ({ x: cam.x + (px - cam.w / 2) / cam.z, y: cam.y + (py - cam.h / 2) / cam.z });
   cam.toDevice = (wx, wy) => ({ x: (wx - cam.x) * cam.z + cam.w / 2, y: (wy - cam.y) * cam.z + cam.h / 2 });
-  /** The visible world in whole art px, and where its corner lands on the canvas in whole device px. */
+  /**
+   * The visible world in whole art px, and where its corner lands on the canvas in whole device px.
+   * While a pinch is between two levels the size is that of the level further out, so that buffers
+   * of that size only change when a level is crossed.
+   */
   cam.view = () => {
+    const level = cam.z >= cam.zMin ? Math.floor(cam.z + 1e-6) : cam.zMin * 0.8;
+    const w = Math.ceil(cam.w / level) + 2, h = Math.ceil(cam.h / level) + 2;
     const left = cam.x - cam.w / 2 / cam.z, top = cam.y - cam.h / 2 / cam.z;
-    const x = Math.floor(left), y = Math.floor(top);
+    const x = Math.floor(left - Math.floor((w - 2 - cam.w / cam.z) / 2)), y = Math.floor(top - Math.floor((h - 2 - cam.h / cam.z) / 2));
     return {
-      x, y, z: cam.z,
-      w: Math.ceil(cam.w / cam.z) + 2, h: Math.ceil(cam.h / cam.z) + 2,
+      x, y, z: cam.z, w, h,
       dx: Math.round((x - left) * cam.z), dy: Math.round((y - top) * cam.z),
     };
   };

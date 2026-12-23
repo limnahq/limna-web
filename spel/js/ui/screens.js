@@ -13,6 +13,7 @@ import { icon, frame, ICONS } from '../gfx/icons.js';
 import { portrait, PEOPLE } from '../gfx/people.js';
 import { Px, bayer, noise2 } from '../gfx/px.js';
 import { PAL, mix } from '../gfx/palette.js';
+import { setInset } from './hud.js';
 import * as title from './title.js';
 import * as shop from './shop.js';
 
@@ -29,6 +30,7 @@ export function applyFrames(root = document.documentElement) {
   return root;
 }
 
+const UNIT = /(?<=\d) (?=(?:%|kr|ton|mm|kg|m³|givor|\d{3})(?![a-zåäö]))/g;     // "70 %" never breaks in two
 /** h('div.a.b', { onclick }, child, 'text', [more]) -> element. Text is always text, never HTML. */
 export function h(sel, attrs, ...kids) {
   if (attrs == null || typeof attrs !== 'object' || attrs instanceof Node || Array.isArray(attrs)) { kids.unshift(attrs); attrs = null; }
@@ -41,7 +43,7 @@ export function h(sel, attrs, ...kids) {
     else if (k === 'style') for (const [p, x] of Object.entries(v)) el.style.setProperty(p, x);
     else el.setAttribute(k, v === true ? '' : v);
   }
-  for (const kid of kids.flat(9)) if (kid != null && kid !== false) el.append(kid);
+  for (const kid of kids.flat(9)) if (kid != null && kid !== false) el.append(typeof kid === 'string' ? kid.replace(UNIT, '\u00a0') : kid);
   return el;
 }
 
@@ -100,8 +102,9 @@ export const ljud = (name, opt) => { try { G?.audio?.play?.(name, opt); } catch 
  *   panel   the element that is the box
  *   esc     called on Escape or the back gesture; without it they do nothing
  *   ljus    no dark tint over the farm
+ *   vid     { x, y } tile to show in the part of the farm the box leaves free
  */
-export function dialog({ name, label, panel, esc = null, ljus = false }) {
+export function dialog({ name, label, panel, esc = null, ljus = false, vid = null }) {
   const live = h('p.pf-dold', { 'aria-live': 'polite' });
   panel.classList.add('pf-dialog');
   panel.tabIndex = -1;
@@ -117,6 +120,7 @@ export function dialog({ name, label, panel, esc = null, ljus = false }) {
       open.delete(api);
       el.close();
       el.remove();
+      if (vid) setInset(G, 'skarm', null);
       if (!open.size) G.release('skarm');
       finish(value);
     },
@@ -135,6 +139,11 @@ export function dialog({ name, label, panel, esc = null, ljus = false }) {
   G.hold('skarm');
   el.showModal();
   panel.focus({ preventScroll: true });
+  if (vid) {
+    const r = panel.getBoundingClientRect(), side = r.width < innerWidth * 0.75;
+    setInset(G, 'skarm', side ? { right: innerWidth - r.left } : { bottom: innerHeight - r.top });
+    G.scene?.focus?.(vid, { ms: G.reduced ? 0 : 900 });
+  }
   return api;
 }
 
@@ -222,9 +231,10 @@ function brev() {
 function arskort(year) {
   const A = G.texts.AR[year];
   const panel = h('article.arskort.pf-tra',
-    h('p.arskort-ar', `År ${year}`),
-    h('h2', { id: 'ar-h' }, A.namn),
-    h('p.arskort-text', A.start),
+    h('div.arskort-ark.pf-dialog-kropp',
+      h('p.arskort-ar', `År ${year}`),
+      h('h2', { id: 'ar-h' }, A.namn),
+      h('p.arskort-text', A.start)),
     h('div.pf-dialog-fot', knapp('Till måndag', () => d.close(), { gron: true })));
   const d = dialog({ name: 'ar', label: 'ar-h', panel });
   return d.done;
@@ -233,10 +243,11 @@ function arskort(year) {
 function dagensKort() {
   const D = G.texts.DAGENS, best = G.dailyBest?.();
   const panel = h('article.arskort.pf-tra',
-    h('p.arskort-ar', dagensDatum()),
-    h('h2', { id: 'dag-h' }, D.titel),
-    h('p.arskort-text', D.intro),
-    best && h('p.arskort-text', `Bäst hittills i dag: ${best.score} %. Försök gärna igen.`),
+    h('div.arskort-ark.pf-dialog-kropp',
+      h('p.arskort-ar', dagensDatum()),
+      h('h2', { id: 'dag-h' }, D.titel),
+      h('p.arskort-text', D.intro),
+      best && h('p.arskort-text', `Bäst hittills i dag: ${best.score} %. Försök gärna igen.`)),
     h('div.pf-dialog-fot', knapp('Planera sju nätter', () => d.close(), { gron: true })));
   const d = dialog({ name: 'ar', label: 'dag-h', panel });
   return d.done;
@@ -284,8 +295,8 @@ function tidning({ again = false } = {}) {
     h('section.tidning-topp',
       h('div.tidning-bild', bild(newsPicture(w, first), 'var(--nyhets-px)')),
       h('div', h('h2', { id: 'tid-h' }, p.title), h('p', p.lead))),
+    h('section.tidning-vader', h('h3', 'Vädret i veckan', h('small', 'mm regn, prickigt = kanske')), prognos(p.forecast)),
     h('section.tidning-notiser', p.items.slice(0, 2).map((it) => h('div', h('h3', it.head), h('p', it.body)))),
-    h('section.tidning-vader', h('h3', 'Vädret i veckan', h('small', 'Ljust = osäkert')), prognos(p.forecast)),
     r && h('section.tidning-tavling',
       h('h3', 'Skörden i byn'),
       h('div.sackar',
@@ -619,7 +630,7 @@ function slut() {
           h('a.pf-knapp', { href: '../app/' }, h('span', 'Testa demo-appen')),
           h('a.pf-knapp', { href: '../#var-med' }, h('span', 'Var med'))))),
     h('div.pf-dialog-fot', knapp('Till startskärmen', () => { d.close(); G.quit(); }, { gron: true })));
-  const d = dialog({ name: 'slut', label: 'slut-h', panel, ljus: true });
+  const d = dialog({ name: 'slut', label: 'slut-h', panel, ljus: true, vid: { x: 24, y: 34 } });
   ljud('topp');
   return d.done;
 }
@@ -642,16 +653,16 @@ async function dagens() {
       msg.replaceChildren('Markera och kopiera själv:', ta);
       ta.select();
     }
-  }, { ikon: 'dela', gron: true });
+  }, { gron: true });
   const drops = droppar(r.drops, 'stora');
-  const num = h('b.pf-siffra', '0');
+  const num = h('span', '0');
   const best = G.dailyBest?.();
   const panel = h('article.dagens.pf-papper',
     h('div.pf-dialog-kropp',
       h('p.dagens-dag', dagensDatum()),
       h('h2', { id: 'dt-h' }, D.titel),
       drops,
-      h('p.dagens-poang', num, h('span', '% av skörden räddad')),
+      h('p.dagens-poang', h('b.pf-siffra', num, ' %'), h('span', 'av skörden räddad')),
       h('p.dagens-rad', r.line),
       best && best.score > r.score && h('p.dagens-bast', `Ditt bästa i dag är ${best.score} %.`)),
     h('div.pf-dialog-fot', btn,

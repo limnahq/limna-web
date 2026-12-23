@@ -116,7 +116,7 @@ export const BUILDINGS = [
 // Places the player can buy a thing onto (gfx draws them when owned). See upgrades in balance.js.
 export const SPOTS = {
   butik: { x: 27.6, y: 40.6 }, bikupor: { x: 23, y: 36.5 }, hons: { x: 21.2, y: 31.6 }, flagga: { x: 23.4, y: 30.4 },
-  majstang: { x: 22, y: 38.6 }, brunn: { x: 34.6, y: 15.4 }, luftare: { x: 25, y: 10 }, skjul: { x: 29, y: 31.6 },
+  majstang: { x: 22, y: 38.6 }, brunn: { x: 34.6, y: 15.4 }, luftare: { x: 25, y: 10 }, skjul: { x: 21.4, y: 29.4 },
   traktor1: { x: 27, y: 32 }, traktor2: { x: 29, y: 32 }, kanon1: { x: 24, y: 32 }, kanon2: { x: 22, y: 32 },
 };
 

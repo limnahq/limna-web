@@ -35,8 +35,8 @@ function make(seed, year, daily) {
     rainH[d] = mm >= 20 ? 2 : 2 + Math.floor(len * 3);
     T[d] = V.T + normal(r) * 1.5 + (hot[d] ? 6 : 0) - (mm ? 3 : 0);
     const a = r(), b = r(), c = r(), e = r();
-    windN[d] = a < V.windN && !(year === 1 && d < 2) ? 3.4 + b * 3.2 : 0.8 + b * 1.9;
-    windD[d] = c < V.windD ? 3.4 + e * 4.5 : 1.2 + e * 1.7;
+    windN[d] = a < V.windN && !(year === 1 && d < 2) ? 3.6 + b * 3 : 0.8 + b * 1.6;
+    windD[d] = c < V.windD ? 3.6 + e * 4.4 : 1.2 + e * 1.3;
   }
   // The same dice per target day: the closer it gets, the more it agrees with the truth.
   const dice = Array.from({ length: N }, () => [r(), normal(r), normal(r), normal(r)]);

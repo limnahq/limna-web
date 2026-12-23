@@ -176,10 +176,11 @@ export function mount(root, game) {
     const corner = el('button.pl-horn', { type: 'button', tabindex: -1, 'aria-label': 'Läs Byahornet igen', title: 'Byahornet', onclick: () => game.emit('visa', 'tidning') }, ic('tidning', 2));
     headRow.replaceChildren(el('div', { role: 'columnheader' }, corner), ...p.nights.map((n, i) => {
       const d = el('span.pl-dag'), sky = ic(n.sky, 0, 'pl-sky'), wind = ic('vind', 1, 'pl-vind'), rain = el('span.pl-regn.pf-siffra');
-      const b = el('button.pl-dagknapp', { type: 'button', tabindex: -1, 'data-tips': 'natt-' + i, onclick: () => pickNight(i, true) }, d, sky, wind, rain);
+      const b = el('button.pl-dagknapp', { type: 'button', tabindex: -1, 'data-tips': 'natt-' + i, onclick: () => pickNight(i, true) }, d, el('span.pl-vader', {}, sky, wind), rain);
       heads.push({ b, d, sky, wind, rain });
       return el('div', { role: 'columnheader' }, b);
     }));
+    attr(panel, 'data-manga', fields.length > 5);
     body.replaceChildren(...fields.map((f) => {
       const crop = ic(f.crop || 'fro'), nm = el('span.pl-namn', { lang: 'sv' }), sub = el('span.pl-groda');
       const b = el('button.pl-faltknapp', { type: 'button', tabindex: -1, onclick: () => { chooseRow(f.id); game.emit('falt-oppna', { id: f.id }); } }, el('span.pl-jord', {}, crop), el('span.pl-namnbox', {}, nm, sub));
@@ -219,12 +220,14 @@ export function mount(root, game) {
     paintFoot(h);
     paintNight();
     rove();
-    const act = p.nights[night]?.rows.flatMap((r) => r.jobs.map((j, k) => ({ field: j.field, n: k + 1 })));
-    game.scene.setPlanRoute(act?.length ? act : null);
+    // one dashed route at a time: the machine that takes the chosen field, else the busiest
+    const lanes = p.nights[night]?.rows.filter((r) => r.jobs.length && kind(r.machine) !== 'dropp') || [];
+    const way = lanes.find((r) => r.jobs.some((j) => j.field === row)) || lanes.sort((a, b) => b.jobs.length - a.jobs.length)[0];
+    game.scene.setPlanRoute(way ? way.jobs.map((j, k) => ({ field: j.field, n: k + 1 })) : null, way?.machine);
   }
 
   function paintHead(h) {
-    const running = h.phase === 'spel', watered = p.nights.filter((n) => !n.rest).length, w = p.warnings, over = p.coffee.used > p.coffee.max;
+    const running = h.phase === 'spel', watered = p.nights.filter((n) => !n.rest).length, w = warnings(), over = p.coffee.used > p.coffee.max;
     const k = w.map((x) => x.id).join();
     if (k !== warnKey) {
       const old = warnKey.split(','), fresh = w.find((x) => !old.includes(x.id));
@@ -235,7 +238,7 @@ export function mount(root, game) {
     const now = w[warnAt];
     attr(panel, 'data-varnar', !!now);
     show(warnIc, !!now);
-    show(warnN, w.length > 1);
+    show(warnN, w.length > 1 && mode === 'oppen');
     text(warnN, `${warnAt + 1}/${w.length}`);
     if (!panel.classList.contains('pl-nej')) {
       if (now && mode === 'oppen') { text(title, whole(now)); show(note, false); } else {
@@ -260,10 +263,13 @@ export function mount(root, game) {
     attr(undoB, 'aria-disabled', !undo.length);
     attr(clear, 'aria-disabled', !p.nights.some((n) => !n.past && !n.rest));
   }
-  const whole = (w) => (w.night != null ? `${DAGAR[w.night]}. ` : '') + w.text;
+  // On a small screen an open night only talks about itself.
+  const alone = () => view === 'natt' && !wide.matches;
+  const warnings = () => (alone() ? p.warnings.filter((x) => x.night == null || x.night === night) : p.warnings);
+  const whole = (w) => (w.night != null && !alone() ? `${DAGAR[w.night]}. ` : '') + w.text;
   function onHead() {
     if (mode === 'hopfalld') { open(); return; }
-    const w = p.warnings;
+    const w = warnings();
     if (!w.length) return;
     if (night === w[warnAt].night || w[warnAt].night == null) warnAt = (warnAt + 1) % w.length;
     if (w[warnAt].night != null) night = w[warnAt].night;
@@ -277,7 +283,7 @@ export function mount(root, game) {
       text(d, n.label[0].toUpperCase() + n.label.slice(1));
       setIc(sky, n.sky, n.past ? 1 : n.sure);
       show(wind, n.windy);
-      text(rain, `${n.rainP}%`);
+      text(rain, n.locked ? 'Fest' : `${n.rainP}%`);
       attr(b, 'data-oviss', !n.past && n.sure < 0.75 ? (n.sure < 0.45 ? 2 : 1) : null);
       attr(b, 'data-torrt', n.rainP < 15);
       const on = night === i;
@@ -356,12 +362,15 @@ export function mount(root, game) {
           return el('span.pl-stapel', { 'data-over': r.over, 'data-maskin': kind(r.machine) }, segs);
         }));
         info.replaceChildren(...(n.locked ? [el('span', {}, 'Fest')] : n.rest ? [el('span.pl-vila', {}, 'Vila'), ...(n.fillGivor > 0 ? [el('span.pl-plus.pf-siffra', {}, '+' + komma(n.fillGivor))] : [])]
-          : [el('span.pf-siffra.pl-tim', { 'data-over': over }, `${komma(Math.round(used * 2) / 2)}h`), ...Array.from({ length: cupsN }, () => ic('kaffe', 1))]));
+          : [el('span.pf-siffra.pl-tim', { 'data-over': over }, `${Math.round(used)}${cupsN > 1 ? '' : 'h'}`), ...Array.from({ length: cupsN }, () => ic('kaffe', 1))]));
         attr(info, 'data-koppar', cupsN);
       }
       const a = n.pondAfter, first = a.short && !short;
       short ||= a.short;
       text(lvl, givor(a));
+      // a known level is a sharp line: keep the number clear of it
+      const up = a.givor != null ? Math.round(a.level01 * (pondCanvas.clientHeight - 8)) + 4 : 0;
+      lvl.style.paddingBottom = a.givor == null ? '' : `${up > 22 ? up - 18 : up + 3}px`;
       attr(b, 'data-kort', a.short ? (first ? 'forst' : 'ja') : null);
       attr(b, 'aria-label', `${DAGAR[i]} natt: ${n.locked ? 'midsommar' : n.rest ? `vilonatt${n.fillGivor > 0 ? `, dammen fylls med ${komma(n.fillGivor)}` : ''}` : `${hours(used)} av 8${cupsN ? `, ${cupsN} ${cupsN === 1 ? 'kopp' : 'koppar'} kaffe` : ''}${over ? ', hinner inte klart' : ''}`}. Dammen efteråt ${a.givor != null ? komma(a.givor) : `${a.lo} till ${a.hi}`} givor${a.short ? ', räcker inte' : ''}. Visa natten.`);
     });
@@ -408,12 +417,12 @@ export function mount(root, game) {
   const items = new Map();                                          // field id -> li, kept so a drag survives repaint
   function item(id) {
     if (items.has(id)) return items.get(id);
-    const leg = el('div.pl-etapp', {}, ic('traktor', 1), el('span')), num = el('span.pf-siffra'), nm = el('b'), when = el('span.pf-siffra.pl-nar'), dose = el('span.pl-dos.pf-siffra');
+    const legText = el('span'), leg = el('div.pl-etapp', {}, ic('traktor', 1), legText), num = el('span.pf-siffra'), nm = el('b'), when = el('span.pf-siffra.pl-nar'), dose = el('span.pl-dos.pf-siffra');
     const grip = el('span.pl-grepp', { 'aria-hidden': 'true' }, num, el('span.pl-rafflor'));
     const swap = el('button.pf-knapp.pf-knapp-liten.pl-byt', { type: 'button' }, ic('kanon', 1));
     const up = el('button.pf-knapp.pf-knapp-liten', { type: 'button', title: 'Tidigare' }, ic('upp', 1)), down = el('button.pf-knapp.pf-knapp-liten', { type: 'button', title: 'Senare' }, ic('ner', 1));
     const li = el('li.pl-tur', { 'data-falt': id }, leg, el('div.pl-tur-rad', {}, grip, el('div.pl-tur-text', {}, nm, el('span.pl-tur-under', {}, when, dose)), swap, up, down));
-    const it = { li, leg, num, nm, when, dose, grip, swap, up, down, id };
+    const it = { li, leg, legText, num, nm, when, dose, grip, swap, up, down, id };
     up.onclick = () => move(id, -1);
     down.onclick = () => move(id, 1);
     swap.onclick = () => { const j = jobAt(id, night), ms = p.machines, to = ms[(ms.findIndex((m) => m.id === j.machine) + 1) % ms.length]; if (setCell(byId(id), night, j.mm, to.id)) { say(`${byId(id).name} tar ${to.name.toLowerCase()}.`); items.get(id)?.swap.focus(); } };
@@ -449,34 +458,41 @@ export function mount(root, game) {
     if (e.button || listFor(it.id).jobs.length < 2 || p.nights[night].past) return;
     e.preventDefault();
     remember();
-    drag = { it, y: e.clientY, moved: false };
+    drag = { it, y: e.clientY, top: detail.scrollTop, at: e.clientY, moved: false };
     it.li.classList.add('dras');
-    const mv = (ev) => {
-      const r = listFor(it.id), at = r.jobs.findIndex((j) => j.field === it.id);
-      const dy = ev.clientY - drag.y;
-      it.li.style.transform = `translateY(${Math.round(dy / 2) * 2}px)`;
-      const me = it.li.getBoundingClientRect(), mid = me.top + me.height / 2;
-      for (const by of [-1, 1]) {
-        const other = r.jobs[at + by];
+    const step = () => {
+      const by = () => drag.at - drag.y + detail.scrollTop - drag.top, put = () => { it.li.style.transform = `translateY(${Math.round(by() / 2) * 2}px)`; };
+      put();
+      const r = listFor(it.id), at = r.jobs.findIndex((j) => j.field === it.id), me = it.li.getBoundingClientRect(), mid = me.top + me.height / 2;
+      for (const d of [-1, 1]) {
+        const other = r.jobs[at + d];
         if (!other) continue;
         const o = items.get(other.field).li.getBoundingClientRect();
-        if (by < 0 ? mid < o.top + o.height / 2 : mid > o.top + o.height / 2) {
+        if (d < 0 ? mid < o.top + o.height / 2 : mid > o.top + o.height / 2) {
           const was = it.li.offsetTop;
-          reorder(it.id, at + by, true);
+          reorder(it.id, at + d, true);
           drag.moved = true;
           drag.y += it.li.offsetTop - was;
-          it.li.style.transform = `translateY(${ev.clientY - drag.y}px)`;
+          put();
           break;
         }
       }
-      ev.preventDefault();
     };
+    const mv = (ev) => { drag.at = ev.clientY; step(); ev.preventDefault(); };
+    // a long list scrolls along when the finger nears its edge
+    const roll = setInterval(() => {
+      const b = detail.getBoundingClientRect(), was = detail.scrollTop;
+      if (drag.at < b.top + 36) detail.scrollTop -= 6; else if (drag.at > b.bottom - 36) detail.scrollTop += 6;
+      if (detail.scrollTop !== was) step();
+    }, 30);
     const end = () => {
+      clearInterval(roll);
       removeEventListener('pointermove', mv); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
       it.li.classList.remove('dras');
       it.li.style.transform = '';
-      if (drag.moved) say(`${byId(it.id).name} är nummer ${jobAt(it.id, night) ? listFor(it.id).jobs.findIndex((j) => j.field === it.id) + 1 : ''}.`); else undo.pop();
+      const done = drag.moved;
       drag = null;
+      if (done) say(`${byId(it.id).name} är nummer ${listFor(it.id).jobs.findIndex((j) => j.field === it.id) + 1}.`); else undo.pop();
       refresh();
     };
     addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', end); addEventListener('pointercancel', end);
@@ -492,7 +508,7 @@ export function mount(root, game) {
     if (!on) return;
     const n = p.nights[night], two = p.machines.length > 1, lanes = n.rows.filter((r) => r.jobs.length || p.machines.some((m) => m.id === r.machine));
     text(nt.h, `${DAGAR[night]} natt`);
-    text(nt.sub, `${n.temp} grader. ${n.windy ? `Blåser ${n.wind} m/s, ojämnt.` : `Vind ${n.wind} m/s.`} Regn ${n.rainP}%${n.rainMm[1] > 0 ? `, ${n.rainMm[0]} till ${n.rainMm[1]} mm` : ''}.`);
+    text(nt.sub, `${n.temp} grader. ${n.windy ? `Blåser ${n.wind} m/s. ` : ''}Regn ${n.rainP}%${n.rainMm[1] > 0 ? `, ${n.rainMm[0]} till ${n.rainMm[1]} mm` : ''}.`);
     nt.lanes.replaceChildren(...lanes.map((r) => {
       const lane = el('div.pl-fil', { 'data-maskin': kind(r.machine) }, two ? el('span.pl-fil-ikon', {}, ic(kind(r.machine), 1)) : null);
       r.jobs.forEach((j, k) => {
@@ -502,7 +518,7 @@ export function mount(root, game) {
       return lane;
     }));
     const w = p.warnings.filter((x) => x.night === night);
-    show(nt.warn, w.length > 0);
+    show(nt.warn, both && w.length > 0);
     if (w.length) text(nt.warn.lastChild, w.map((x) => x.text).join(' '));
     show(nt.rest, n.rest);
     show(nt.time, !n.rest);
@@ -532,7 +548,7 @@ export function mount(root, game) {
         const it = item(j.field), f = byId(j.field), last = r.jobs.length - 1;
         show(it.leg, j.moveH > 0);
         if (j.moveH > 0) {
-          text(it.leg.lastChild, `Flytt ${Math.round(j.moveH * 12) * 5} min`);
+          text(it.legText, `Flytt ${Math.round(j.moveH * 12) * 5} min`);
           const cup = it.leg.querySelector('.pl-kopp');
           if (j.coffee && !cup) it.leg.append(el('span.pl-kopp', { 'data-tips': 'kopp' }, ic('kaffe', 1), 'en kopp'));
           else if (!j.coffee && cup) cup.remove();
@@ -626,6 +642,8 @@ export function mount(root, game) {
   // ---- how much of the farm is covered ----
   function measure() {
     if (mode === 'stangd') return;
+    // on small screens the field panel takes the plan's place for a while
+    if (getComputedStyle(panel).visibility === 'hidden') { setInset(game, 'plan', null); return; }
     const b = panel.getBoundingClientRect();
     if (!b.width) return;
     const side = b.left > innerWidth * 0.35 && b.height > innerHeight * 0.4;
@@ -636,6 +654,7 @@ export function mount(root, game) {
     if (!detail.hidden) paintSky();
   }
   new ResizeObserver(measure).observe(panel);
+  new MutationObserver(measure).observe(root, { attributeFilter: ['data-falt'] });
   addEventListener('resize', () => { if (mode !== 'stangd') { refresh(); measure(); } });
   wide.addEventListener?.('change', refresh);
 

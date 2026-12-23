@@ -5,7 +5,7 @@
 //   ambience ───────┼─> master ─> limiter ─> soft clip ─> out
 //   effects ────────┘        room = one shared reverb
 import { SR, room } from './dsp.js';
-import { INSTRUMENTS, HITS, sampleFor, renderNote } from './instruments.js';
+import { INSTRUMENTS, HITS, sampleFor, renderNote, levelOf } from './instruments.js';
 
 const db = (x) => 10 ** (x / 20);
 
@@ -19,14 +19,15 @@ export function createEngine(ctx, { log = null } = {}) {
     curve[i] = Math.sign(x) * y;
   }
   clip.curve = curve; clip.connect(ctx.destination);
-  const TH = -8, RATIO = 12, makeup = -0.6 * (TH - TH / RATIO);       // dB the compressor will add
+  const TH = -8, RATIO = 12, makeup = -0.6 * (TH - TH / RATIO) - 0.7;   // dB the compressor adds, measured
   const post = gain(db(-makeup), clip);
   const lim = ctx.createDynamicsCompressor();
   lim.threshold.value = TH; lim.ratio.value = RATIO; lim.knee.value = 4; lim.attack.value = 0.003; lim.release.value = 0.2;
   lim.connect(post);
   const master = gain(1, lim);
 
-  const music = gain(1, master), duck = gain(1, music);               // duck steps back for fanfares
+  // trim: with both sliders at full the band peaks around -9 dBFS and leaves room for effects
+  const music = gain(1, master), duck = gain(1, gain(0.74, music));      // duck steps back for fanfares
   const sound = gain(1, master), nature = gain(1, sound), fx = gain(1, sound);
   const conv = ctx.createConvolver(), ir = room(ctx.sampleRate, 1.5), irb = ctx.createBuffer(2, ir[0].length, ctx.sampleRate);
   irb.copyToChannel(ir[0], 0); irb.copyToChannel(ir[1], 1);
@@ -75,7 +76,7 @@ export function createEngine(ctx, { log = null } = {}) {
       if (!ins || vel < 0.02) return null;
       const { key, base, buf } = noteBuffer(name, midi);
       const rate = 2 ** ((midi - base) / 12) / (rates.get(key) || 1), { src, g } = source(buf, t, rate, ins.loop);
-      const v = vel * ins.gain;
+      const v = vel * levelOf(name, midi);
       if (ins.loop) {
         const a = Math.min(ins.att, dur * 0.4);
         g.gain.setValueAtTime(0, t);

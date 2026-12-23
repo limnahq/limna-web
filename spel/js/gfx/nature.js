@@ -215,7 +215,7 @@ const lean = (frame, h01, ph) => (frame ? Math.round((frame === 1 ? 0.75 : 1.6) 
 /** Sky holes: ragged little windows in the lower, outer crown where the branches show. */
 function holes(px, c, n, rnd) {
   for (let i = 0; i < n; i++) {
-    const side = i % 2 ? 1 : -1, a = 0.12 + rnd() * 0.8, d = 0.66 + rnd() * 0.24;
+    const side = i % 2 ? 1 : -1, a = 0.35 + rnd() * 0.7, d = 0.66 + rnd() * 0.24;
     const x = c.cx + side * Math.cos(a) * c.RX * d, y = c.cy + Math.sin(a) * c.RY * d , w = 1.8 + rnd() * 2.2, h = 1.2 + rnd() * 1.4;
     for (let j = Math.floor(y - h); j <= y + h; j++) for (let q = Math.floor(x - w); q <= x + w; q++) {
       if (((q - x) / w) ** 2 + ((j - y) / h) ** 2 < 0.75 + rnd() * 0.6) px.clear(q, j);
@@ -307,7 +307,7 @@ const EK = {
   },
 };
 const BOK = {
-  id: 'bok', W: 84, H: 100, bark: 'bokbark', leaf: 'bok', foot: 9, depth: 3, bare: 0.85, streak: 0.25, fork: { spread: 0.52, up: 0.5 },
+  id: 'bok', W: 96, H: 106, bark: 'bokbark', leaf: 'bok', foot: 9, depth: 3, bare: 0.85, streak: 0.25, fork: { spread: 0.52, up: 0.5 },
   variant(v, ax, ay) {
     const m = v % 2 ? -1 : 1;
     return {
@@ -320,7 +320,7 @@ const BOK = {
   },
 };
 const LIND = {
-  id: 'lind', W: 74, H: 92, bark: 'gra', leaf: 'lind', foot: 9, depth: 3, bare: 0.8, fork: { spread: 0.5, up: 0.5 },
+  id: 'lind', W: 84, H: 100, bark: 'gra', leaf: 'lind', foot: 9, depth: 3, bare: 0.8, fork: { spread: 0.5, up: 0.5 },
   variant(v, ax, ay) {
     return {
       trunk: [[ax, ay - 2, 10], [ax, ay - 8, 7], [ax, ay - 20, 6], [ax + 1, ay - 36, 5]],
@@ -335,7 +335,7 @@ const LIND = {
   },
 };
 const BJORK = {
-  id: 'bjork', W: 60, H: 92, bark: 'never', leaf: 'bjork', holes: 9, foot: 7, depth: 3, bare: 0.82, streak: 0.2, fork: { spread: 0.48, up: 0.1, droop: 1.1 },
+  id: 'bjork', W: 70, H: 96, bark: 'never', leaf: 'bjork', holes: 9, foot: 7, depth: 3, bare: 0.82, streak: 0.2, fork: { spread: 0.48, up: 0.1, droop: 1.1 },
   variant(v, ax, ay) {
     const m = v % 2 ? -1 : 1;
     return {
@@ -343,7 +343,7 @@ const BJORK = {
       limbs: [[up - 0.55, 20, 2.2, 0.55], [up + 0.55, 20, 2.2, 0.62], [up - 0.4, 17, 2, 0.8], [up + 0.45, 17, 2, 0.88], [up, 17, 2, 1]],
       crowns: [
         { cx: ax + 2 * m, cy: ay - 38, RX: 18, RY: 17, n: 15, size: 0.34, lobes: 0.34, set: LEAVES.hang, turn: v * 2, flat: 1, airy: true },
-        { cx: ax + 2 * m, cy: ay - 57, RX: 13, RY: 17, n: 11, size: 0.42, lobes: 0.3, set: LEAVES.hang, turn: v + 1, flat: 1, airy: true, base: 2.4, sway: 1.3 },
+        { cx: ax + 2 * m, cy: ay - 57, RX: 13, RY: 17, n: 11, size: 0.42, lobes: 0.24, set: LEAVES.hang, turn: v * 1.3 + 2, flat: 1, airy: true, base: 2.4, sway: 1.3 },
       ],
       shadeTo: ay - 20, shadow: [15, 6],
     };
@@ -369,7 +369,7 @@ const BJORK = {
   },
 };
 const APPLE = {
-  id: 'appletrad', holes: 3, W: 62, H: 58, bark: 'gra', leaf: 'apple', foot: 8, depth: 3, fork: { spread: 0.6, up: 0.2 },
+  id: 'appletrad', holes: 3, W: 68, H: 60, bark: 'gra', leaf: 'apple', foot: 8, depth: 3, fork: { spread: 0.6, up: 0.2 },
   variant(v, ax, ay) {
     const m = v % 2 ? -1 : 1;
     return {
@@ -394,7 +394,7 @@ const APPLE = {
 
 /** Pollarded willow: a fat gnarled trunk with a fist on top and a ball of shoots. */
 function pil({ v, winter, frame, dry }) {
-  const W = 76, H = 84, ax = 37, ay = 76, rnd = rng(`pil${v}`), bark = R('gra');
+  const W = 80, H = 90, ax = 39, ay = 81, rnd = rng(`pil${v}`), bark = R('gra');
   const m = v === 1 ? -1 : 1, hx = ax + (v === 1 ? -3 : v === 2 ? 2 : 1), hy = ay - (v === 2 ? 28 : 25);
   const wood = new Px(W, H);
   limb(wood, [[ax - 4, ay - 5, 8], [ax - 11, ay + 1, 3]], bark, 3, 0.5);
@@ -482,10 +482,10 @@ function pil({ v, winter, frame, dry }) {
 
 /** Spruce: tiers of drooping boughs. */
 function gran({ v, winter, frame, dry }) {
-  const H = [82, 72, 60][v % 3], W = [48, 44, 38][v % 3], ax = W >> 1, ay = H - 6, rnd = rng(`gran${v}`);
+  const H = [86, 76, 64][v % 3], W = [54, 50, 44][v % 3], ax = W >> 1, ay = H - 8, rnd = rng(`gran${v}`);
   const px = new Px(W, H), r = R('gran', dry, 0.2), sn = R('sno');
   limb(px, [[ax, ay, 6], [ax, ay - 12, 4]], R('bark'), v, 0.5);
-  const top = 5, bot = ay - 6, tiers = [9, 8, 7][v % 3], hw = W / 2 - 3;
+  const top = 7, bot = ay - 6, tiers = [9, 8, 7][v % 3], hw = W / 2 - 6;
   for (let i = tiers - 1; i >= 0; i--) {
     const f = (i + 1) / tiers, y0 = top + (bot - top) * (i / tiers) * 0.94, y1 = top + (bot - top) * f, w = 3 + hw * Math.pow(f, 0.86);
     const sw = lean(frame, 1 - f, rnd());
@@ -508,20 +508,20 @@ function gran({ v, winter, frame, dry }) {
     }
   }
   px.line(ax + lean(frame, 1, 0.5), top - 2, ax + lean(frame, 1, 0.5), top + 4, winter ? sn[5] : r[4]);
-  if (winter) snowPile(px, ax, ay + 1, W * 0.3);
-  return done(px, ax, ay, shade(W * 0.42, W * 0.17, v), r[0], r[1]);
+  if (winter) snowPile(px, ax, ay, W * 0.26);
+  return done(px, ax, ay, shade(W * 0.38, W * 0.15, v), r[0], r[1]);
 }
 
 /** Scots pine: tall bare orange trunk, flat clouds of needles on top. */
 function tall({ v, winter, frame, dry }) {
-  const W = 62, H = [94, 86, 78][v % 3], ax = 30, ay = H - 6, rnd = rng(`tall${v}`), m = v % 2 ? -1 : 1;
-  const bark = R('tallbark'), wood = new Px(W, H), top = 14;
+  const W = 74, H = [101, 93, 85][v % 3], ax = 36, ay = H - 8, rnd = rng(`tall${v}`), m = v % 2 ? -1 : 1;
+  const bark = R('tallbark'), wood = new Px(W, H), top = 19;
   const pts = [[ax, ay, 7], [ax + m, ay - 14, 5.5], [ax + 3 * m, ay - 38, 4.5], [ax + m, top + 10, 3]];
   limb(wood, pts, bark, v + 1, 0.9);
   wood.map((x, y, c) => { const k = bark.indexOf(c); return y > ay - 26 && k > 1 ? R('gra')[k - (noise2(x >> 1, y >> 2, 3) > 0.6 ? 1 : 0)] : undefined; });  // grey plates below, orange above
   const r = R('tall', dry, 0.2), fol = new Px(W, H);
-  const pads = [[-13 * m, 34, 11, 0.5], [12 * m, 28, 12, 0.62], [-11 * m, 20, 13, 0.75], [9 * m, 13, 12, 0.86], [-2 * m, 8, 12, 0.98]].slice(0, v === 2 ? 5 : 5);
-  for (const [dx, y, , ] of pads) { const p = pts[2]; limb(wood, [[ax + 2 * m, clamp(y + 13, top + 8, p[1] + 8), 2.4], [ax + dx * 0.8, y + 5, 1.4]], bark, 2, 0); }
+  const pads = [[-13 * m, 39, 11, 0.5], [12 * m, 33, 12, 0.62], [-11 * m, 25, 13, 0.75], [9 * m, 18, 12, 0.86], [-2 * m, 13, 12, 0.98]];   // dx, y, radius, height 0..1
+  for (const [dx, y] of pads) { const p = pts[2]; limb(wood, [[ax + 2 * m, clamp(y + 13, top + 8, p[1] + 8), 2.4], [ax + dx * 0.8, y + 5, 1.4]], bark, 2, 0); }
   for (const [dx, y, w, h] of pads) {
     const sw = lean(frame, h, 0.5);
     for (const [ox, oy, k] of [[-0.55, 0.1, 0.6], [0.55, 0.12, 0.6], [0, -0.1, 0.8]]) {
@@ -541,7 +541,7 @@ function tall({ v, winter, frame, dry }) {
 // ---- bushes ------------------------------------------------------------------
 function bush(kind, { v, winter, frame, dry }) {
   const big = kind === 'syren' ? 1.15 : kind === 'hagtorn' ? 1.05 : 0.82, k = big * [1, 0.86, 1.1][v % 3];
-  const W = 56, H = 46, ax = 28, ay = 40, rnd = rng(`${kind}${v}`), bark = R('bark');
+  const W = 68, H = 58, ax = 34, ay = 46, rnd = rng(`${kind}${v}`), bark = R('bark');
   const wood = new Px(W, H), twigs = new Px(W, H), RX = 17 * k, RY = 13 * k;
   for (let i = 0; i < 5; i++) {
     const a = up + (i - 2) * 0.42;
@@ -588,7 +588,7 @@ function blades(px, ax, ay, n, h, w, r, rnd, frame, { curve = 0.4, tone = 2.4, s
     for (let j = 0; j <= H; j++) {
       const t = j / H, x = x0 + b.u * w * spread * t + b.u * curve * t * t * w * 0.6 + sw * t * t, y = ay - j + Math.abs(b.u) * -1 + b.d * 2;
       const c = at(r, tone - b.u * 0.7 + (t - 0.55) * 2.6 + (b.d - 0.5));
-      px.set(Math.round(x), Math.round(y), c);
+      if (j && Math.abs(Math.round(x) - lx) > 1) px.line(lx, ly, x, y, c); else px.set(Math.round(x), Math.round(y), c);
       if (thick && t < 0.55) px.set(Math.round(x) + 1, Math.round(y), at(r, tone - 1));
       lx = Math.round(x); ly = Math.round(y);
     }
@@ -597,8 +597,8 @@ function blades(px, ax, ay, n, h, w, r, rnd, frame, { curve = 0.4, tone = 2.4, s
   return tips;
 }
 function reeds(cat, { v, winter, frame, dry }) {
-  const W = 36, H = 44, ax = 17, ay = 38, rnd = rng(`vass${cat}${v}`), px = new Px(W, H);
-  const r = winter ? [P.straw[0], P.straw[0], P.straw[1], P.straw[2], P.straw[3], P.straw[4]].map(pack) : R('vass', dry, 0.5);
+  const W = 38, H = 48, ax = 18, ay = 41, rnd = rng(`vass${cat}${v}`), px = new Px(W, H);
+  const r = winter ? [P.wood[0], P.thatch[0], P.thatch[1], P.thatch[2], P.thatch[3], P.thatch[4]].map(pack) : R('vass', dry, 0.5);
   const h = [30, 25, 20][v % 3] * (cat ? 0.92 : 1), tips = blades(px, ax, ay, [17, 14, 10][v % 3], h, [17, 14, 10][v % 3], r, rnd, frame, { curve: 0.25, spread: 0.35, tone: 2.8 });
   if (cat) {
     const b = [P.wood[0], P.wood[1], P.wood[2], P.wood[3]].map(pack), n = [4, 3, 2][v % 3];
@@ -633,7 +633,7 @@ const HEADS = {
   hundkex:   { h: 16, n: [6, 4, 3], w: 11, rows: ['..aaa..', 'aabaaab', '.b.aab.', '...b...'], pal: { a: P.white[5], b: P.white[2] } },
 };
 function flowers(kind, { v, winter, frame, dry }) {
-  if (winter) return tuft({ v: 2, winter, frame, dry });
+  if (winter) return stalks(v);
   const f = HEADS[kind], W = 36, H = 30, ax = 17, ay = 24, rnd = rng(`${kind}${v}`), px = new Px(W, H), r = R('gras', dry, 0.6);
   const n = f.n[v % 3], w = f.w * (0.45 + n * 0.09);
   if (kind === 'naskros') for (let i = 0; i < 4 + n; i++) {            // flat rosettes
@@ -661,9 +661,22 @@ function flowers(kind, { v, winter, frame, dry }) {
   s.shadow = shade(w * 0.95, 3.2, v, 0.08, 0.05, SOFT);
   return s;
 }
+/** What is left of a flower in winter: a few straws with seed heads, some buried altogether. */
+function stalks(v) {
+  const W = 22, H = 18, ax = 10, ay = 14, rnd = rng(`stjalk${v}`), px = new Px(W, H), c = [P.wood[2], P.thatch[1], P.thatch[2], P.thatch[3]].map(pack), sn = R('sno');
+  if (v % 3 !== 2) for (let i = 0; i < 6 - (v % 3) * 2; i++) {
+    const x = ax + (rnd() - 0.5) * 13, y = ay + (rnd() - 0.5) * 3, h = 4 + rnd() * 6, d = (rnd() - 0.5) * 4;
+    px.line(x, y, x + d, y - h, c[1 + ((rnd() * 2) | 0)]);
+    if (h > 6) { px.set(x + d, y - h - 1, c[0]); px.set(x + d + 1, y - h - 1, c[0]); px.set(x + d, y - h - 2, sn[5]); }
+    px.set(x - 1, y + 1, sn[4]); px.set(x, y + 1, sn[3]); px.set(x + 1, y + 1, sn[2]);
+  }
+  const s = px.sprite(ax, ay);
+  s.shadow = null;
+  return s;
+}
 function lupin({ v, winter, frame, dry }) {
-  if (winter) return tuft({ v: 1, winter, frame, dry });
-  const W = 34, H = 34, ax = 16, ay = 28, rnd = rng(`lupin${v}`), px = new Px(W, H), r = R('gras', dry, 0.6);
+  if (winter) return stalks(v);
+  const W = 40, H = 37, ax = 19, ay = 30, rnd = rng(`lupin${v}`), px = new Px(W, H), r = R('gras', dry, 0.6);
   blades(px, ax, ay, 15, 9, 13, r, rnd, frame, { spread: 0.5, curve: 0.5, tone: 2 });
   const n = [6, 4, 5][v % 3];
   for (let i = 0; i < n; i++) {
@@ -678,7 +691,7 @@ function lupin({ v, winter, frame, dry }) {
   return done(px, ax, ay, shade(10, 4, v), r[0], r[1]);
 }
 function tuft({ v, winter, frame, dry }) {
-  const W = 26, H = 24, ax = 12, ay = 19, rnd = rng(`gras${v}`), px = new Px(W, H);
+  const W = 30, H = 27, ax = 14, ay = 21, rnd = rng(`gras${v}`), px = new Px(W, H);
   const r = winter ? [P.dry[0], P.dry[0], P.dry[1], P.dry[2], P.dry[3], P.dry[4]].map(pack) : R('gras', dry, 0.85);
   const tips = blades(px, ax, ay, [13, 10, 8][v % 3], [13, 10, 7][v % 3], [10, 8, 6][v % 3], r, rnd, frame, { spread: 0.55, curve: 0.7, tone: 2.4 });
   if (v % 3 === 0 && !winter) for (const [x, y] of pickApart(tips.sort((a, b) => a[1] - b[1]), 4, 2)) { px.set(x, y - 1, pack(P.straw[3])); px.set(x, y, pack(P.straw[2])); px.set(x, y - 2, pack(P.straw[2])); }
@@ -988,8 +1001,8 @@ export function scatter() {
 
 /** Extra planting the player can buy. Same item shape as scatter(). */
 export function bufferTrees() {
-  const tradrida = [['gran', 1, 19.4, 11.2], ['hagtorn', 2, 19.5, 10.1], ['bjork', 0, 19.7, 9.1], ['gran', 2, 20.6, 8.1], ['hagtorn', 1, 21.5, 7.4], ['bjork', 2, 22.3, 6.7],
-    ['gran', 2, 28.6, 6.3], ['bjork', 1, 29.9, 6.1], ['hagtorn', 0, 31.1, 6.3], ['gran', 1, 32.2, 6.7], ['bjork', 0, 33.6, 7.4]]
+  const tradrida = [['hagtorn', 2, 19.5, 12.1], ['gran', 1, 19.4, 10.6], ['bjork', 0, 19.9, 9.1], ['gran', 2, 21, 8], ['hagtorn', 1, 22, 7.2], ['bjork', 2, 23, 6.6],
+    ['gran', 2, 28.2, 6.4], ['bjork', 1, 29.8, 6.2], ['hagtorn', 0, 31.2, 6.4], ['gran', 1, 32.7, 6.9]]
     .map(([kind, v, x, y]) => ({ kind, v, x, y, layer: 'sorted' }));
   const kantzon = [], rnd = rng('kantzon');
   for (let i = 0; i < 58; i++) {

@@ -6,6 +6,17 @@ import { Px, bayer, makeCanvas, vnoise } from '../gfx/px.js';
 import { el, text, attr, show, ic, setIc, setInset, planArt, komma, kr, play } from './hud.js';
 import { planen } from './plan.js';
 
+// Weeks before harvest: a sprout that gets taller.
+function sprout(i) {
+  const h = 4 + Math.min(3, i) * 3, p = new Px(16, 16), L = PAL.leaf;
+  for (let y = 0; y < h; y++) p.set(8, 14 - y, L[2]);
+  for (let k = 0; k <= Math.min(3, i); k++) { const y = 14 - h + 1 + k * 3; p.rect(9, y - 1, 3, 2, L[4]); p.rect(5, y, 3, 2, L[3]); p.set(12, y - 2, L[5]); p.set(4, y - 1, L[4]); }
+  p.rect(3, 15, 11, 1, PAL.soilWet[2]);
+  p.outline();
+  const c = p.toCanvas();
+  c.setAttribute('aria-hidden', 'true');
+  return el('span.pf-ikon.pf-ikon-1', {}, c);
+}
 const stor = (s) => s[0].toUpperCase() + s.slice(1);
 const antal = (n, ett, fler) => `${n} ${n === 1 ? ett : fler}`;
 
@@ -118,7 +129,7 @@ export function mount(root, game) {
       const k = [f.crop, f.weeksTotal, f.weeksLeft, at, f.ripe].join();
       if (weeks.dataset.k !== k) {
         weeks.dataset.k = k;
-        weeks.replaceChildren(...Array.from({ length: f.weeksTotal }, (_, i) => el('span.fa-vecka', { 'data-lage': i < done || f.ripe ? 'klar' : i === done ? 'nu' : 'sen', 'data-kanslig': i === at }, ic(i === f.weeksTotal - 1 ? f.crop : 'fro', 1))));
+        weeks.replaceChildren(...Array.from({ length: f.weeksTotal }, (_, i) => el('span.fa-vecka', { 'data-lage': i < done || f.ripe ? 'klar' : i === done ? 'nu' : 'sen', 'data-kanslig': i === at }, i === f.weeksTotal - 1 ? ic(f.crop, 1) : sprout(i))));
       }
       const left = f.ripe ? 'Mogen. Skörda senast på söndag.' : `Skörd om ${antal(f.weeksLeft, 'vecka', 'veckor')}.`;
       attr(weeks, 'aria-label', `Vecka ${Math.min(done + 1, f.weeksTotal)} av ${f.weeksTotal}`);

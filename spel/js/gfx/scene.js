@@ -32,11 +32,12 @@ const PULL = { 'x+': 0, 'y+': 1, 'x-': 2, 'y-': 3 };
 // Things that always stand on the farm: [kind, x, y, hit id]. (x, y) = middle of the footprint.
 const PROPS = [
   ['brygga', JETTY.x, JETTY.y, 'matsticka'],
-  ['skylt', 23.9, 41.7, 'skylt'],
+  ['skylt', 22.3, 41.6, 'skylt'],
   ['postlada', 25.55, 42.15, 'postlada'],
   ['bank', BENCH.x, BENCH.y - 0.12, 'bank'],
   ['vattenpost', 27.35, 30.5, 'vattenpost'],
 ];
+const CROWN = { bok: 1.5, ek: 1.7, lind: 1.4, bjork: 0.9, gran: 0.9, tall: 0.8, pil: 1.1, hagtorn: 1, syren: 0.8, appletrad: 1 };   // tiles of shade
 const OWNED = { butik: 'butik', bikupor: 'bikupor', hons: 'honshus', flagga: 'flagga', majstang: 'majstang', brunn: 'brunn', skjul: 'skjul' };
 
 // ---- sprites that may not exist yet ---------------------------------------------
@@ -121,7 +122,7 @@ function wrap(text, max) {
 }
 /** Paper bubble without its tail. */
 function bubble(text, max) {
-  const lines = wrap(text, max), w = Math.max(...lines.map(textWidth)) + 15, h = lines.length * LINE + 9;
+  const lines = wrap(text, max), w = Math.max(...lines.map((l) => textWidth(l))) + 15, h = lines.length * LINE + 9;
   const px = new Px(w + 2, h + 3), P = PAL.cream;
   px.rect(3, 0, w - 6, h, PAL.ink).rect(1, 1, w - 2, h - 2, PAL.ink).rect(0, 3, w, h - 6, PAL.ink);
   px.rect(3, 1, w - 6, h - 2, P[3]).rect(2, 2, w - 4, h - 4, P[3]).rect(1, 3, w - 2, h - 6, P[3]);
@@ -454,7 +455,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
   }
 
   // ---- what stands still -----------------------------------------------------------------
-  let still = [], groundThings = [], flowers = [], stillKey = '', lastDry = false;
+  let still = [], groundThings = [], lilies = [], flowers = [], stillKey = '', shadeKey = '', lastDry = false;
   const scatter = (() => { try { return Nat.scatter?.() || []; } catch { return []; } })();
   const buffers = (() => { try { return Nat.bufferTrees?.() || {}; } catch { return {}; } })();
   for (const p of scatter) if (/vallmo|blom|klint|prast|smor|klover|ang|lupin|flower|ros/.test(p.kind)) flowers.push({ x: p.x, y: p.y });
@@ -479,14 +480,17 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     const key = `${world.season}|${dry}|${world.owned.join()}|${world.gauge}|${world.dance}`;
     if (key === stillKey) return;
     stillKey = key; lastDry = dry;
-    still = []; groundThings = []; chunks.clear();
+    still = []; groundThings = []; lilies = []; chunks.clear();
+    const shade = [];
     const own = (id) => world.owned.includes(id);
     const tree = (p) => {
       const q = iso(p.x, p.y), set = [];
       const it = { k: depth(p.x, p.y), x: p.x, y: p.y, wx: q.x, wy: q.y, id: null, sway: noise2(Math.round(p.x * 8), Math.round(p.y * 8), 5),
         get: (f) => set[f] || (set[f] = Nat.prop(p.kind, { v: p.v || 0, season: world.season, frame: f, dry })) };
       try { it.get(0); } catch { return; }
-      (p.layer === 'ground' ? groundThings : still).push(it);
+      if (CROWN[p.kind]) shade.push({ x: p.x, y: p.y, r: CROWN[p.kind] });
+      it.level = p.level;
+      (p.level !== undefined ? lilies : p.layer === 'ground' ? groundThings : still).push(it);
     };
     scatter.forEach(tree);
     if (own('tradrida')) (buffers.tradrida || []).forEach(tree);
@@ -500,11 +504,14 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     for (const [id, kind] of Object.entries(OWNED)) if (own(id) || (id === 'majstang' && world.dance)) house(kind, SPOTS[id].x, SPOTS[id].y, undefined, undefined, id);
     if (world.gauge) house('pegel', JETTY.x + 1.2, JETTY.y - 1.1, undefined, undefined, 'pegel');
     still.sort((a, b) => a.k - b.k);
+    const forest = shade.length + '|' + own('tradrida');
+    if (forest !== shadeKey) { shadeKey = forest; terrain.setTrees?.(shade); }   // repaints the ground, so only when a tree has come
   }
   /** Flowers, stones and tufts that lie flat are painted once into chunks. */
   let budget = 0;
   function drawGroundThings(v) {
     budget = 3;
+    if (!(world.season === 'vinter')) for (const t of lilies) if (world.pond.level >= t.level) { const s = t.get(0); if (seen(s, t.wx, t.wy)) drawSprite(g, s, t.wx, t.wy); }
     for (let cy = Math.floor(v.y / CHUNK); cy * CHUNK < v.y + v.h; cy++) for (let cx = Math.floor(v.x / CHUNK); cx * CHUNK < v.x + v.w; cx++) {
       const id = cx * 1000 + cy;
       let c = chunks.get(id);
@@ -543,9 +550,9 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     airList.push(e);
   }
   /** World px light. z = px from the lamp down to the ground. */
-  function lamp(wx, wy, r, c, kind, z = 0, dir = 0) {
+  function lamp(wx, wy, r, c, kind, z = 0, dir = 0, i = 1) {
     if (wx < view.x - 90 || wy < view.y - 90 || wx > view.x + view.w + 90 || wy > view.y + view.h + 90) return;
-    lights.push({ x: wx - view.x, y: wy - view.y, r, c, kind, dir, z });
+    lights.push({ x: wx - view.x, y: wy - view.y, r, c, kind, dir, z, i });
   }
   const seen = (s, wx, wy) => !(wx - s.ox > view.x + view.w || wx - s.ox + s.img.width < view.x || wy - s.oy > view.y + view.h || wy - s.oy + s.img.height < view.y);
 
@@ -673,7 +680,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
   function listWater() {
     if (world.season === 'vinter') return;
     if (world.buoy && !ambient.buoyHeld) {
-      const blink = T % 3.5 < 0.22, s = veh('boj', 0, { frame: Math.floor(T * 3), variant: blink ? 1 : 0 });
+      const blink = (T - pingAt) % 3.5 < 0.25, s = veh('boj', 0, { frame: Math.floor(T * 3), variant: blink ? 1 : 0 });
       if (s) put(s, BUOY_SPOT.x, BUOY_SPOT.y, 0, 'boj', null);
       if (blink) { const p = iso(BUOY_SPOT.x, BUOY_SPOT.y); lamp(p.x, p.y - 14, 26, PAL.limna[5], 'lampa', 14); }
     }
@@ -682,9 +689,9 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
   }
 
   // ---- frame -----------------------------------------------------------------------------------
-  let cold = true, creak = 0;
+  let cold = true, creak = 0, pingAt = 0;
   const ctxAmb = {
-    fx, shout: (x, y, z, s) => shout(x, y, z, s), ping: null,
+    fx, shout: (x, y, z, s) => shout(x, y, z, s), ping: () => { pingAt = T; },
     owned: (id) => world.owned.includes(id),
     view: { near: (x, y) => { const p = iso(x, y); return p.x > view.x - 60 && p.x < view.x + view.w + 60 && p.y > view.y - 60 && p.y < view.y + view.h + 60; } },
   };
@@ -722,7 +729,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     g.setTransform(1, 0, 0, 1, -view.x, -view.y);
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     const b = terrain.bounds;
-    if (view.x < b.x || view.y < b.y || view.x + view.w > b.x + b.w || view.y + view.h > b.y + b.h) { g.fillStyle = PAL.leaf[1]; g.fillRect(view.x, view.y, view.w, view.h); }
+    if (view.x < b.x || view.y < b.y || view.x + view.w > b.x + b.w || view.y + view.h > b.y + b.h) { g.fillStyle = terrain.haze?.(w) || PAL.leaf[1]; g.fillRect(view.x, view.y, view.w, view.h); }
     terrain.draw(g, view, w, T);
     terrain.drawFields?.(g, view, w, T);
     drawGroundThings(view);
@@ -736,7 +743,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     for (const p of plots) if (p.job) drawJob(p);
     for (const c of crates) put(c.s, c.x, c.y, c.z, 'skord', null);
     traffic.draw(put, lamp, { night, rain: w.weather.rain, t: T });
-    ambient.draw(put, air, (x, y, z, r, c, kind) => { const p = iso(x, y, z); lamp(p.x, p.y, r, c, kind, z); }, { night });
+    ambient.draw(put, air, (x, y, z, r, c, kind, i) => { const p = iso(x, y, z); lamp(p.x, p.y, r, c, kind, z, 0, i); }, { night });
     list.sort(byDepth);
     for (let i = 0; i < list.length; i++) {
       const e = list[i], s = e.s;
@@ -806,7 +813,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
       if (s.t < 0) continue;
       const p = iso(s.x, s.y, s.z), c = label(s.s, s.colour || PAL.cream[3]), k = ui * (s.big || 1), up = Math.round((1 - Math.pow(1 - Math.min(1, s.t / s.life), 3)) * (s.rise || 12)) * ui;
       out.globalAlpha = s.t > s.life - 0.25 ? Math.max(0, (s.life - s.t) / 0.25) : 1;
-      img(c, clamp(X(p.x) - Math.round((c.width * k) / 2), 2, cam.w - c.width * k - 2), Y(p.y) - c.height * k - up, k);
+      img(c, clamp(X(p.x) - Math.round((c.width * k) / 2), 2, cam.w - c.width * k - 2), Y(p.y) - c.height * k - up - (s.lift || 0) * ui, k);
       out.globalAlpha = 1;
     }
     for (let i = crates.length - 1; i >= 0; i--) { const c = crates[i]; c.t += dt; c.z = c.t < 0.35 ? Math.sin((c.t / 0.35) * Math.PI) * 10 : 0; if (c.t > 9) crates.splice(i, 1); }
@@ -823,6 +830,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     const z0 = view.z;
     tailImg ||= tail();
     const i = cam.insets, d = cam.dpr, L = (i.left + 6) * d, R = cam.w - (i.right + 6) * d, top = (i.top + 6) * d;
+    const placed = [];
     for (const [id, s] of says) {
       s.t += dt;
       if (s.t > s.life) { says.delete(id); continue; }
@@ -830,11 +838,15 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
       if (s.max !== max) { s.max = max; s.b = bubble(s.text, max); }
       const a = s.who || s.at, p = iso(a.x, a.y, (a.z || 0) + (a.hopH || 0) + (a.h ?? 20));
       const w = s.b.w * ui, h = s.b.h * ui, px = X(p.x), grow = reduced ? 1 : Math.min(1, s.t / 0.12);
-      const x = Math.round(clamp(px - w / 2, L, Math.max(L, R - w))), y = Math.round(Math.max(top, Y(p.y) - h - 6 * ui + (1 - grow) * 8 * ui));
+      const x = Math.round(clamp(px - w / 2, L, Math.max(L, R - w)));
+      let y = Math.round(Math.max(top, Y(p.y) - h - 6 * ui + (1 - grow) * 8 * ui));
+      for (const q of placed) if (x < q.x + q.w && x + w > q.x && y < q.y + q.h + 6 * ui && y + h + 6 * ui > q.y) y = q.y - h - 7 * ui;   // stacked, not on top of each other
+      if (y < top) y = top;
       s.box = { x, y, w, h };
+      placed.push(s.box);
       out.globalAlpha = Math.min(grow, s.t > s.life - 0.2 ? (s.life - s.t) / 0.2 : 1);
       img(s.b.img, x, y, ui);
-      const under = Y(p.y) > y + h - 4 * ui && Math.abs(px - clamp(px, L, R)) < 20 * z0, tx = Math.round(clamp(px - 4 * ui, x + 5 * ui, x + w - 14 * ui));
+      const under = Y(p.y) > y + h - 4 * ui && Y(p.y) < y + h + 16 * ui && Math.abs(px - clamp(px, L, R)) < 20 * z0, tx = Math.round(clamp(px - 4 * ui, x + 5 * ui, x + w - 14 * ui));
       if (under) img(tailImg, tx, y + h - ui, ui);
       out.globalAlpha = 1;
     }
@@ -848,7 +860,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
       if ((i - shift + 900) % 9 > 4) continue;
       const q = r.dots[i], x = X(q.x), y = Y(q.y);
       if (x < -20 || y < -20 || x > cam.w + 20 || y > cam.h + 20) continue;
-      if (!pass) { out.fillStyle = PAL.ink; out.fillRect(x - 2 * z, y - z, 4 * z, 4 * z); } else { out.fillStyle = PAL.cream[3]; out.fillRect(x - z, y, 2 * z, 2 * z); }
+      if (!pass) { out.fillStyle = PAL.limna[1]; out.fillRect(x - 2 * z, y - z, 4 * z, 4 * z); } else { out.fillStyle = PAL.cream[3]; out.fillRect(x - z, y, 2 * z, 2 * z); }
     }
     for (const s of r.stops) {
       const c = flag(s.label), p = iso(s.x, s.y);
@@ -891,7 +903,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
 
   // ---- where things turn up when the pond sinks ------------------------------------------------
   const FIND = {};
-  for (const [id, ang, lvl] of [['cykel', 2.5, 0.42], ['kanna', 0.9, 0.27], ['sten', 1.75, 0.12]]) {
+  for (const [id, ang, lvl] of [['cykel', 1.2, 0.42], ['kanna', 0.9, 0.27], ['sten', 1.75, 0.12]]) {
     let r = 0;
     while (r < 1 && pondBed(POND.cx + Math.cos(ang) * POND.rx * r, POND.cy + Math.sin(ang) * POND.ry * r) > 1 - lvl - 0.1) r += 0.01;
     FIND[id] = { x: POND.cx + Math.cos(ang) * POND.rx * r, y: POND.cy + Math.sin(ang) * POND.ry * r };
@@ -1021,7 +1033,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
         const f = fieldById[ev.field];
         shout(m.x, m.y, 26, `+${ev.kr} kr`, { colour: GOLD, big: 2, life: 2.4, rise: 34, t: -0.25 });
         fx.emit('mynt', m.x, m.y, 10, { n: clamp(Math.round((ev.kr || 0) / 60), 5, 14) });
-        if (ev.top) { shout(m.x, m.y, 50, 'Toppskörd!', { colour: PAL.yellow[4], life: 2.6, rise: 34, t: -0.6 }); for (let i = 0; i < 4; i++) fx.emit('stjarna', m.x + (i - 1.5) * 1.6, m.y, 20, {}); }
+        if (ev.top) { shout(m.x, m.y, 26, 'Toppskörd!', { colour: PAL.yellow[4], life: 2.4, rise: 34, t: -0.25, lift: 2 * LINE + 4 }); for (let i = 0; i < 4; i++) fx.emit('stjarna', m.x + (i - 1.5) * 1.6, m.y, 20, {}); }
         if (ev.order) fx.emit('hjarta', m.x, m.y, 30, {});
         try {
           const s = Crops.yieldPile?.(ev.crop);
@@ -1045,6 +1057,8 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
 
   // ---- API --------------------------------------------------------------------------------------------
   return {
+    /** Paint ground ahead of time, for a loading screen: call with a few ms per frame until it returns 1. */
+    warm(ms = 8) { return terrain.warm ? terrain.warm(ms) : 1; },
     frame, event, focus, stats, cam, fx, traffic, ambient,
     select(id) { if (id !== selected) { selected = id && (fieldById[id] || id === 'granne') ? id : null; selT = 0; } },
     setPlanRoute(l, machine) { planRoute = l && l.length ? { list: l, machine } : null; },

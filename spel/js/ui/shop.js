@@ -86,7 +86,7 @@ export function mount(root, game) {
     const { year } = game.sim.see.world(game.state);
     const panel = h('article.butik.pf-tra',
       h('header.butik-huvud',
-        h('div', h('h2', { id: 'vin-h' }, 'Vinter'), h('p', `Dammen vilar och katalogen har kommit. Vad behöver gården till år ${year + 1}?`)),
+        h('div', h('h2', { id: 'vin-h' }, 'Vinter'), h('p', `Vad behöver gården till år ${year + 1}?`)),
         h('p.butik-kassa.pf-chip', ikon('kr', 'pf-ikon-1'), h('span.pf-dold', 'Du har '), h('b.pf-siffra', ''))),
       h('div.butik-flikar', {
         role: 'tablist', 'aria-label': 'Avdelningar',
@@ -100,7 +100,7 @@ export function mount(root, game) {
       }),
       h('div.pf-dialog-kropp.butik-lista', { id: 'butik-lista', role: 'tabpanel', tabindex: '0' }),
       h('div.pf-dialog-fot', h('p.butik-svar', { 'aria-hidden': 'true' }), knapp('Till våren', () => { d.close(); d = null; game.do('nextYear'); }, { gron: true })));
-    d = dialog({ name: 'butik', label: 'vin-h', panel, ljus: true });
+    d = dialog({ name: 'butik', label: 'vin-h', panel, ljus: true, vid: { x: 26, y: 31 } });
     d.done.then(() => { d = null; });
     draw();
   }

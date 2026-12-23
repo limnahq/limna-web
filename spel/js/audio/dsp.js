@@ -156,6 +156,19 @@ export class Tape {
     this.d = o;
     return this;
   }
+  /** Evens out a sharp attack against a quiet tail, like a slow tape machine: same loudness, lower peaks. */
+  squash(th = 0.22, ratio = 2.6, rel = 0.14) {
+    this.peak(1);
+    const up = 1 - Math.exp(-1 / (0.0012 * SR)), down = 1 - Math.exp(-1 / (rel * SR)), look = Math.round(0.002 * SR), D = this.d, out = new Float32Array(D.length);
+    let e = 0;
+    for (let i = 0; i < D.length + look; i++) {
+      const x = i < D.length ? Math.abs(D[i]) : 0;
+      e += (x - e) * (x > e ? up : down);
+      if (i >= look) out[i - look] = D[i - look] * (e > th ? (e / th) ** (1 / ratio - 1) : 1);
+    }
+    this.d = out;
+    return this;
+  }
   peak(p = 0.8) {
     let m = 1e-9, dc = 0;
     for (const v of this.d) dc += v;

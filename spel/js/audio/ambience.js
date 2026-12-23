@@ -198,11 +198,12 @@ export class Ambience {
   }
 
   /** One tick of the impact sprinkler. The conductor calls this in tempo. */
-  tick(t, w = 1, back = false) {
+  tick(t, w = 1, back = false, turn = 0) {
     const j = this.s ? this.jet : { level: 0.75, pan: 0.15 };
-    if (j.level < 0.03) return;
     this.lastTick = t;
-    this.E.shot('kanon-tick-' + (back ? 3 : w > 0.8 ? 1 : 2), { t: Math.max(this.E.now, t), vel: 0.26 * w * Math.min(1, j.level * 1.2), pan: j.pan, rate: back ? 1.14 : 1, out: this.E.nature, room: 0.06 });
+    if (j.level < 0.03) return;
+    const a = Math.sin(turn * Math.PI * 2);      // the arm swings from side to side, and away from us and back
+    this.E.shot('kanon-tick-' + (back ? 3 : w > 0.8 ? 1 : 2), { t: Math.max(this.E.now, t), vel: 0.3 * w * Math.min(1, j.level * 1.2) * (0.86 + 0.14 * Math.cos(turn * Math.PI * 2)), pan: clamp(j.pan + a * 0.22, -1, 1), rate: back ? 1.14 : 1, out: this.E.nature, room: 0.06 });
   }
 
   /** Called ~10 times a second. spu = length of an eighth in the piece that ticks for us, 0 when nobody does. */
@@ -211,12 +212,12 @@ export class Ambience {
     if (!s) return;
     // the sprinkler keeps time by itself when the band rests
     if (!ticking && s.jet.n > 0) {
-      const gap = 0.174;
+      const gap = 0.35;
       if (this.lastTick < now - 1) { this.lastTick = now + 0.05; this.count = 0; }
       while (this.lastTick + gap < until) {
-        this.count = ((this.count || 0) + 1) % 40;
-        const back = this.count > 36;
-        this.tick(this.lastTick + gap, back ? 0.45 : this.count % 2 ? 0.55 : 0.9, back);
+        const c = this.count = ((this.count || 0) + 1) % 32;
+        if (c === 0) for (let k = 0; k < 4; k++) this.tick(this.lastTick + (k ? gap / 4 : gap), 0.4, true);   // the rush back
+        else this.tick(this.lastTick + gap, c % 2 ? 0.7 : 0.95, false, c / 32);
       }
     }
     const say = (id, on, [a, b], first, play) => {

@@ -110,9 +110,10 @@ function startNight(p, R, night, day) {
   for (const r of rows) for (const j of r.jobs) {
     if (j.lost) continue;
     if (j.move > 0) p.segs.push({ type: 'flytt', machine: r.machine, kind: r.kind, field: j.field, from: j.from, start: j.start - j.move, end: j.start, cup: j.coffee && !j.waited });
-    p.segs.push({ type: 'vatten', machine: r.machine, kind: r.kind, field: j.field, mm: j.mm, start: j.start, end: j.end, rate: j.rate, done: 0 });
+    p.segs.push({ type: 'vatten', machine: r.machine, kind: r.kind, field: j.field, mm: j.mm, start: j.start, end: j.end, rate: j.rate, done: 0, over: 0 });
   }
   p.rest = !p.segs.some((s) => s.type === 'vatten');
+  return rows;
 }
 /** Drop what has not begun tonight. Used when an event stops the pump. */
 export function stopTonight(p, all = false) {
@@ -135,7 +136,7 @@ export function step(p, R, env, plan, out) {
     dawn(p, R, W, out);
     if (!streamOpen(p, R, day) && !p.dryStream) { p.dryStream = true; out?.('an-stangd'); }
   }
-  if (h === NIGHT.leave) startNight(p, R, plan[day % 7], day);
+  if (h === NIGHT.leave) { const rows = startNight(p, R, plan[day % 7], day); out?.('natt', { day, rows }); }
 
   // machines
   p.flow = 0;
@@ -154,11 +155,11 @@ export function step(p, R, env, plan, out) {
       const got = s.kind === 'dropp' ? mm * eff : (roots(soil, s.done + mm) - roots(soil, s.done)) / 0.88 * eff;
       s.done += mm; p.pond -= mm * M3_PER_MM; p.flow -= mm * M3_PER_MM / DT; L.pumped += mm * M3_PER_MM;
       const room = HOLD[f.id] - f.m, in_ = Math.min(room, got);
-      f.m += in_; L.toFields += in_ * M3_PER_MM; L.lost += (mm - in_) * M3_PER_MM;
+      f.m += in_; L.toFields += in_ * M3_PER_MM; L.lost += (mm - in_) * M3_PER_MM; s.over += got - in_;
       if (mm > 0 && p.bloom && f.crop && CROP[f.crop].raw && !s.green) { s.green = true; f.q *= 1 - ALGAE.rawLoss; }
     }
     if (s.end > H && s.end <= to) {
-      if (s.type === 'flytt') { if (m) m.at = s.field; } else { if (m) m.busy = s.end; out?.('vatten-slut', { field: s.field }, s.end); }
+      if (s.type === 'flytt') { if (m) m.at = s.field; } else { if (m) m.busy = s.end; out?.('vatten-slut', { field: s.field, over: s.over }, s.end); }
     }
   }
 

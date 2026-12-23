@@ -32,6 +32,7 @@ const dead = new Set(), infos = new Map();
 export function actorSprite(kind, dir, pose, clock) {
   const k = kind + pose;
   if (dead.has(k)) return null;
+  if (P.ACTORS && !P.ACTORS.includes(kind)) { dead.add(k); return null; }     // better nobody than somebody else
   try { return P.actor(kind, { dir, pose, frame: Math.floor(clock) }); } catch { dead.add(k); return null; }
 }
 export function actorInfo(kind) {
@@ -73,6 +74,7 @@ export function createAmbient({ flowers = [], reduced = false, sound = () => {},
   class Actor {
     constructor(id, kind, x, y, o = {}) {
       Object.assign(this, { id, kind, x, y, z: 0, dir: 1, pose: 'sta', rest: 'sta', path: [], speed: actorInfo(kind).speed || 1.2, clock: rnd(9), hidden: false, wait: rnd(2), hop: 0, hopH: 0, busy: 0, h: 16 }, o);
+      this.h = actorInfo(kind).h || this.h;
       all.push(this);
     }
     go(x, y, speed) { this.path = wayTo(this.x, this.y, x, y); if (speed) this.speed = speed; return this; }
@@ -102,9 +104,9 @@ export function createAmbient({ flowers = [], reduced = false, sound = () => {},
   const garda = new Actor('garda', 'garda', BENCH.x, BENCH.y, { rest: 'sitta', hidden: true, h: 18 });
   const bengt = new Actor('bengtake', 'bengt', BENGT.x, BENGT.y, { h: 22 });
   const hens = [];
-  const cows = [0, 1, 2].map((i) => new Actor('ko', 'ko', rnd(GRAZE.x0, GRAZE.x1), rnd(GRAZE.y0, GRAZE.y1), { speed: 0.35, dir: pick([0, 1, 2]), h: 16, wait: 2 + i * 3 }));
+  const cows = [0, 1, 2].map((i) => new Actor('ko', i === 1 ? 'ko2' : 'ko', rnd(GRAZE.x0, GRAZE.x1), rnd(GRAZE.y0, GRAZE.y1), { speed: 0.35, dir: pick([0, 1, 2]), h: 16, wait: 2 + i * 3 }));
   const stork = new Actor('stork', 'stork', STORK[0].x, STORK[0].y, { speed: 0.6, spot: 0, h: 20, wait: 6 });
-  const ducks = [0, 1, 2, 3].map((i) => new Actor('and', 'and', POND.cx - 2 + i * 0.4, POND.cy + 1, { v: i, a: 2.4 - i * 0.34, h: 7 }));
+  const ducks = ['and2', 'andunge', 'andunge', 'andunge', 'and'].map((kind, i) => new Actor('and', kind, POND.cx - 2 + i * 0.7, POND.cy + 1 + (i % 2) * 0.5, { v: i, a: 2.4 - i * 0.34, h: 7 }));
   const frog = new Actor('groda', 'groda', JETTY.x + 0.4, JETTY.y + 0.2, { state: 'vila', wait: 4, h: 6 });
   const birds = [0, 1, 2, 3, 4].map(() => new Actor('fagel', 'fagel', 29.5 + rnd(-2, 2), 33 + rnd(-0.7, 0.7), { speed: 1, h: 5 }));
   const swallows = [0, 1, 2, 3, 4].map((i) => ({ i, a: rnd(TAU), r: rnd(3, 6), cx: i < 3 ? 29.5 : POND.cx, cy: i < 3 ? 29 : POND.cy, k: rnd(0.7, 1.15) * (i % 2 ? 1 : -1), z: rnd(34, 60), on: 0 }));
@@ -197,7 +199,7 @@ export function createAmbient({ flowers = [], reduced = false, sound = () => {},
 
   function poultry(dt) {
     const want = ctx.owned('hons') ? 4 : 0, c = SPOTS.hons;
-    while (hens.length < want) hens.push(new Actor('hona', hens.length === 3 ? 'tupp' : 'hona', c.x + rnd(0.4, 1.6), c.y + rnd(0, 1.2), { speed: 0.9, h: 9 }));
+    while (hens.length < want) hens.push(new Actor('hona', ['hona', 'hona2', 'hona3', 'tupp'][hens.length], c.x + rnd(0.4, 1.6), c.y + rnd(0, 1.2), { speed: 0.9, h: 9 }));
     for (const h of hens) {
       const near = ctx.tractors.find((t) => t.moving && Math.hypot(t.x - h.x, t.y - h.y) < 1.6) || (dog.path.length && Math.hypot(dog.x - h.x, dog.y - h.y) < 0.8 ? dog : null);
       if (near && !h.hop) shoo(h, near);
@@ -251,8 +253,8 @@ export function createAmbient({ flowers = [], reduced = false, sound = () => {},
     const w = ctx.world, level = w.pond.level;
     ducks.forEach((d, i) => {
       d.hidden = ctx.winter;
-      d.step(0); d.clock += dt * 2;
-      if (level < 0.16) return;                                // they wait on the mud, unimpressed
+      d.clock += dt * 3; d.pose = 'sta';
+      if (level < 0.16) { d.pose = 'sitta'; return; }          // they wait on the mud, unimpressed
       const lead = i ? ducks[i - 1] : null;
       let tx, ty;
       if (!lead) {
@@ -260,11 +262,15 @@ export function createAmbient({ flowers = [], reduced = false, sound = () => {},
         const r = 0.35 + 0.45 * Math.min(1, level);
         tx = POND.cx + Math.cos(d.a) * POND.rx * r * (0.75 + 0.2 * Math.sin(d.a * 3)); ty = POND.cy + Math.sin(d.a) * POND.ry * r;
         if (!waterAt(tx, ty, level)) { tx = (tx + POND.cx) / 2; ty = (ty + POND.cy) / 2; }
-      } else { tx = lead.x; ty = lead.y; if (Math.hypot(tx - d.x, ty - d.y) < 0.62) return; }
+      } else { tx = lead.x; ty = lead.y; if (Math.hypot(tx - d.x, ty - d.y) < (lead.kind === 'andunge' ? 0.45 : 0.62)) return; }
       const dx = tx - d.x, dy = ty - d.y, L = Math.hypot(dx, dy);
       const v = Math.min(L * 1.5, d.fright > 0 ? 2.4 : 0.55);
       d.fright = Math.max(0, (d.fright || 0) - dt);
-      if (L > 0.05) { d.x += (dx / L) * v * dt; d.y += (dy / L) * v * dt; d.dir = dirOf(dx, dy, d.dir); }
+      if (L > 0.05) { d.x += (dx / L) * v * dt; d.y += (dy / L) * v * dt; d.dir = dirOf(dx, dy, d.dir); d.pose = 'ga'; }
+      for (const o of ducks) {                                  // room for the tail
+        const ex = d.x - o.x, ey = d.y - o.y, e = Math.hypot(ex, ey);
+        if (o !== d && e < 0.42 && e > 0) { d.x += (ex / e) * (0.42 - e) * dt * 2; d.y += (ey / e) * (0.42 - e) * dt * 2; }
+      }
     });
 
     // A frog that takes measurements personally: every ping, it leaves.
@@ -279,10 +285,10 @@ export function createAmbient({ flowers = [], reduced = false, sound = () => {},
     }
     frog.wait -= dt;
     if (frog.state === 'vila') {
-      Object.assign(frog, seat); frog.clock += dt * 2; frog.pose = 'sta';
+      Object.assign(frog, seat); frog.clock += dt * 0.8; frog.pose = 'sta';
       if (ping || (!w.buoy && frog.wait < -14)) leap();
     } else if (frog.state === 'hopp') {
-      frog.t += dt * 1.7;
+      frog.t += dt * 1.7; frog.pose = 'hopp'; frog.clock = frog.t < 0.5 ? 0 : 1;
       frog.x = seat.x + 1.05 * frog.t; frog.y = seat.y + 0.75 * frog.t; frog.z = Math.max(0, seat.z * (1 - frog.t) + Math.sin(Math.min(1, frog.t) * Math.PI) * 13);
       if (frog.t >= 1) { frog.state = 'borta'; frog.wait = 3.2; frog.hidden = true; emit('plask', frog.x, frog.y, 0); emit('damm-ring', frog.x, frog.y, 0); }
     } else { frog.hidden = true; if (frog.wait <= 0) { frog.state = 'vila'; frog.wait = 0; frog.jump(); } }
@@ -488,7 +494,7 @@ export function createAmbient({ flowers = [], reduced = false, sound = () => {},
     },
     passenger(x, y) {
       if (guests.has('barn')) return;
-      guest('barn', pick(['barn1', 'barn2']), x, y, { life: 30, h: 16, speed: 1.7, once: true, path: [{ x: 28, y: 44.2 }, { x: 26.6, y: 42.2 }, { x: 26.5, y: 34 }, { x: 24, y: 31 }, { ...DOOR }] });
+      guest('barn', pick(['barn1', 'barn2']), x, y, { life: 30, h: 16, speed: 1.7, once: true, path: [{ x: 27.2, y: 44.5 }, { x: 26.6, y: 42.2 }, { x: 26.5, y: 34 }, { x: 24, y: 31 }, { ...DOOR }] });
     },
     visit(x, y) { if (!me.driving) { me.go(x, y, 3); me.wait = 9; } },
     /** A tap on somebody. Returns true if they reacted. */
@@ -497,7 +503,7 @@ export function createAmbient({ flowers = [], reduced = false, sound = () => {},
       if (id === 'boj') { emit('damm-ring', buoySpot.x, buoySpot.y, 0); if (frog.state === 'vila') leap(); pingT = Math.min(pingT, 1.4); return true; }
       if (!a || a.x === undefined) return false;
       const z = (a.z || 0) + (a.h || 14);
-      switch (a.kind) {
+      switch (/^(hona|ko|and|tupp)/.test(a.kind) ? a.kind.replace(/\d$|unge$/, '') : a.kind) {
         case 'katt': a.jump(); if (!a.on) { a.act('sta', 2); a.rest = 'sta'; } emit('hjarta', a.x, a.y, z); sound('katt', a.x); break;
         case 'hund': a.path = []; a.jump(); a.act('vifta', 2.4); emit('hjarta', a.x, a.y, z); sound('hund', a.x); break;
         case 'hona': case 'tupp': for (const h of hens) if (Math.hypot(h.x - a.x, h.y - a.y) < 1.4) shoo(h, { x: a.x + rnd(-0.1, 0.1), y: a.y + 0.1 }); sound('hona', a.x); break;
@@ -541,7 +547,7 @@ export function createAmbient({ flowers = [], reduced = false, sound = () => {},
           if (s) put(s, boat.x, boat.y, Math.sin(boat.bob * 1.7) > 0 ? 1 : 0, crew ? 'studenter' : 'eka', null);
         } catch { /* not drawn yet */ }
       }
-      if (night > 0.35 && !me.hidden) lamp(me.x, me.y, 12, 26, '#f9d552', 'lampa');
+      if (night > 0.35 && !me.hidden) lamp(me.x, me.y, 12, 24, '#f9d552', 'lampa', 0.55);
     },
   };
 }

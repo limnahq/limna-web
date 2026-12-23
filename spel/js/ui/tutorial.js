@@ -10,21 +10,28 @@ const load = () => { try { return { sett: [], av: false, ...JSON.parse(localStor
 export function mount(root, game) {
   const mem = load(), save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch { /* private mode: hints come back next time */ } };
   const see = () => game.sim.see;
-  const $ = (tips) => [...root.querySelectorAll(`[data-tips="${tips}"]`)].find((e) => e.getClientRects().length) || null;
+  const $ = (tips) => [...root.querySelectorAll(`[data-tips="${tips}"]`)].find((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden') || null;
 
   // ---- what is true right now ----
+  // Worked out on demand: a look at the plan is a small simulation, and most of
+  // the time no hint needs it.
   function look() {
-    const h = see().hud(game.state), p = see().plan(game.state), fields = see().fields(game.state).filter((f) => f.owned);
-    const tonight = p.nights.find((n) => n.now), jobs = (n) => (n ? n.rows.flatMap((r) => r.jobs) : []);
-    return {
-      h, p, fields, tonight, jobs, open: root.dataset.falt || null, plan: root.dataset.plan, panel: root.querySelector('.pl'),
-      first: h.year === 1, w: h.week, plans: h.phase === 'plan', runs: h.phase === 'spel',
-      dry: [...fields].filter((f) => f.crop && !f.ripe).sort((a, b) => b.dry - a.dry)[0],
-      empty: fields.find((f) => !f.crop && f.canSow.some((c) => !c.disabled)),
-      mm: (id) => (tonight ? p.cells[id]?.[tonight.i]?.mm || 0 : 0),
-      twin: p.nights.find((n) => !n.past && n.rows.some((r) => r.jobs.length > 1)),
-      night: h.hour >= 21 || h.hour < 5,
+    const h = see().hud(game.state), got = {};
+    const lazy = {
+      p: () => see().plan(game.state),
+      fields: () => see().fields(game.state).filter((f) => f.owned),
+      tonight: () => c.p.nights.find((n) => n.now),
+      dry: () => c.fields.filter((f) => f.crop && !f.ripe).sort((a, b) => b.dry - a.dry)[0],
+      empty: () => c.fields.find((f) => !f.crop && f.canSow.some((x) => !x.disabled)),
+      twin: () => c.p.nights.find((n) => !n.past && n.rows.some((r) => r.jobs.length > 1)),
     };
+    const c = {
+      h, open: root.dataset.falt || null, first: h.year === 1, w: h.week, plans: h.phase === 'plan', runs: h.phase === 'spel', night: h.hour >= 21 || h.hour < 5,
+      jobs: (n) => (n ? n.rows.flatMap((r) => r.jobs) : []),
+      mm: (id) => (c.tonight ? c.p.cells[id]?.[c.tonight.i]?.mm || 0 : 0),
+    };
+    for (const k in lazy) Object.defineProperty(c, k, { get: () => (k in got ? got[k] : (got[k] = lazy[k]())) });
+    return c;
   }
 
   // ---- the hints, in order. `when` opens one, `done` closes it for good, `hold` = seconds a "just look" hint stays ----
@@ -33,10 +40,10 @@ export function mount(root, game) {
     // year 1, week 1: one field, one giva, one night
     { id: 'torr', when: (c) => c.first && c.w === 0 && c.plans && c.dry, to: (c) => ({ field: c.dry.id }), text: (c) => `${c.dry.name} är torr. Tryck på fältet.`, done: (c) => c.open === c.dry.id || c.mm(c.dry.id) > 0 },
     { id: 'tjugo', when: (c) => c.first && c.w === 0 && c.plans && c.dry, to: (c) => ({ el: $('dos-20') || (c.tonight && $(`ruta-${c.dry.id}-${c.tonight.i}`)) }), text: () => ($('dos-20') ? 'Ge 20 mm i natt.' : 'Tryck tills det står 20.'), done: (c) => c.mm(c.dry.id) >= 20 },
-    { id: 'stang', when: (c) => c.first && c.w === 0 && c.plans && c.open && covered(), to: () => ({ el: $('falt-stang') }), text: () => 'Bra. Tillbaka till planen.', done: (c) => !c.open || !covered(), skipIf: (c) => !c.open || !covered() },
-    { id: 'kor', when: (c) => c.first && c.w === 0 && c.plans, to: () => ({ el: $('kor') }), text: () => 'Kör veckan när du är nöjd.', done: (c) => c.runs },
-    { id: 'morknar', when: (c) => c.first && c.w === 0 && c.runs && c.night && c.jobs(c.tonight).length > 0 && !!c.h.now, to: (c) => ({ field: c.jobs(c.tonight)[0].field }), text: () => 'Jorden mörknar där vattnet landar.', hold: 4 },
-    { id: 'sjunker', when: (c) => c.first && c.w === 0 && c.runs && c.night && !!c.h.now, to: () => ({ el: $('damm') }), text: () => 'Och dammen sjunker lika mycket.', hold: 4 },
+    { id: 'stang', when: (c) => c.first && c.w === 0 && c.plans && c.open && covered(), to: () => ({ el: $('falt-stang') }), text: () => 'Bra. Tillbaka till planen.', done: (c) => !c.open || !covered() },
+    { id: 'kor', when: (c) => c.first && c.w === 0 && c.plans && !covered(), to: () => ({ el: $('kor') }), text: () => 'Kör veckan när du är nöjd.', done: (c) => c.runs },
+    { id: 'morknar', when: (c) => c.first && c.w === 0 && c.runs && c.night && !!c.h.now && c.jobs(c.tonight).length > 0, to: (c) => ({ field: c.jobs(c.tonight)[0]?.field }), text: () => 'Jorden mörknar där vattnet landar.', hold: 2.8 },
+    { id: 'sjunker', when: (c) => c.first && c.w === 0 && c.runs && mem.sett.includes('morknar'), to: () => ({ el: $('damm') }), text: () => 'Och dammen sjunker lika mycket.', hold: 4 },
     { id: 'morgon', when: (c) => c.first && c.w === 0 && c.runs && !c.night && c.tonight?.i > 0, to: () => ({ el: $('planknapp') }), text: () => 'Planen går alltid att ändra.', hold: 5 },
     // week 2: something new in the ground, and sand
     { id: 'tomt', when: (c) => c.first && c.w === 1 && c.plans && c.empty, to: (c) => ({ field: c.empty.id }), text: (c) => `${c.empty.name} är tom. Tryck för att så.`, done: (c) => !c.empty || c.open === c.empty.id },
@@ -51,8 +58,8 @@ export function mount(root, game) {
     // whenever it happens first
     { id: 'skorda', when: (c) => (c.plans || c.runs) && c.fields.some((f) => f.ripe), to: (c) => ({ field: c.fields.find((f) => f.ripe).id }), text: () => 'Moget. Svep över fältet.', done: (c) => !c.fields.some((f) => f.ripe) },
   ];
-  // On phones the field panel lies on top of the plan.
-  const covered = () => { const a = root.querySelector('.fa:not([hidden])')?.getBoundingClientRect(), b = root.querySelector('.pl:not([hidden])')?.getBoundingClientRect(); return !!(a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom); };
+  // On phones the field panel stands in front of the plan.
+  const covered = () => { const b = root.querySelector('.pl:not([hidden])'); return !!b && getComputedStyle(b).visibility === 'hidden'; };
 
   // ---- drawing ----
   const hands = [handArt(false), handArt(true)];
@@ -64,7 +71,7 @@ export function mount(root, game) {
 
   let active = null, since = 0, ctx = null;
   function pick() {
-    if (mem.av || !game.state || game.state.mode === 'dagens' || document.querySelector('dialog[open]')) { active = null; return; }
+    if (mem.av || mem.sett.length === HINTS.length || !game.state || game.state.mode === 'dagens' || document.querySelector('dialog[open]')) { active = null; return; }
     ctx = look();
     if (active) {
       const t = (performance.now() - since) / 1000;
@@ -103,10 +110,11 @@ export function mount(root, game) {
     const hy = Math.round(above ? t.top - hh - 2 - bob : t.bottom + 2 + bob);
     show(hands[0], !above); show(hands[1], above);
     for (const h of hands) h.style.transform = `translate(${hx}px, ${hy}px)`;
+    const hud = root.querySelector('.hud-tid')?.getBoundingClientRect().bottom || 0;
     const bx = Math.round(Math.max(m, Math.min(innerWidth - bw - m, cx - bw / 2))), by = Math.round(above ? t.top - hh - bh - 6 : t.bottom + hh + 6);
-    bubble.style.transform = `translate(${bx}px, ${Math.max(m, by)}px)`;
+    bubble.style.transform = `translate(${bx}px, ${Math.max(t.map ? hud + 6 : m, by)}px)`;
   }
-  setInterval(() => { if (!document.hidden) pick(); }, 200);
+  setInterval(() => { if (!document.hidden) pick(); }, 250);
   (function frame() { requestAnimationFrame(frame); if (!document.hidden && (active || !box.hidden)) place(); })();
 
   return {

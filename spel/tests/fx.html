@@ -100,9 +100,6 @@ const SHEETS = {
 const add = (s, name) => { const f = document.createElement('figure'); f.append(s.c, Object.assign(document.createElement('figcaption'), { textContent: name || '' })); document.getElementById('ut').append(f); };
 if (q.get('sheet')) {
   for (const s of SHEETS[q.get('sheet')]) add(studio({ ...base, scale: num('scale', 1), ...s }), s.name);
-} else if (q.has('bench')) {
-  const s = studio(base), n = 300, t0 = performance.now(); for (let i = 0; i < n; i++) { s.step(1 / 60); s.fx.drawGround(s.c.getContext('2d'), { x: 0, y: 0, w: 1, h: 1 }, s.world); }
-  add(s, 'bench');
 } else {
   const s = studio(base); add(s);
   const ctl = document.getElementById('ctl'), W = s.world.weather;

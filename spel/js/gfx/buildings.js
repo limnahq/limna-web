@@ -32,7 +32,9 @@ const fine = (r) => {
   o.forEach((c, i) => { if (i % 2) WHERE.set(pack(c), [o, i, 2]); });
   return o;
 };
-const THATCH2 = fine(THATCH), METAL2 = fine(METAL), WHITE2 = fine(WHITE), FALU2 = fine(FALU), TILE2 = fine(TILE), LEAF2 = fine(LEAF);
+const THATCH2 = fine(THATCH), METAL2 = fine(METAL), WHITE2 = fine(WHITE), TILE2 = fine(TILE), WOOD2 = fine(WOOD);
+// snow: warm where the sky lights it, blue in the hollows, so it never reads as whitewash
+const SNOW = fine([WHITE[1], mix(WHITE[2], BLUE[4], 0.45), mix(WHITE[4], BLUE[4], 0.5), mix(WHITE[5], BLUE[4], 0.28), mix(WHITE[5], BLUE[4], 0.1), WHITE[5]]);
 const MOSS = [mix(THATCH[2], PAL.algae[2], 0.35), mix(THATCH[2], PAL.algae[2], 0.7)];
 const RUST = [mix(METAL[2], TILE[1], 0.6), mix(METAL[3], TILE[2], 0.55)];
 const qt = (v) => Math.round(v * 4) / 4;                       // footprints snap to quarter tiles = whole pixels
@@ -159,14 +161,14 @@ const thatchTex = (seed, base = 3, { ridge = 8, moss = true, sticks = true } = {
   }
   return at(THATCH2, t);
 };
-/** Clay pantiles: 4 px columns, 5 px courses with a rounded lower lip. */
-const pantileTex = (seed, r = TILE, base = 3) => (iu, iv, span) => {
-  if (iv < 2) return at(r, iv ? base - 1 : base + 1);
+/** Clay pantiles: 4 px columns, 5 px courses with a rounded lower lip. Tile to tile they differ by half a step. */
+const pantileTex = (seed, base = 3) => (iu, iv) => {
+  if (iv < 2) return at(TILE2, base * 2 + (iv ? -2 : 2));
   const col = Math.floor(iu / 4), i = iu - col * 4, row = Math.floor((iv - 2) / 5), j = iv - 2 - row * 5, n = noise2(col, row, seed);
-  const d = n > 0.93 ? 1 : n < 0.13 ? -1 : 0;
-  if (i === 3) return at(r, base - 2);
-  if (j === 4) return at(r, base - 2 + (i === 1 ? 1 : 0));
-  return at(r, base - (i === 2 ? 1 : 0) + (i === 0 && j < 2 ? 1 : 0) * (n > 0.4 ? 1 : 0) + d);
+  const d = n > 0.86 ? 1 : n < 0.16 ? -1 : 0;
+  if (i === 3) return at(TILE2, base * 2 - 3);
+  if (j === 4) return at(TILE2, base * 2 - (i === 1 ? 2 : 3));
+  return at(TILE2, base * 2 + d - (i === 2 ? 1 : 0) + (i === 0 && j < 2 ? 1 : 0));
 };
 /** Corrugated sheets: ribs, joints, a few rust runs that start at a joint. */
 const sheetTex = (seed, base = 3, { rust = 0.1, joint = 13, rib = 4 } = {}) => (iu, iv) => {
@@ -181,13 +183,16 @@ const sheetTex = (seed, base = 3, { rust = 0.1, joint = 13, rib = 4 } = {}) => (
 const snowTex = (under, seed, { base = 5, edge = 3, melt = 0.86 } = {}) => (iu, iv, span) => {
   const lip = span - edge - Math.round(vnoise(iu, 3, 6, seed) * 5);
   if (iv >= lip) return under(iu, iv, span);
-  if (iv >= lip - 3) return at(WHITE2, base * 2 - [2, 4, 6][Math.floor(iv - lip + 3)]);
+  if (iv >= lip - 3) return at(SNOW, base * 2 - [2, 4, 6][Math.floor(iv - lip + 3)]);
   const n = vnoise(iu * 0.7, iv * 1.3, 11, seed + 1);
   if (n > melt && iv > 9) return under(iu, iv, span);
-  if (n > melt - 0.06 && iv > 9) return at(WHITE2, base * 2 - 4);
+  if (n > melt - 0.06 && iv > 9) return at(SNOW, base * 2 - 4);
   const deep = iv / span > 0.62 ? 1 : 0;                       // the pillow turns away from the sky lower down
-  return at(WHITE2, base * 2 - deep - (n < 0.36 ? 2 : n < 0.42 ? 1 : 0));
+  return at(SNOW, base * 2 - deep - (n < 0.36 ? 2 : n < 0.42 ? 1 : 0));
 };
+
+const shadows = new Map();
+let plot = '';                                                 // kind and size being built, key of the shared shadow
 
 // ---- the site: one sprite under construction -------------------------------------
 class Site {
@@ -252,17 +257,24 @@ class Site {
   }
   /** A volume that casts shadow: rect r0 at z0 tapering to r1 at z1 (tiles, px). */
   vol(r0, z0, z1, r1 = r0) { this.vols.push([r0, z0, z1, r1]); return this; }
+  /** Same for a round thing: centre in tiles, radius in screen px, tapering to R1. */
+  volRound(cx, cy, R0, z0, z1, R1 = R0) { this.vols.push([null, z0, z1, null, cx, cy, R0, R1]); return this; }
   /** Dark line round the shape: ink below and to the right, the darkest tone of the local colour on lit sides. */
   outline() { selout(this.px); return this; }
   shadow() {
+    if (shadows.has(plot)) return shadows.get(plot);            // same volumes summer, winter, lit and in every frame
     const reach = 1 / 46;                                      // tiles of shadow per px of height
-    const s = new Px(this.px.w + 40, this.px.h + 24), P = (x, y) => [this.ox + (x - y) * 16, this.oy + (x + y) * 8];
-    for (const [a, z0, z1, b] of this.vols) for (let z = z0; z <= z1; z += 2) {
-      const t = z1 > z0 ? (z - z0) / (z1 - z0) : 0, r = a.map((v, i) => v + (b[i] - v) * t), o = z * reach;
+    const dark = pack('#1a1838'), s = new Px(this.px.w + 40, this.px.h + 24), P = (x, y) => [this.ox + (x - y) * 16, this.oy + (x + y) * 8];
+    for (const [a, z0, z1, b, cx, cy, R0, R1] of this.vols) for (let z = z0; z <= z1; z += 2) {
+      const t = z1 > z0 ? (z - z0) / (z1 - z0) : 0, o = z * reach;
+      if (!a) { const [x, y] = P(cx + o, cy), R = R0 + (R1 - R0) * t; if (R > 1) s.ellipse(x, y, R, R / 2, dark); continue; }
+      const r = a.map((v, i) => v + (b[i] - v) * t);
       if (r[2] - r[0] < 0.03 || r[3] - r[1] < 0.03) continue;
-      s.poly([P(r[0] + o, r[1]), P(r[2] + o, r[1]), P(r[2] + o, r[3]), P(r[0] + o, r[3])], '#1a1838');
+      s.poly([P(r[0] + o, r[1]), P(r[2] + o, r[1]), P(r[2] + o, r[3]), P(r[0] + o, r[3])], dark);
     }
-    return softShadow(s, this.cx, this.cy);
+    const out = softShadow(s, this.cx, this.cy);
+    shadows.set(plot, out);
+    return out;
   }
   done(extra = {}) {
     const p = this.px;
@@ -301,7 +313,7 @@ function snowTop(px, thick = 2, skip = null) {
   const o = [];
   for (let x = 0; x < px.w; x++) for (let y = 0; y < px.h; y++) {
     if (!px.has(x, y) || px.has(x, y - 1) || (skip && skip(x, y))) continue;
-    for (let k = 0; k < thick; k++) if (px.has(x, y + k)) o.push(x, y + k, k === thick - 1 && thick > 1 ? WHITE[4] : WHITE[5]);
+    for (let k = 0; k < thick; k++) if (px.has(x, y + k)) o.push(x, y + k, k === thick - 1 && thick > 1 ? SNOW[7] : SNOW[10]);
   }
   for (let i = 0; i < o.length; i += 3) px.set(o[i], o[i + 1], o[i + 2]);
 }
@@ -314,14 +326,26 @@ function tufts(s, a, b, seed, { winter = false, density = 0.5, flowers = null } 
     const x = Math.round(x0 + ((x1 - x0) * i) / n), y = Math.round(y0 + ((y1 - y0) * i) / n);
     if (winter) {
       const h = 1 + Math.round(vnoise(i, 0, 6, seed) * 3);
-      for (let k = 0; k < h; k++) s.px.set(x, y - k, k === h - 1 ? WHITE[5] : WHITE[4]);
-      s.px.set(x, y + 1, WHITE[3]);
+      for (let k = 0; k < h; k++) s.px.set(x, y - k, k === h - 1 ? SNOW[10] : SNOW[8]);
+      s.px.set(x, y + 1, SNOW[5]);
       continue;
     }
     if (vnoise(i, 0, 5, seed) < 1 - density) continue;
     const h = 1 + Math.floor(rnd() * 3.4);
     for (let k = 0; k < h; k++) s.px.set(x, y - k, k === h - 1 && h > 1 ? GRASS[3] : k ? GRASS[2] : GRASS[1]);
     if (flowers && h > 2 && rnd() < 0.4) s.px.set(x, y - h, flowers[Math.floor(rnd() * flowers.length)]);
+  }
+}
+/** The same round the foot of a round building, along its front. */
+function tuftsRound(s, cx, cy, R, seed, { winter = false, density = 0.6, flowers = null, from = -0.95, to = 0.75 } = {}) {
+  const rnd = rng(seed), [x0, y0] = s.p(cx, cy);
+  for (let dx = Math.ceil(R * from); dx <= R * to; dx++) {
+    const x = x0 + dx, y = y0 + Math.round((Math.sqrt(R * R - dx * dx)) / 2);
+    if (winter) { const h = 1 + Math.round(vnoise(dx, 0, 6, seed) * 3); for (let k = -1; k < h; k++) s.px.set(x, y - k, k < 0 ? SNOW[5] : k === h - 1 ? SNOW[10] : SNOW[8]); continue; }
+    if (vnoise(dx, 0, 5, seed) < 1 - density) continue;
+    const h = 1 + Math.floor(rnd() * 3.4);
+    for (let k = 0; k < h; k++) s.px.set(x, y - k, k === h - 1 && h > 1 ? GRASS[3] : k ? GRASS[2] : GRASS[1]);
+    if (flowers && h > 2 && rnd() < 0.5) s.px.set(x, y - h, flowers[Math.floor(rnd() * flowers.length)]);
   }
 }
 /** Hollyhock: the flower of every Scanian house wall. */
@@ -392,7 +416,7 @@ function langa(w, d, { winter, lit }) {
   for (const x of [0, 12, 26, D - 2]) post(g, x, G - H + 2, G - 3);
   g.rect(0, G - 5, D, 2, (i, j) => WOOD[j ? 1 : 2]);
   g.rect(2, G - 15, 10, 1, WOOD[2]); g.rect(28, G - 15, D - 30, 1, WOOD[2]);
-  for (let i = 0; i < 9; i++) { g.set(2 + i, G - 6 - i, WOOD[2]); g.set(3 + i, G - 6 - i, WOOD[1]); g.set(D - 3 - i, G - 6 - i, WOOD[1]); g.set(D - 4 - i, G - 6 - i, WOOD[2]); }
+  for (let i = 0; i < 9; i++) { g.set(2 + i, G - 6 - i, WOOD[2]); g.set(3 + i, G - 6 - i, WOOD[1]);  }
   win(g, 16, G - 20, { frame: FR, lit, winter, curtain: true });
   win(g, 16, G - H - 13, { ph: 2, frame: FR, lit, winter, r: 9 });
   footing(g, 0, D, 3, 77, 3);
@@ -416,6 +440,9 @@ function langa(w, d, { winter, lit }) {
 
   // roof: a thick slab of straw
   const o = 0.125, seed = 41, zE = H - 3, T = 4, tex = thatchTex(seed), roof = winter ? snowTex(tex, 6, { edge: 4 }) : tex;
+  const verge = new Elev(D + 4, H + rise + 4), under = new Elev(D + 4, H + rise + 4), rk = (u) => zE + rake(u, D + 4, 1.5);
+  for (let u = 0; u < verge.w; u++) for (let j = -1; j < 2; j++) under.set(u, under.h - rk(u) + j, winter ? SNOW[10] : THATCH[3]);
+  s.wallX(under, s.w + o, s.d + o);
   s.slope('x', -o, s.w + o, s.d / 2, H + rise, s.d + o, zE, roof);
   const eave = new Elev(W + 4, T + 2);
   for (let u = 0; u < eave.w; u++) {
@@ -424,9 +451,8 @@ function langa(w, d, { winter, lit }) {
     if (winter && u % 7 === 3) for (let j = 0; j < 2 + (u % 3); j++) eave.set(u, Math.min(T + 1, drop + j - 1), j ? BLUE[4] : WHITE[5]);
   }
   s.wallY(eave, -o, s.d + o, zE - T - 2);
-  const verge = new Elev(D + 4, H + rise + 2);
   for (let u = 0; u < verge.w; u++) {
-    const zt = Math.floor(H + (Math.min(u + 0.5, D + 4 - u - 0.5) - 2) * 1.5), n = 7;
+    const zt = rk(u), n = 7;
     for (let j = 0; j < n; j++) {
       const c = j === 0 ? (winter ? WHITE[4] : THATCH[3]) : winter && j < 3 ? WHITE[3] : j === n - 1 ? THATCH[0] : (j === 3 || noise2(u >> 1, j, 4) > 0.8) ? THATCH[2] : THATCH[1];
       verge.set(u, verge.h - zt + j, c);
@@ -442,12 +468,16 @@ function langa(w, d, { winter, lit }) {
     const z = arch(u);
     if (z <= main(yf - k)) continue;
     const n = noise2(u, k >> 3, 77), t = 7 + (u < -4 ? 0 : u > 5 ? -2 : u > 11 ? -3 : 0) + (n < 0.16 ? -1 : n > 0.9 ? 1 : 0);
-    const c = winter ? at(WHITE2, u > 5 ? 8 : 10) : at(THATCH2, t);
+    const c = winter ? at(SNOW, u > 5 ? 7 : 10) : at(THATCH2, t);
     plot(mid + u, yf - k, z, c); plot(mid + u, yf - k, z - 1, c);
   }
-  for (let k = 0; k < 9; k++) for (let i = 0; i < 4; i++) {     // its shade on the roof behind
-    const [a, b] = s.p((mid + 11 + i) / 16, (yf - k - 1) / 16, main(yf - k - 1)); s.px.set(a, b, dim(s.px.get(a, b), 1));
+  const dusk = new Set();                                        // its shade on the roof beside it
+  for (let k = 0; k < 20; k++) for (let i = 0; i < 10 - k * 0.3; i++) {
+    const yp = yf - k / 2, [a, b] = s.p((mid + 11 + i / 2 - k * 0.18) / 16, yp / 16, main(yp));
+    if (main(yp) > arch(11 + i / 2 - k * 0.18)) dusk.add(b * s.px.w + a);
   }
+  const soft = new Map((winter ? SNOW : THATCH2).map((c, i, r) => [pack(c), pack(r[Math.max(0, i - 1)])]));
+  for (const q of dusk) s.px.d[q] = soft.get(s.px.d[q]) || s.px.d[q];
   const ey = new Elev(half * 2 + 1, 26);
   for (let i = 0; i < ey.w; i++) {
     const a = i - half, zt = Math.round(arch(a) - z0), low = Math.round(main(yf) - z0);
@@ -473,7 +503,7 @@ function langa(w, d, { winter, lit }) {
     const hh = (x, h, r, n) => { const [a, b] = s.p(x, s.d + 0.16); hollyhock(s.px, a, b, h, r, n); };
     hh(1.02, 20, PINK, 1); hh(1.28, 16, RED, 2); hh(1.5, 22, YELLOW, 3); hh(3.72, 21, RED, 4); hh(3.98, 24, PINK, 5); hh(4.2, 17, PURPLE, 6);
     const [cx, cy] = s.p(s.w, 0.62);
-    climber(s.px, cx, cy - 30, 11, 30, (a, b) => 0.2 + b * 0.75 - Math.abs(a - 0.6) * (1.1 - b * 0.4), 14, { bloom: PINK });
+    climber(s.px, cx, cy - 31, 11, 31, (a, b) => (b > 0.12 + Math.abs(a - 0.72) * 0.95 + vnoise(a * 9, 0, 3, 8) * 0.18 ? 0.86 : 0), 14, { bloom: PINK });
     s.prop(2.12, s.d + 0.42, 0, POT, LEG); s.prop(3.2, s.d + 0.42, 0, POT, { ...LEG, R: PINK[3], p: PINK[4] });
   } else { s.prop(2.12, s.d + 0.42, 0, POT_SNOW, LEG); s.prop(3.2, s.d + 0.42, 0, POT_SNOW, LEG); }
   s.prop(s.w + 0.3, s.d - 0.24, 0, winter ? ['.SSSS.', ...BARREL.slice(1)] : BARREL_WATER, LEG);
@@ -532,12 +562,15 @@ function lada(w, d, { winter, lit }) {
   // roof
   const o = 0.125, kt = k1 / 16, tex = sheetTex(17, 2, { rust: 0.05, joint: 14 }), tex2 = sheetTex(18, 3, { rust: 0.05, joint: 17 });
   const snow = (t, n, m) => (winter ? snowTex(t, n, { base: 4, edge: 3, melt: m }) : t);
+  const lip = new Elev(W + 4, R + 4);                            // closes the seam between roof and barge board
+  for (let u = lip.w >> 1; u < lip.w; u++) { const t = lip.w - u - 0.5 - 2, zt = Math.floor(prof(t)); for (let j = -2; j < 2; j++) lip.set(u, lip.h - zt + j, winter ? SNOW[t < k1 ? 8 : 10] : METAL[t < k1 ? 2 : 3]); }
+  s.wallY(lip, -o, s.d + o);
   s.slope('y', -o, s.d + o, s.w - kt, zk, s.w + o, H - 5, snow(tex, 5, 0.8));
   s.slope('y', -o, s.d + o, s.w / 2, R, s.w - kt, zk, winter ? snowTex(tex2, 8, { base: 5, edge: 0, melt: 2 }) : tex2);
   const v = new Elev(W + 4, R + 2);
   for (let u = 0; u < v.w; u++) {
     const t = Math.min(u + 0.5, v.w - u - 0.5) - 2, zt = Math.floor(prof(t)), n = t < k1 ? 5 : 3;
-    for (let j = 0; j < n; j++) v.set(u, v.h - zt + j, winter && j < 2 ? WHITE[5] : j === n - 1 ? WHITE[2] : u < v.w / 2 ? WHITE[5] : WHITE[4]);
+    for (let j = 0; j < n; j++) v.set(u, v.h - zt + j, winter && j < 2 ? SNOW[10] : j === n - 1 ? WHITE[2] : u < v.w / 2 ? WHITE[5] : WHITE[4]);
   }
   s.wallY(v, -o, s.d + o);
 
@@ -549,24 +582,27 @@ function lada(w, d, { winter, lit }) {
 
   // weather vane: a cock on a rod
   const [vx, vy] = s.p(s.w / 2, s.d - 0.6, R);
-  s.px.text(vx - 6, vy - 17, ['.kk......r...', 'kkkk....kkk..', 'kk.kk..kkkkGG', '.k.kkkkkkk...', '....kkkkk....', '.....kkk.....', '......k......', '..k...k....k.', '.kkkkkkkkkkkk', '..k...k....k.', '......k......', '......k......', '......k......', '......k......', '......k......', '......k......', '......k......', '.....kkk.....'], { k: METAL[0], G: GOLD[1], r: RED[2] });
+  s.px.text(vx - 6, vy - 18, ['.........r...', 'gg.......GG..', 'gGg.....GGGy.', 'ggGg...gGg...', 'g.gGGGGGGg...', '...gGGGGg....', '....gggg.....', '......k......', '......k......', '..k...k...k..', 'nkkkkkkkkkkkn', '..k...k...k..', '......k......', '......k......', '......k......', '......k......', '......k......', '.....kkk.....'], { k: METAL[1], n: METAL[3], g: GOLD[1], G: GOLD[2], y: YELLOW[2], r: RED[3] });
 
   s.vol([0, 0, s.w, s.d], 0, H).vol([-o, -o, s.w + o, s.d + o], H - 4, zk, [kt, -o, s.w - kt, s.d + o]).vol([kt, -o, s.w - kt, s.d + o], zk, R, [s.w / 2, -o, s.w / 2 + 0.05, s.d + o]);
   s.outline();
 
   tufts(s, [0, s.d + 0.06], [0.6, s.d + 0.06], 4, { winter, density: 0.7 }); tufts(s, [2.9, s.d + 0.06], [s.w, s.d + 0.06], 5, { winter, density: 0.7 });
   tufts(s, [s.w + 0.06, s.d], [s.w + 0.06, 0], 12, { winter, density: 0.55, flowers: [YELLOW[3], WHITE[5]] });
-  const [lx, ly] = s.p(s.w + 0.3, s.d - 1.25); ladder(s.px, lx, ly, 26);
+  const [lx, ly] = s.p(s.w + 0.3, s.d - 1.0); ladder(s.px, lx, ly, 26);
+  s.prop(3.24, s.d + 0.5, 0, WHEELBARROW, winter ? { ...LEG, L: SNOW[10], G: SNOW[10] } : LEG);
   s.prop(0.34, s.d + 0.3, 0, CAN, LEG); s.prop(0.66, s.d + 0.42, 0, CAN, LEG);
   return s.done();
 }
 
 // ---- shared house body: ridge along x, gable in shade on the right -----------------------
+/** Height of a rake over its low end, in px, for column u of n. Paired with the shear in wallX so the line steps evenly. */
+const rake = (u, n, pitch) => (u < n / 2 ? Math.floor(pitch * u) : Math.floor(pitch * (n - 1 - u) + 0.5));
 /**
  * front(e) and gable(e) paint the two visible elevations (e.h = wall height, gable is taller).
  * pitch = px of rise per px of depth (1.5 steep, 0.5 low). verge = [light, dark] colour of the barge board.
  */
-function gabled(s, { x = 0, y = 0, w = s.w, d = s.d, z = 0, H, pitch = 1.5, over = 0.125, front, gable, roof, snow = null, verge = [WHITE[4], WHITE[2]], vergeH = 3, fascia = [WHITE[4], WHITE[2]] }) {
+function gabled(s, { x = 0, y = 0, w = s.w, d = s.d, z = 0, H, pitch = 1.5, over = 0.125, front, gable, roof, snow = null, verge = [WHITE[4], WHITE[2]], vergeH = 3, fascia = [WHITE[4], WHITE[2]], lip = snow ? SNOW[10] : METAL[2] }) {
   const W = Math.round(w * 16), D = Math.round(d * 16), rise = (D / 2) * pitch, o = over, drop = Math.round(o * 16 * pitch), zE = z + H - drop;
   const g = new Elev(D, H + rise); gable(g, g.h - H);
   g.shade(0, g.h, 1);
@@ -578,16 +614,15 @@ function gabled(s, { x = 0, y = 0, w = s.w, d = s.d, z = 0, H, pitch = 1.5, over
   f.shade(0, hid + 2, 1); f.shade(0, hid, 1);
   s.wallY(f, x, y + d, z);
   const m = y + d / 2, R = z + H + rise, tex = snow ? snow(roof) : roof;
+  const n = D + Math.round(o * 32), v = new Elev(n, H + rise + 2), under = new Elev(n, H + rise + 4), zt = (u) => zE - z + rake(u, n, pitch);
+  for (let u = 0; u < n; u++) for (let j = -1; j < 2; j++) under.set(u, under.h - zt(u) + j, lip);   // closes the seam between roof and barge board
+  s.wallX(under, x + w + o, y + d + o, z);
   if (pitch < 1) s.slope('x', x - o, x + w + o, m, R, y - o, zE, tex);
   s.slope('x', x - o, x + w + o, m, R, y + d + o, zE, tex);
   const e = new Elev(W + Math.round(o * 32), fascia.length);
   fascia.forEach((c, j) => e.rect(0, j, e.w, 1, c));
   s.wallY(e, x - o, y + d + o, zE - fascia.length);
-  const n = D + Math.round(o * 32), v = new Elev(n, H + rise + 2);
-  for (let u = 0; u < n; u++) {
-    const zt = Math.floor(H + (Math.min(u + 0.5, n - u - 0.5) - o * 16) * pitch);
-    for (let j = 0; j < vergeH; j++) v.set(u, v.h - zt + j, snow && j === 0 ? WHITE[5] : j === vergeH - 1 ? verge[1] : verge[0]);
-  }
+  for (let u = 0; u < n; u++) for (let j = 0; j < vergeH; j++) v.set(u, v.h - zt(u) + j, snow && j === 0 ? SNOW[10] : j === vergeH - 1 ? verge[1] : verge[0]);
   s.wallX(v, x + w + o, y + d + o, z);
   s.vol([x, y, x + w, y + d], z, z + H).vol([x - o, y - o, x + w + o, y + d + o], zE, R, [x - o, m - 0.03, x + w + o, m + 0.03]);
   return { ridge: R, eave: zE, mid: m };
@@ -615,14 +650,15 @@ function silo(w, d, { winter }) {
     let t = 3 + roundTone(fx);
     if (k === 0) return at(METAL, t - 1);
     if (k === 1) return at(METAL, t + 1);
-    if (noise2(dx >> 1, Math.floor(z / 9), 6) > 0.93 && k > 3) return at(TILE, fx > 0.3 ? 0 : 1);
+    const n = noise2(dx, Math.floor((z - 3) / 9), 6);           // rust runs down from the hoops
+    if (n > 0.9 && k > 8 - (n - 0.9) * 60) return RUST[fx > 0.3 ? 0 : 1];
     return at(METAL2, t * 2 + (vnoise(dx, z, 6, 3) > 0.7 ? 1 : 0));
   });
   // dome in gores
   const dome = (z) => R * Math.sqrt(Math.max(0, 1 - ((z - H) / 12) ** 2));
   turned(s, c, c, H, H + 11, (z) => dome(z) + (z === H ? 1 : 0), (fx, z) => {
     if (z === H) return at(METAL, 2 + roundTone(fx));
-    if (winter && z > H + 2) return at(WHITE2, 10 + roundTone(fx) * 2);
+    if (winter && z > H + 2) return at(SNOW, 10 + roundTone(fx) * 2);
     const seam = [-0.62, 0.02, 0.6].some((a) => Math.abs(fx - a) < 0.07);
     return at(METAL, 4 + roundTone(fx) - (seam ? 1 : 0));
   });
@@ -635,10 +671,9 @@ function silo(w, d, { winter }) {
     s.px.set(lx + 5, y, METAL[1]); s.px.set(lx + 8, y - 1, METAL[0]);
     if (z % 3 === 0) { s.px.set(lx + 6, y, METAL[1]); s.px.set(lx + 7, y - 1, METAL[1]); }
   }
-  // feed chute
-  s.vol([0.06, 0.06, s.w - 0.06, s.d - 0.06], 0, H).vol([0.06, 0.06, s.w - 0.06, s.d - 0.06], H, H + 12, [c - 0.1, c - 0.1, c + 0.1, c + 0.1]);
+  s.volRound(c, c, R + 1, 0, H).volRound(c, c, R, H, H + 14, 4);
   s.outline();
-  tufts(s, [0.05, s.d - 0.2], [s.w * 0.55, s.d + 0.02], 3, { winter, density: 0.8 });
+  tuftsRound(s, c, c, R + 2, 3, { winter, density: 0.65, flowers: [WHITE[5]] });
   s.prop(0.3, s.d + 0.22, 0, winter ? ['.SSSS.', ...BARREL.slice(1)] : BARREL, LEG);
   return s.done();
 }
@@ -646,36 +681,48 @@ function silo(w, d, { winter }) {
 // ---- pumphus ---------------------------------------------------------------------------------
 function pumphus(w, d, { winter, lit }) {
   const s = new Site(w, d, 46, { r: 26, b: 14 }), W = s.w * 16;
-  // pipe towards the pond, behind the house first
-  const pipe = (y, z) => {
-    s.box(s.w, y, z, 0.7, 0.19, 3, { top: LIMNA[5], left: LIMNA[4], right: LIMNA[2] });
-    s.box(s.w + 0.62, y - 0.04, 0, 0.26, 0.26, z + 4, { top: LIMNA[5], left: LIMNA[4], right: LIMNA[3] });
-    for (const x of [0.12, 0.5]) s.box(s.w + x, y - 0.06, z - 1, 0.1, 0.31, 5, { top: METAL[4], left: METAL[3], right: METAL[1] });
+  // the pressure pipe: out through the gable, down into the ground towards the pond
+  const pipe = () => {
+    const [x, y] = s.p(s.w, 0.56, 9), T = [LIMNA[5], LIMNA[4], LIMNA[3], LIMNA[2]], M = [METAL[4], METAL[3], METAL[2], METAL[1]];
+    for (let i = 0; i < 14; i++) for (let j = 0; j < 4; j++) s.px.set(x + i, y + ((i + 1) >> 1) + j, T[j]);
+    for (let j = 1; j < 10; j++) for (let i = 0; i < 4; i++) s.px.set(x + 11 + i, y + 6 + j + (i > 2 ? 0 : 1), T[i]);
+    const ring = (a) => { for (let i = 0; i < 2; i++) for (let j = -1; j < 5; j++) s.px.set(x + a + i, y + ((a + i + 1) >> 1) + j, i ? M[Math.min(3, (j + 3) >> 1)] : M[Math.max(0, (j + 1) >> 1)]); };
+    ring(0); ring(7);
+    for (let i = -1; i < 5; i++) s.px.rect(x + 11 + i, y + 11 + (i > 2 ? 0 : 1), 1, 2, M[Math.max(0, Math.min(3, i))]);
   };
   gabled(s, {
     H: 21, pitch: 1.5,
     front: (e) => { boards(e, 0, 0, W, e.h, FALU, 2, 4); footing(e, 0, W, 3, 6, 3); e.rect(0, 0, 2, 18, WHITE[5]); e.rect(W - 2, 0, 2, 18, WHITE[4]); door(e, 4, 6, 9, 14, WHITE, 4, { glass: false, frame: WHITE[5] }); win(e, 15, 9, { cols: 1, rows: 2, ph: 2, lit, winter, r: 8 }); },
-    gable: (e, y0) => { const D = e.w; boards(e, 0, 0, D, e.h, FALU, 2, 9); footing(e, 0, D, 3, 8, 3); e.rect(0, y0, 2, 18, WHITE[5]); e.rect(D - 2, y0, 2, 18, WHITE[4]); win(e, 7, y0 + 1, { cols: 1, rows: 1, ph: 3, pw: 4, lit, winter, r: 8 }); },
+    gable: (e, y0) => { const D = e.w; boards(e, 0, 0, D, e.h, FALU, 2, 9); footing(e, 0, D, 3, 8, 3); e.rect(0, y0, 2, 18, WHITE[5]); e.rect(D - 2, y0, 2, 18, WHITE[4]); 
+      // pressure gauge with its lamp
+      e.ellipse(6.5, y0 + 8.5, 3.6, 3.6, METAL[1]); e.ellipse(6.5, y0 + 8.5, 2.6, 2.6, WHITE[5]); e.set(6, y0 + 8, INK); e.set(7, y0 + 7, RED[3]); e.set(8, y0 + 7, RED[3]);
+      e.rect(12, y0 + 3, 4, 4, METAL[1]); e.rect(13, y0 + 4, 2, 2, YELLOW[4]);
+    },
     roof: sheetTex(5, 2, { rust: 0.1, joint: 11 }), snow: winter ? (t) => snowTex(t, 4, { edge: 2 }) : null,
   });
-  pipe(0.5, 6);
-  // the gauge and its lamp, on the gable
-  const [gx, gy] = s.p(s.w, 1.02, 11);
-  s.px.text(gx - 1, gy - 5, ['.kkk.', 'kSSrk', 'kSkSk', 'kSSSk', '.kkk.'], { k: METAL[0], S: WHITE[5], r: RED[3] });
-  const [mx, my] = s.p(0.98, s.d, 17);
-  s.px.rect(mx, my, 3, 3, (i, j) => (j === 0 ? METAL[1] : i === 1 ? (lit ? YELLOW[4] : LIMNA[5]) : lit ? YELLOW[3] : LIMNA[4]));
-  s.light(mx + 1, my + 2, 14, lit ? YELLOW[3] : LIMNA[5]);
-  s.vol([s.w, 0.5, s.w + 0.86, 0.7], 0, 8);
+  pipe();
+  const [mx, my] = s.p(s.w, s.d, 14);                            // relight the lamp: walls in shade are dimmed as a whole
+  for (const [i, j] of [[13, 0], [14, 0], [13, 1], [14, 1]]) s.px.set(mx + i, my - 7 + j, lit ? YELLOW[j ? 3 : 4] : PAL.leaf[j ? 4 : 5]);
+  s.light(mx + 14, my - 6, 12, lit ? YELLOW[3] : LIMNA[5]);
+  s.vol([s.w, 0.44, s.w + 0.8, 0.62], 0, 6);
   s.outline();
   tufts(s, [0, s.d + 0.06], [0.24, s.d + 0.06], 4, { winter, density: 0.8 }); tufts(s, [0.85, s.d + 0.06], [s.w, s.d + 0.06], 5, { winter, density: 0.75 });
-  tufts(s, [s.w + 0.06, s.d], [s.w + 0.06, 0.75], 6, { winter, density: 0.7 }); tufts(s, [s.w + 0.6, 0.86], [s.w + 0.95, 0.8], 8, { winter, density: 0.8 });
+  tufts(s, [s.w + 0.06, s.d], [s.w + 0.06, 0.75], 6, { winter, density: 0.7 }); tufts(s, [s.w + 0.6, 0.72], [s.w + 0.84, 0.62], 8, { winter, density: 0.95 });
   s.prop(1.1, s.d + 0.26, 0, BUCKET, LEG);
   return s.done();
 }
 
 // ---- kvarn: smock mill -------------------------------------------------------------------------
 const MILL_FRAMES = 8;
+const towers = new Map();
 function kvarn(w, d, { winter, lit, frame }) {
+  const key = `${w}|${d}|${winter}|${lit}`;
+  if (!towers.has(key)) towers.set(key, millTower(w, d, { winter, lit }));
+  const t = towers.get(key), s = Object.assign(Object.create(Site.prototype), t.s, { px: new Px(t.s.px.w, t.s.px.h) });
+  s.px.d.set(t.s.px.d);
+  return millSails(s, t.hub, winter, frame);
+}
+function millTower(w, d, { winter, lit }) {
   const s = new Site(w, d, 128, { l: 26, r: 26, b: 12 }), c = s.w / 2, B = 21, H0 = 18, H1 = 66;
   const facet = (fx) => (fx < -0.707 ? 0 : fx < 0 ? 1 : fx < 0.707 ? 0 : -1);
   // stone base, limewashed
@@ -707,15 +754,18 @@ function kvarn(w, d, { winter, lit, frame }) {
   const cap = (z) => 13.5 * Math.pow(Math.max(0, 1 - ((z - H1) / 15) ** 2), 0.6);
   turned(s, c, c, H1 - 1, H1 + 14, (z) => (z < H1 + 1 ? 14 : cap(z)), (fx, z) => {
     if (z < H1 + 1) return at(WHITE, 4 + facet(fx));
-    if (winter && z > H1 + 4) return at(WHITE2, 10 + roundTone(fx) * 2);
+    if (winter && z > H1 + 4) return at(SNOW, 10 + roundTone(fx) * 2);
     return at(LIMNA, 3 + roundTone(fx) + (z > H1 + 11 ? 1 : 0) - ((z - H1) % 4 === 0 ? 1 : 0));
   });
   s.px.rect(X - 1, Y - H1 - 17, 2, 4, GOLD[2]); s.px.set(X - 1, Y - H1 - 18, GOLD[3]);
-  s.vol([0.1, 0.1, s.w - 0.1, s.d - 0.1], 0, H0).vol([0.25, 0.25, s.w - 0.25, s.d - 0.25], H0, H1 + 10, [c - 0.35, c - 0.35, c + 0.35, c + 0.35]);
+  s.volRound(c, c, B, 0, H0).volRound(c, c, 19, H0, H1, 12).volRound(c, c, 13, H1, H1 + 14, 4);
   s.outline();
-  tufts(s, [0.1, s.d - 0.16], [c + 0.4, s.d + 0.1], 3, { winter, density: 0.7, flowers: [YELLOW[3]] });
-  // sails: sampled per pixel so every frame keeps the same weight
-  const sail = new Px(s.px.w, s.px.h), hx = X - 6, hy = Y - H1 + 1, a0 = (frame / MILL_FRAMES) * (Math.PI / 2) + 0.2, L = 45;
+  tuftsRound(s, c, c, B + 1, 3, { winter, density: 0.65, flowers: [YELLOW[3], WHITE[5]], to: -0.62 }); tuftsRound(s, c, c, B + 1, 4, { winter, density: 0.65, flowers: [PURPLE[3]], from: -0.05, to: 0.95 });
+  return { s, hub: [X - 6, Y - H1 + 1] };
+}
+/** Sails are sampled per pixel, so every frame keeps the same weight. */
+function millSails(s, [hx, hy], winter, frame) {
+  const sail = new Px(s.px.w, s.px.h), a0 = (frame / MILL_FRAMES) * (Math.PI / 2) + 0.2, L = 45;
   for (let y = -L - 2; y <= L + 2; y++) for (let x = -L; x <= L; x++) {
     const px = x / 0.93, py = y - x * 0.16;                    // the disc is turned a little to the left
     const r = Math.hypot(px, py);
@@ -756,18 +806,13 @@ function grannhus(w, d, { winter, lit }) {
       bricks(e, 0, 0, e.w, e.h, B, 5, 9); footing(e, 0, e.w, 3, 8, 2); e.rect(0, y0 - 2, e.w, 1, B[3]); e.rect(0, y0 + 24, e.w, 1, B[3]);
       win(e, 5, y0 + 9, { ...wo, cols: 3 }); win(e, 25, y0 + 9, { ...wo, cols: 3 }); win(e, 16, y0 - 13, { ...wo, ph: 2, r: 9 });
     },
-    roof: pantileTex(12), snow: winter ? (t) => snowTex(t, 9, { edge: 3 }) : null,
+    lip: winter ? SNOW[10] : TILE[2], roof: pantileTex(12), snow: winter ? (t) => snowTex(t, 9, { edge: 3 }) : null,
   });
   // porch roof on two brackets, step
   s.slope('x', 2.18, 3.02, s.d, 25, s.d + 0.3125, 20, winter ? () => WHITE[5] : pantileTex(3));
   s.wallY(new Elev(14, 2).rect(0, 0, 14, 2, (i, j) => (j ? WHITE[2] : WHITE[4])), 2.1875, s.d + 0.3125, 18);
   s.box(2.3, s.d, 0, 0.6, 0.3, 2, { top: winter ? WHITE[5] : STONE[4], left: STONE[3], right: STONE[1] });
   chimney(s, 2.75, r.mid - 0.1875, r.ridge - 5, 11, { size: 0.375, winter, base: 2 });
-  // the dish, aimed at the football
-  const [dx, dy] = s.p(s.w, 0.5, 30);
-  s.px.rect(dx + 1, dy + 1, 3, 1, METAL[1]);
-  s.px.ellipse(dx + 6, dy - 1, 4.5, 5, (a, b) => (a * a + b * b > 0.75 ? METAL[2] : a + b < -0.2 ? METAL[3] : METAL[4]));
-  s.px.line(dx + 6, dy - 1, dx + 9, dy - 4, METAL[1]); s.px.set(dx + 9, dy - 4, METAL[0]);
   // clipped hedges either side of the path
   const hedge = (x0, x1, y) => {
     const leafy = (n, t) => (i, j) => at(LEAF, t + (vnoise(i, j, 3, n) > 0.62 ? 1 : 0) - (vnoise(i, j, 3, n + 5) > 0.75 ? 1 : 0));
@@ -777,6 +822,7 @@ function grannhus(w, d, { winter, lit }) {
   hedge(0, 2, s.d + 0.375); hedge(3.1875, s.w, s.d + 0.375);
   s.outline();
   tufts(s, [s.w + 0.06, s.d], [s.w + 0.06, 0], 9, { winter, density: 0.4 });
+  s.prop(s.w, 1.31, 15, ['..nNN...', '.nNNNN..', 'nNNSNNm.', 'NNSNkNm.', 'NNNNNkm.', 'nNNNNmk.', '.nNNmm..', '..nmmMM.', '......M.'], LEG);      // the dish, aimed at the football
   s.prop(2.02, s.d + 0.98, 0, winter ? ['.r..', '.R..', 'rRr.', 'SPS.', 'sSs.', 'cCc.', 'cCc.', 'k.k.'] : ['.r..', '.R..', 'rRr.', 'sPs.', 'SSs.', 'cCc.', 'cCc.', 'k.k.'], LEG);   // garden gnome
   return s.done();
 }
@@ -833,7 +879,7 @@ function kyrka(w, d, { winter, lit }) {
   ty.rect(0, 22, 20, 1, WHITE[3]);
   s.wallY(ty, 0, T.y1);
   stepGable(s, 'y', 0, T.x1, T.y0 + 0.1875, T.H, 0.125, 4, 0.1875, winter);
-  s.slope('y', T.y0 + 0.1, T.y1 - 0.12, T.x1 / 2, T.H + 15, T.x1 + 0.0625, T.H - 1.5, wrap(pantileTex(4, TILE, 2), 5));
+  s.slope('y', T.y0 + 0.1, T.y1 - 0.12, T.x1 / 2, T.H + 15, T.x1 + 0.0625, T.H - 1.5, wrap(pantileTex(4, 2), 5));
   stepGable(s, 'y', 0, T.x1, T.y1, T.H, 0.125, 4, 0.1875, winter);
   const [kx, ky] = s.p(T.x1 / 2, T.y1, T.H + 5);                 // clock
   s.px.ellipse(kx, ky, 3, 3, INK); s.px.set(kx - 1, ky - 1, GOLD[2]); s.px.set(kx - 1, ky - 2, GOLD[2]); s.px.set(kx, ky - 1, GOLD[2]);
@@ -859,7 +905,7 @@ function kyrka(w, d, { winter, lit }) {
   stepGable(s, 'y', 1.4375, 2.0625, 2.0625, 11, 0.125, 3, 0.125, winter);
   s.outline();
   tufts(s, [0, 1.8], [1.4, 1.82], 5, { winter, density: 0.6 }); tufts(s, [2.1, 1.82], [s.w, 1.56], 6, { winter, density: 0.6 });
-  for (const [x, y] of [[2.7, 2.05], [3.05, 2.0], [0.6, 2.12]]) s.prop(x, y, 0, winter ? ['SSS', 'eef', 'eef'] : ['.e.', 'eef', 'eef', 'LeL'], LEG);
+  for (const [x, y] of [[2.62, 2.06], [3.1, 1.98], [0.55, 2.14]]) s.prop(x, y, 0, winter ? ['.SSS.', 'Seenm', 'nennm', 'nenmm', 'SSSSS'] : ['.nnM.', 'nnnMm', 'nmmMm', 'nnnMm', 'LnMLm'], LEG);
   return s.done();
 }
 
@@ -880,7 +926,7 @@ function busskur(w, d, { winter }) {
   const [x, y] = s.p(-0.35, s.d + 0.1);
   s.px.rect(x, y - 33, 1, 34, METAL[3]); s.px.rect(x + 1, y - 33, 1, 34, METAL[1]);
   s.px.rect(x - 4, y - 38, 10, 10, (i, j) => (i === 0 || j === 0 || i === 9 || j === 9 ? YELLOW[4] : BLUE[2]));
-  s.px.text(x - 3, y - 36, ['........', '.YYYYYY.', '.YaYYaY.', '.YYYYYY.', '.Yy..yY.', '........'], { Y: YELLOW[3], a: BLUE[1], y: YELLOW[2] });   // a little bus
+  s.px.text(x - 3, y - 36, ['........', 'YYYYYYY.', 'YaYaYaaY', 'YYYYYYYY', 'yyyyyyyy', '.k...k..'], { Y: YELLOW[3], a: BLUE[1], y: YELLOW[2], k: WHITE[5] });   // a little bus
   s.outline();
   tufts(s, [0, s.d + 0.06], [s.w, s.d + 0.06], 4, { winter, density: 0.55, flowers: [WHITE[5], PURPLE[3]] });
   return s.done();
@@ -896,7 +942,7 @@ function torp(w, d, { winter, lit }) {
       win(e, 5, 10, { ...wo, ph: 2 }); win(e, 28, 10, { ...wo, ph: 2 }); door(e, 16, 8, 9, 15, BLUE, 3, { lit, frame: WHITE[5] });
     },
     gable: (e, y0) => { boards(e, 0, 0, e.w, e.h, FALU, 2, 45); footing(e, 0, e.w, 3, 8, 3); e.rect(0, y0, 2, 21, WHITE[5]); e.rect(e.w - 2, y0, 2, 21, WHITE[4]); win(e, 10, y0 + 7, { ...wo, ph: 2 }); win(e, 11, y0 - 8, { ...wo, cols: 1, rows: 1, pw: 4, ph: 4, r: 8 }); },
-    roof: pantileTex(21), snow: winter ? (t) => snowTex(t, 14, { edge: 3 }) : null,
+    lip: winter ? SNOW[10] : TILE[2], roof: pantileTex(21), snow: winter ? (t) => snowTex(t, 14, { edge: 3 }) : null,
   });
   chimney(s, 1.0, r.mid - 0.1875, r.ridge - 5, 11, { size: 0.375, winter, r: WHITE, base: 4 });
   s.box(1.02, s.d, 0, 0.54, 0.25, 2, { top: winter ? WHITE[5] : WOOD[4], left: WOOD[3], right: WOOD[1] });
@@ -934,7 +980,7 @@ function butik(w, d, { winter, lit }) {
   post(0, 0.9375, 26); post(s.w - 0.125, 0.9375, 26);
   // awning
   const str = (iu) => (Math.floor(iu / 5) % 2 ? 1 : 0);
-  s.slope('x', -0.125, s.w + 0.125, -0.0625, 38, 1.1875, 26, (iu, iv, span, x, y, u) => (winter && iv < span - 4 ? at(WHITE2, vnoise(iu, iv, 7, 2) < 0.4 ? 9 : 10) : str(u) ? (iv > span - 5 ? WHITE[4] : WHITE[5]) : iv > span - 5 ? LIMNA[3] : LIMNA[4]));
+  s.slope('x', -0.125, s.w + 0.125, -0.0625, 38, 1.1875, 26, (iu, iv, span, x, y, u) => (winter && iv < span - 4 ? at(SNOW, vnoise(iu, iv, 7, 2) < 0.4 ? 8 : 10) : str(u) ? (iv > span - 5 ? WHITE[4] : WHITE[5]) : iv > span - 5 ? LIMNA[3] : LIMNA[4]));
   const va = new Elev(W + 4, 5);
   for (let u = 0; u < va.w; u++) { const k = u % 5, h = k === 0 || k === 4 ? 3 : 4; for (let j = 0; j < h; j++) va.set(u, j, str(u) ? WHITE[j ? 3 : 4] : LIMNA[j ? 2 : 3]); }
   s.wallY(va, -0.125, 1.1875, 21);
@@ -949,19 +995,19 @@ function butik(w, d, { winter, lit }) {
 function bikupor(w, d, { winter }) {
   const s = new Site(w, d, 30, { b: 12 });
   [[YELLOW, 3], [BLUE, 3], [PINK, 3]].forEach(([c, t], i) => {
-    const x = 0.0625 + i * 0.5625, y = 0.125, n = 0.4375;
+    const x = 0.0625 + i * 0.75, y = 0.125, n = 0.4375;
     for (const [a, b] of [[0, 0], [n - 0.0625, 0], [0, n - 0.0625], [n - 0.0625, n - 0.0625]]) s.box(x + a, y + b, 0, 0.0625, 0.0625, 3, { top: WOOD[2], left: WOOD[3], right: WOOD[1] });
     s.box(x - 0.0625, y, 3, n + 0.125, n + 0.0625, 1, { top: WOOD[4], left: WOOD[3], right: WOOD[1] });
     const two = i !== 2, h = two ? 12 : 8;
     s.box(x, y, 4, n, n, h, { left: (u, v) => (two && v === 5 ? at(c, t - 1) : v === h - 1 ? at(c, t - 1) : u === 0 ? at(c, t + 1) : c[t]), right: (u, v) => (two && v === 5 ? at(c, t - 2) : at(c, t - 1)), top: c[4] });
     const [a, b] = s.p(x + n / 2, y + n, 5); s.px.rect(a - 1, b - 1, 3, 1, INK); s.px.set(a - 2, b - 1, INK);
-    s.box(x - 0.0625, y - 0.0625, 4 + h, n + 0.125, n + 0.125, 2, { top: winter ? WHITE[5] : METAL[5], left: METAL[4], right: METAL[2] });
+    s.box(x - 0.0625, y - 0.0625, 4 + h, n + 0.125, n + 0.125, 2, { top: (u, v) => (u % 4 === 3 ? METAL[2] : METAL[3]), left: METAL[2], right: METAL[1] });
     if (winter) s.box(x - 0.0625, y - 0.0625, 6 + h, n + 0.125, n + 0.125, 2, { top: WHITE[5], left: WHITE[4], right: WHITE[2] });
     s.vol([x, y, x + n, y + n], 0, 4 + h);
   });
   s.outline();
-  tufts(s, [0, s.d + 0.02], [s.w, s.d + 0.02], 5, { winter, density: 0.75, flowers: [WHITE[5], PURPLE[3], YELLOW[3]] });
-  if (!winter) for (const [x, y, z] of [[0.3, 0.9, 13], [0.9, 0.95, 19], [1.3, 0.6, 24], [1.7, 0.7, 12]]) { const [a, b] = s.p(x, y, z); s.px.set(a, b, YELLOW[3]); s.px.set(a + 1, b, INK); s.px.set(a, b - 1, WHITE[5]); }
+  if (!winter) tufts(s, [0, s.d + 0.02], [s.w, s.d + 0.02], 5, { density: 0.75, flowers: [WHITE[5], PURPLE[3], YELLOW[3]] });
+  if (!winter) for (const [x, y, z] of [[0.3, 0.9, 13], [0.95, 0.95, 21], [1.5, 0.6, 25], [2.2, 0.7, 13], [1.35, 1.0, 9]]) { const [a, b] = s.p(x, y, z); s.px.set(a, b, YELLOW[3]); s.px.set(a + 1, b, INK); s.px.set(a, b - 1, WHITE[5]); }
   return s.done();
 }
 function honshus(w, d, { winter, lit }) {
@@ -975,12 +1021,12 @@ function honshus(w, d, { winter, lit }) {
       win(e, W - 8, 7, { cols: 2, rows: 1, pw: 1, ph: 3, lit, winter, sill: false, r: 6 });
     },
     gable: (e) => { boards(e, 0, 0, e.w, e.h, YELLOW, 3, 6); e.rect(0, 0, 1, e.h, WHITE[5]); e.rect(e.w - 1, 0, 1, e.h, WHITE[4]); e.rect(3, e.h - 7, 6, 5, (i, j) => (i === 0 || j === 0 || i === 5 || j === 4 ? WHITE[5] : YELLOW[2])); },
-    roof: pantileTex(7), snow: winter ? (t) => snowTex(t, 4, { edge: 1, melt: 2 }) : null,
+    lip: winter ? SNOW[10] : TILE[2], roof: pantileTex(7), snow: winter ? (t) => snowTex(t, 4, { edge: 1, melt: 2 }) : null,
   });
   // ramp with cleats
   s.slope('x', 0.25, 0.5625, s.d, 6, s.d + 0.5625, 0, (iu, iv, span, x, y, u) => (iv % 3 === 2 ? WOOD[2] : u < 1 ? WOOD[5] : winter && iv % 3 === 0 ? WHITE[5] : WOOD[4]));
   s.outline();
-  tufts(s, [0, s.d + 0.02], [0.2, s.d + 0.02], 5, { winter, density: 0.9 }); tufts(s, [0.65, s.d + 0.02], [s.w, s.d + 0.02], 8, { winter, density: 0.7 });
+  if (!winter) { tufts(s, [0, s.d + 0.02], [0.2, s.d + 0.02], 5, { density: 0.9 }); tufts(s, [0.65, s.d + 0.02], [s.w, s.d + 0.02], 8, { density: 0.7 }); }
   if (!winter) s.prop(0.95, s.d + 0.34, 0, ['..H.h..', '.hHhHg.', 'gHhhgHg'], LEG);
   return s.done();
 }
@@ -1007,23 +1053,27 @@ function flagga(w, d, { winter, frame }) {
   s.outline();
   flag(s.px, x + 2, y - H + 1, frame);
   s.vol([s.w / 2 - 0.09, s.d / 2 - 0.09, s.w / 2 + 0.09, s.d / 2 + 0.09], 0, 60);
-  tufts(s, [0.25, 0.75], [0.75, 0.75], 5, { winter, density: 0.8, flowers: [BLUE[3], YELLOW[3]] });
+  tufts(s, [0.3, 0.7], [0.72, 0.7], 5, { winter, density: 0.9, flowers: [BLUE[3], YELLOW[3]] });
   return s.done({ frames: FLAG_FRAMES });
 }
-function majstang(w, d, { winter }) {
+function majstang(w, d, { winter, frame }) {
   const s = new Site(w, d, 84, { l: 18, r: 18, b: 8 }), [x, y] = s.p(s.w / 2, s.d / 2), H = 72, G = new Px(s.px.w, s.px.h);
-  const leafy = (cx, cy, r, n) => { const rr = rng(n); for (let k = 0; k < r * 5; k++) { const a = rr() * 6.28, q = Math.sqrt(rr()) * r; G.set(Math.floor(cx + Math.cos(a) * q), Math.floor(cy + Math.sin(a) * q), winter ? (rr() > 0.5 ? WOOD[2] : WOOD[1]) : LEAF[Math.cos(a) + Math.sin(a) < -0.2 ? (rr() > 0.5 ? 4 : 3) : rr() > 0.5 ? 2 : 3]); } };
+  const leafy = (cx, cy, r, n) => { if (!winter) G.ellipse(cx, cy, r, r, (dx, dy, X, Y) => { const m = noise2(X >> 1, Y >> 1, 9) * 0.9 - 0.45 + dx + dy; return m < -0.62 ? LEAF[4] : m < 0.2 ? LEAF[3] : m < 0.95 ? LEAF[2] : LEAF[1]; }); };
   const bloom = (a, b, c) => { if (winter) return; G.set(a, b, c[3]); G.set(a + 1, b, c[2]); G.set(a, b - 1, c[4]); G.set(a + 1, b - 1, c[3]); };
   s.box(s.w / 2 - 0.25, s.d / 2 - 0.25, 0, 0.5, 0.5, 2, { top: winter ? WHITE[5] : STONE[4], left: STONE[2], right: STONE[1] });
   G.rect(x - 1, y - H, 3, H - 1, (i) => WOOD[5 - i]);
-  for (let k = 4; k < H; k += 2) leafy(x + 0.5 + Math.sin(k * 0.5) * 1.6, y - k, 3.1, k);
+  for (let k = 4; k < H; k += 2) leafy(x + 0.5 + Math.sin(k * 0.55) * 1.3, y - k, 2.9, k);
   const ay = y - H + 13;
   G.rect(x - 17, ay - 1, 35, 2, (i, j) => (j ? WOOD[2] : WOOD[4]));
-  for (let i = -17; i <= 17; i += 2) leafy(x + 0.5 + i, ay, 2.6, i + 90);
+  if (!winter) for (let i = -19; i <= 19; i++) {
+    const up = 2 + (vnoise(i, 0, 4, 3) > 0.55 ? 1 : 0) - (Math.abs(i) > 18 ? 1 : 0), dn = 2 + (vnoise(i, 5, 4, 6) > 0.5 ? 1 : 0) - (Math.abs(i) > 18 ? 1 : 0);
+    for (let j = -up; j <= dn; j++) G.set(x + i, ay + j, noise2((x + i) >> 1, (j + 9) >> 1, 4) > 0.8 ? LEAF[3] : j < -1 ? LEAF[4] : j < 1 ? LEAF[3] : LEAF[2]);
+  }
   for (const sx of [-1, 1]) {                                    // the two rings
     const cx = x + sx * 14 + 0.5, cy = ay + 14;
     G.rect(Math.floor(cx), ay + 2, 1, 4, STRAW[2]);
-    for (let a = 0; a < 40; a++) { const t = (a / 40) * Math.PI * 2; leafy(cx + Math.cos(t) * 6.5, cy + Math.sin(t) * 8, 1.7, a + (sx + 2) * 50); }
+    if (winter) G.ellipse(cx, cy, 7, 8.5, (dx, dy) => (dx * dx + dy * dy > 0.68 ? WOOD[dx + dy < 0 ? 4 : 2] : null));
+    for (let a = 0; a < 40; a++) { const t = (a / 40) * Math.PI * 2; leafy(cx + Math.cos(t) * 6.5, cy + Math.sin(t) * 8, 2.1, a); }
     [PINK, YELLOW, RED, PURPLE, YELLOW, PINK, WHITE].forEach((c, k) => { const t = (k / 7) * Math.PI * 2 + 0.3; bloom(Math.floor(cx + Math.cos(t) * 6.5), Math.floor(cy + Math.sin(t) * 8), c === WHITE ? [0, 0, WHITE[3], WHITE[4], WHITE[5]] : c); });
   }
   [[0, 0, RED], [-6, 1, YELLOW], [6, 1, PINK], [-11, -1, WHITE], [11, 0, PURPLE]].forEach(([a, b, c]) => bloom(x + a, ay + b, c === WHITE ? [0, 0, WHITE[3], WHITE[4], WHITE[5]] : c));
@@ -1032,12 +1082,12 @@ function majstang(w, d, { winter }) {
   if (winter) snowTop(G, 1);
   selout(G);
   if (!winter) for (const sx of [-1, 1]) for (let j = 0; j < 17; j++) {   // blue and yellow ribbons
-    const u = x + sx * (4 + Math.round(Math.sin(j * 0.5) * 1.2)); G.set(u, ay + 2 + j, BLUE[j % 5 === 4 ? 2 : 3]); G.set(u + sx, ay + 2 + j, YELLOW[j % 5 === 2 ? 2 : 3]);
+    const u = x + sx * 4 + Math.round(Math.sin(j * 0.5 - (frame / 4) * Math.PI * 2) * (0.4 + j * 0.09)); G.set(u, ay + 2 + j, BLUE[j % 5 === 4 ? 2 : 3]); G.set(u + sx, ay + 2 + j, YELLOW[j % 5 === 2 ? 2 : 3]);
   }
   selout(s.px); s.px.blit(G, 0, 0);
   s.vol([s.w / 2 - 0.12, s.d / 2 - 0.12, s.w / 2 + 0.12, s.d / 2 + 0.12], 0, 52);
-  tufts(s, [0.2, 0.86], [0.86, 0.86], 5, { winter, density: 0.8, flowers: [WHITE[5], YELLOW[3], PURPLE[3]] });
-  return s.done();
+  tufts(s, [0.22, 0.78], [0.78, 0.78], 5, { winter, density: 0.8, flowers: [WHITE[5], YELLOW[3], PURPLE[3]] });
+  return s.done({ frames: 4 });
 }
 function brunn(w, d, { winter }) {
   const s = new Site(w, d, 46, { b: 10 }), c = s.w / 2, R = 13;
@@ -1054,9 +1104,9 @@ function brunn(w, d, { winter }) {
   s.px.rect(x - 1, y - 21, 1, 5, STRAW[2]); s.px.text(x - 3, y - 16, ['.nn..', 'bBbW.', 'mMMm.', 'bBbW.'], LEG);
   // little shingled roof across the posts, ridge level on screen
   for (let j = 0; j < 13; j++) { const o = Math.round(j * 0.55); for (let i = -13 - (j >> 2); i <= 13 + (j >> 2); i++) { const k = j % 4, n = noise2((i + 40 + (j >> 2) * 2) >> 2, j >> 2, 3); s.px.set(x + i, y - 39 + j, winter && j < 9 + ((i * i) % 3) ? WHITE[j > 7 ? 4 : 5] : k === 3 ? TILE[1] : (i + 40 + (j >> 2) * 2) % 4 === 0 ? TILE[1] : at(TILE, n > 0.75 ? 4 : n < 0.2 ? 2 : 3)); } }
-  s.vol([0.18, 0.18, s.w - 0.18, s.d - 0.18], 0, 11).vol([0.2, 0.2, s.w - 0.2, s.d - 0.2], 28, 38, [0.4, 0.2, s.w - 0.4, s.d - 0.2]);
+  s.volRound(c, c, R, 0, 11).volRound(c, c, 14, 28, 38, 9);
   s.outline();
-  tufts(s, [0.1, s.d - 0.32], [s.w * 0.62, s.d + 0.02], 5, { winter, density: 0.75, flowers: [BLUE[3], WHITE[5]] });
+  tuftsRound(s, c, c, R + 1, 5, { winter, density: 0.7, flowers: [BLUE[3], WHITE[5]] });
   s.prop(s.w + 0.06, s.d - 0.3, 0, BUCKET, LEG);
   return s.done();
 }
@@ -1074,7 +1124,7 @@ function skjul(w, d, { winter }) {
   const beam = new Elev(W, 3); beam.rect(0, 0, W, 3, (i, j) => WOOD[j === 2 ? 2 : 4]); s.wallY(beam, 0, s.d, 30);
   // lean-to roof, higher in front
   const o = 0.1875, tex = (iu, iv, span) => { const k = iv % 5; return k === 4 ? METAL[1] : at(METAL2, 5 + (noise2(iu >> 4, Math.floor(iv / 5), 3) > 0.6 ? 1 : 0) + (k === 0 ? 1 : 0)); };
-  s.slope('x', -o, s.w + o, -o, 26, s.d + o, 35, winter ? (iu, iv, span) => (iv > span - 2 ? WHITE[4] : at(WHITE2, vnoise(iu * 0.5, iv, 7, 3) < 0.35 ? 9 : 10)) : tex);
+  s.slope('x', -o, s.w + o, -o, 26, s.d + o, 35, winter ? (iu, iv, span) => (iv > span - 2 ? SNOW[7] : at(SNOW, vnoise(iu * 0.5, iv, 7, 3) < 0.35 ? 8 : 10)) : tex);
   const e = new Elev(W + 6, 2); e.rect(0, 0, W + 6, 2, (i, j) => (winter && !j ? WHITE[3] : WOOD[j ? 2 : 4])); s.wallY(e, -o, s.d + o, 33);
   const g = new Elev(D + 6, 14); for (let u = 0; u < D + 6; u++) { const zt = Math.round(9 - (u / (D + 6)) * 9); g.set(u, 14 - zt - 2, WOOD[3]); g.set(u, 14 - zt - 1, WOOD[1]); } s.wallX(g, s.w + o, s.d + o, 24);
   s.vol([0, 0, s.w, 0.12], 0, 26).vol([0, 0, 0.12, s.d], 0, 26).vol([-0.1, -0.1, s.w + 0.1, s.d + 0.1], 27, 32);
@@ -1087,7 +1137,7 @@ function brygga(w, d, { winter, lit }) {
   const s = new Site(w, d, 26, { b: 12 }), D = s.d * 16;
   const pile = (x, y, h, lo = -4) => s.box(x, y, lo, 0.125, 0.125, h - lo, { top: winter ? WHITE[5] : WOOD[5], left: (i, j) => (j > h - 1 ? WOOD[1] : WOOD[3]), right: WOOD[1] });
   for (const y of [0, s.d / 2 - 0.06]) pile(0, y, 5);
-  s.box(0, 0, 3, s.w, s.d, 2, { left: WOOD[2], right: (i, j) => (j ? WOOD[1] : WOOD[2]), top: (i, j) => { const k = j % 4, p = j >> 2, n = noise2(p, 4, 3); return k === 3 ? WOOD[1] : winter && vnoise(i, j, 4, 5) > 0.32 ? WHITE[5] : at(WOOD, 4 + (n > 0.7 ? 1 : n < 0.3 ? -1 : 0) - (noise2(i, p, 8) > 0.92 ? 1 : 0)); } });
+  s.box(0, 0, 3, s.w, s.d, 2, { left: WOOD[2], right: (i, j) => (j ? WOOD[1] : WOOD[2]), top: (i, j) => { const k = j % 4, p = j >> 2, n = noise2(p, 4, 3); return k === 3 ? WOOD[1] : winter && vnoise(i, j, 4, 5) > 0.32 ? WHITE[5] : at(WOOD2, 8 + (n > 0.72 ? 1 : n < 0.35 ? -1 : 0) - (noise2(i, p, 8) > 0.92 ? 2 : 0)); } });
   for (const y of [0, s.d / 2 - 0.06, s.d - 0.125]) pile(s.w - 0.125, y, y === 0 ? 12 : 5, y > s.d - 0.2 ? 0 : -4);
   pile(0, s.d - 0.125, 5, 0); pile(0, 0, 12);
   // lantern on the outer post, rope between the posts
@@ -1101,18 +1151,20 @@ function brygga(w, d, { winter, lit }) {
   return s.done();
 }
 function pegel(w, d) {
-  const s = new Site(w, d, 44, { l: 4, r: 4, b: 4 }), H = 38, c = 0.125, x = s.w / 2 - c, y = s.d / 2 - c;
-  // white staff, a black tick every 2 px step, a longer one every fifth, red number blocks
-  const mark = (t) => (i, j) => {
+  // white staff: black ticks, a longer one in the middle, a red block every tenth
+  const s = new Site(w, d, 46, { l: 4, r: 6, b: 4 }), H = 40, N = 7, x = s.w / 2 - 0.25, y = s.d / 2 + 0.0625, e = new Elev(N, H), g = new Elev(3, H);
+  e.rect(0, 0, N, H, (i, j) => {
     const z = H - 1 - j, k = z % 10;
-    if (k === 0) return t ? RED[2] : RED[3];
-    if (k === 5) return t ? (i > 1 ? null : INK) || WHITE[2] : INK;
-    if (k % 2 === 0 && !t && i > 1) return INK;
-    if (z < 6) return t ? WHITE[1] : PAL.algae[k > 2 ? 4 : 3];
-    return t ? WHITE[2] : WHITE[5];
-  };
-  s.box(x, y, 0, c * 2, c * 2, H, { left: mark(0), right: mark(1), top: LIMNA[5] });
-  s.box(x - 0.0625, y - 0.0625, H, c * 2 + 0.125, c * 2 + 0.125, 2, { left: LIMNA[4], right: LIMNA[2], top: LIMNA[5] });
+    if (k === 9) return INK;
+    if (k > 5) return i > 2 && i < 6 ? RED[k === 8 ? 3 : 2] : i === N - 1 ? WHITE[4] : WHITE[5];
+    if (k === 4) return i < 5 ? INK : WHITE[5];
+    if (k % 2 === 1) return i < 3 ? INK : i === N - 1 ? WHITE[4] : WHITE[5];
+    return i === N - 1 ? WHITE[4] : WHITE[5];
+  });
+  for (let j = 0; j < 4; j++) for (let i = 0; i < N; i++) if (noise2(i, j, 3) > j * 0.28) e.set(i, H - 1 - j, PAL.algae[j < 2 ? 2 : 3]);   // the line the water leaves
+  g.rect(0, 0, 3, H, (i, j) => ((H - 1 - j) % 10 === 9 ? INK : WHITE[2]));
+  s.wallX(g, x + N / 16, y); s.wallY(e, x, y);
+  s.box(x - 0.0625, y - 0.25, H, N / 16 + 0.125, 0.3125, 2, { left: LIMNA[4], right: LIMNA[2], top: LIMNA[5] });
   s.outline();
   return s.done();
 }
@@ -1121,16 +1173,17 @@ function skylt(w, d, { winter }) {
   const post = (x) => s.box(x, y - 0.0625, 0, 0.125, 0.125, 25, { top: winter ? WHITE[5] : WOOD[5], left: WOOD[3], right: WOOD[1] });
   post(0.0625); post(s.w - 0.1875);
   const e = new Elev(W - 1, 13);
-  e.rect(0, 0, W - 1, 13, (i, j) => (j === 0 ? WOOD[5] : j === 12 || i === W - 2 ? WOOD[2] : i === 0 ? WOOD[5] : j === 4 || j === 8 ? WOOD[3] : noise2(i >> 2, j, 4) > 0.86 ? WOOD[3] : WOOD[4]));
+  e.rect(0, 0, W - 1, 13, (i, j) => (j === 0 ? WOOD[5] : j === 12 || i === W - 2 ? WOOD[2] : i === 0 ? WOOD[5] : j === 6 ? WOOD[3] : noise2(i >> 3, j, 4) > 0.9 ? WOOD2[7] : WOOD[4]));
   e.text(2, 2, ['...A...', '..AA...', '.AaaA..', 'AaaaaA.', 'AaaaaaA', 'AaaaaaA', '.AaaaA.', '..AAA..'], { A: LIMNA[3], a: LIMNA[4] }); e.set(4, 7, LIMNA[5]); e.set(4, 6, LIMNA[5]);
-  // carved flourish and wheat ear instead of words
-  for (let i = 0; i < W - 15; i++) { e.set(11 + i, 4 + Math.round(Math.sin(i * 0.9)), WOOD[1]); if (i < W - 19) e.set(11 + i, 8 + Math.round(Math.sin(i * 0.9 + 2) * 0.9), WOOD[1]); }
+  // two carved lines and an ear of wheat instead of words
+  e.rect(12, 3, W - 16, 2, (i, j) => ((i % 6 === 5) ? null : WOOD[j ? 2 : 1])); e.rect(12, 8, W - 21, 2, (i, j) => ((i % 5 === 4) ? null : WOOD[j ? 2 : 1]));
   s.wallY(e, 0.03, y + 0.125, 10);
   const [x1, y1] = s.p(s.w, y + 0.125, 10); s.px.rect(x1 - 1, y1 - 14, 1, 13, WOOD[1]);
-  if (winter) s.wallY(new Elev(W - 1, 2).rect(0, 0, W - 1, 2, (i, j) => WHITE[j ? 4 : 5]), 0.03, y + 0.125, 22);
+  if (winter) s.wallY(new Elev(W - 1, 2).rect(0, 0, W - 1, 2, (i, j) => SNOW[j ? 7 : 10]), 0.03, y + 0.125, 22);
   s.vol([0.06, y - 0.05, s.w - 0.06, y + 0.08], 0, 24);
   s.outline();
-  tufts(s, [0, y + 0.2], [s.w, y + 0.2], 6, { winter, density: 0.65, flowers: [WHITE[5], YELLOW[3], RED[3]] });
+  if (winter) for (const x of [0, s.w - 0.25]) tufts(s, [x, y + 0.08], [x + 0.25, y + 0.08], 6, { winter });
+  else tufts(s, [0.06, y + 0.1], [s.w, y + 0.1], 6, { density: 0.65, flowers: [WHITE[5], YELLOW[3], RED[3]] });
   return s.done();
 }
 function vattenpost(w, d, { winter }) {
@@ -1140,7 +1193,7 @@ function vattenpost(w, d, { winter }) {
     ? ['...SS....', '..SSSS...', '.SSSSSS..', '.RRrrrq..', '..nNMm...', '..nNMm...', 'nmnNMmnm.', 'MmnNMmMm.', '..nNMm...', '..nNMm...', '..nNMm...', '.nNNMMm..', '.sSSSSf..']
     : ['...PP....', '..PRRr...', '.PRRrrq..', '.RRrrqq..', '..nNMm...', '..nNMm...', 'nmnNMmnm.', 'MmnNMmMm.', '..nNMm...', '..nNMm...', '..nNMm...', '.nNNMMm..', '.nMMMmm..'], { ...LEG, P: RED[4], q: RED[1] }, 1, 2);
   s.outline();
-  tufts(s, [0.3, 0.72], [0.72, 0.72], 6, { winter, density: 0.8 });
+  tufts(s, [0.28, 0.6], [0.66, 0.6], 6, { winter, density: 0.95 });
   return s.done();
 }
 function postlada(w, d, { winter }) {
@@ -1150,7 +1203,7 @@ function postlada(w, d, { winter }) {
   const [x, y] = s.p(c + 0.1875, c + 0.02, 15); s.px.rect(x + 1, y - 9, 1, 8, METAL[1]); s.px.rect(x + 2, y - 9, 4, 3, (i, j) => RED[j === 2 ? 2 : 3]);
   s.vol([c - 0.15, c - 0.3, c + 0.18, c + 0.25], 0, 18);
   s.outline();
-  tufts(s, [0.24, 0.72], [0.8, 0.72], 3, { winter, density: 0.95, flowers: [YELLOW[3], WHITE[5], PINK[3]] });
+  tufts(s, [0.3, 0.58], [0.72, 0.58], 3, { winter, density: 0.95, flowers: [YELLOW[3], WHITE[5], PINK[3]] });
   return s.done();
 }
 function bank(w, d, { winter }) {
@@ -1163,7 +1216,7 @@ function bank(w, d, { winter }) {
   s.box(0, 0.125, 5, W, 0.3125, 1, { top: winter ? WHITE[5] : (i, j) => (j === 2 ? WOOD[2] : WOOD[5]), left: WOOD[4], right: WOOD[2] });
   s.vol([0, 0.06, W, 0.42], 0, 8);
   s.outline();
-  tufts(s, [0, 0.54], [W, 0.54], 6, { winter, density: 0.45, flowers: [WHITE[5]] });
+  if (!winter) tufts(s, [0, 0.54], [W, 0.54], 6, { density: 0.45, flowers: [WHITE[5]] });
   return s.done();
 }
 function langbord(w, d, { winter, lit }) {
@@ -1171,10 +1224,10 @@ function langbord(w, d, { winter, lit }) {
   const bench = (y) => { for (const x of [0.25, W - 0.375]) s.box(x, y + 0.06, 0, 0.125, 0.125, 5, { top: WOOD[2], left: WOOD[2], right: WOOD[0] }); s.box(0.125, y, 5, W - 0.25, 0.25, 1, { top: winter ? WHITE[5] : WOOD[4], left: WOOD[3], right: WOOD[1] }); };
   // poles with a string of flags and lanterns behind the table
   const pole = (x) => s.box(x, 0, 0, 0.125, 0.125, 34, { top: WOOD[5], left: WOOD[4], right: WOOD[2] });
-  bench(0.125); pole(0); 
+  pole(0); pole(W - 0.125); bench(0.125);
   // table: white cloth with scalloped hem
   s.box(0.0625, 0.5, 0, W - 0.125, 0.625, 9, {
-    left: (i, j) => (j > 5 && (i + (j > 6 ? 0 : 0)) % 6 === 5 ? null : j > 6 && i % 6 !== 2 && i % 6 !== 3 ? null : j === 4 ? RED[3] : i % 6 === 5 ? WHITE[3] : WHITE[4]),
+    left: (i, j) => (j > 6 && i % 6 !== 2 && i % 6 !== 3 ? null : j === 4 ? RED[3] : i % 6 === 5 ? WHITE[3] : WHITE[4]),
     right: (i, j) => (j > 6 ? null : j === 4 ? RED[2] : WHITE[2]),
     top: (i, j) => (j === 0 || j === 9 || i === 0 || i === W16 - 3 ? WHITE[4] : j === 4 || j === 5 ? RED[3] : WHITE[5]),
   });
@@ -1195,7 +1248,6 @@ function langbord(w, d, { winter, lit }) {
     for (const x of [0.24, 0.62, 1.3, 1.7, 2.05, 2.42, 2.72, W - 0.22]) { const [a, b] = s.p(x, 1.0, 9); s.px.set(a - 1, b, WHITE[3]); s.px.set(a, b, BLUE[4]); s.px.set(a + 1, b, WHITE[3]); s.px.set(a, b - 1, WHITE[5]); }
   }
   for (const x of [0.8, 2.55]) { const [a, b] = s.p(x, 0.82, 13); s.light(a, b, 12); }
-  pole(W - 0.125);
   const [a, b] = s.p(0.0625, 0.0625, 34), [c, e] = s.p(W - 0.0625, 0.0625, 34);
   for (let i = 0; i <= c - a; i++) {
     const t = i / (c - a), y = Math.round(b + (e - b) * t + Math.sin(t * Math.PI) * 7); s.px.set(a + i, y, WOOD[1]);
@@ -1220,11 +1272,11 @@ function repeat(axis, draw, up) {
   return { sprite, lights: [], smoke: null, frames: 1 };
 }
 const fence = (axis) => (w, d, { winter }) => repeat(axis, (s, i) => {
-  const X = axis === 'x', c = 0.5, lean = noise2(i * 0, 3, X ? 1 : 2) > 2 ? 1 : 0;
+  const X = axis === 'x', c = 0.5;
   const pale = { left: WOOD[4], right: WOOD[2], top: winter ? WHITE[5] : WOOD[5] };
   const rail = (z) => (X ? s.box(i, c - 0.0625, z, 1, 0.0625, 2, pale) : s.box(c, i, z, 0.0625, 1, 2, { ...pale, right: WOOD[3] }));
   rail(5); rail(10);
-  if (X) s.box(i + 0.4375, c - 0.0625, 0, 0.125, 0.125, 15 + lean, pale); else s.box(c - 0.0625, i + 0.4375, 0, 0.125, 0.125, 15 + lean, { ...pale, right: WOOD[2] });
+  if (X) s.box(i + 0.4375, c - 0.0625, 0, 0.125, 0.125, 15, pale); else s.box(c - 0.0625, i + 0.4375, 0, 0.125, 0.125, 15, { ...pale, right: WOOD[2] });
 }, 18);
 const stenmur = (axis) => (w, d, { winter }) => repeat(axis, (s, i) => {
   const X = axis === 'x', c = 0.5, seed = X ? 3 : 8;
@@ -1238,7 +1290,7 @@ const stenmur = (axis) => (w, d, { winter }) => repeat(axis, (s, i) => {
     const moss = y === h - 1 && noise2(u, z, seed) > 0.66;
     return moss && !winter ? PAL.algae[2] : at(STONE, t + (m > 0.6 ? 1 : m < 0.25 ? -1 : 0) + (x === 0 || y === h - 1 ? 1 : 0) - (x > ws[k] - 3 && y < 2 ? 1 : 0));
   };
-  const top = (u, v) => { const k = Math.floor((X ? u : v) / 5.34), m = noise2(k, 5, seed); return winter ? (m > 0.7 ? WHITE[4] : WHITE[5]) : ((X ? u : v) % 5 === 4 ? STONE[2] : at(STONE, m > 0.5 ? 4 : 3)); };
+  const top = (u, v) => { const k = Math.floor((X ? u : v) / 5.34), m = noise2(k, 5, seed); return winter ? (m > 0.7 ? SNOW[8] : SNOW[10]) : ((X ? u : v) % 5 === 4 ? STONE[2] : at(STONE, m > 0.5 ? 4 : 3)); };
   if (X) s.box(i, c - 0.1875, 0, 1, 0.375, 9, { left: side(3), top }); else s.box(c - 0.1875, i, 0, 0.375, 1, 9, { right: side(2), top });
 }, 12);
 
@@ -1247,7 +1299,7 @@ const stenmur = (axis) => (w, d, { winter }) => repeat(axis, (s, i) => {
 const KINDS = {
   langa: [5, 2.4, langa], lada: [3.4, 4, lada], silo: [1.2, 1.2, silo], pumphus: [1.4, 1.2, pumphus], kvarn: [2, 2, kvarn, MILL_FRAMES],
   grannhus: [4.2, 2.4, grannhus], grannlada: [3, 2.4, grannlada], kyrka: [3.6, 2, kyrka], busskur: [1.4, 0.8, busskur], torp: [2.6, 1.8, torp],
-  butik: [1.75, 1.25, butik], bikupor: [1.75, 0.75, bikupor], honshus: [1.25, 1, honshus], flagga: [1, 1, flagga, FLAG_FRAMES], majstang: [1, 1, majstang],
+  butik: [1.75, 1.25, butik], bikupor: [2.25, 0.75, bikupor], honshus: [1.25, 1, honshus], flagga: [1, 1, flagga, FLAG_FRAMES], majstang: [1, 1, majstang, 4],
   brunn: [1.25, 1.25, brunn], skjul: [2.5, 1.75, skjul], brygga: [0.75, 2.5, brygga], pegel: [0.5, 0.5, pegel], skylt: [1.75, 0.5, skylt],
   vattenpost: [1, 1, vattenpost], postlada: [1, 1, postlada], bank: [1.25, 0.5, bank], langbord: [3.25, 1.5, langbord],
   'staket-x': [1, 1, fence('x')], 'staket-y': [1, 1, fence('y')], 'stenmur-x': [1, 1, stenmur('x')], 'stenmur-y': [1, 1, stenmur('y')],
@@ -1256,7 +1308,7 @@ const memo = new Map();
 export function building(kind, { winter = false, w, d, frame = 0, lit = false } = {}) {
   const k = KINDS[kind] || KINDS.lada, W = w ?? k[0], D = d ?? k[1], n = k[3] || 1, f = ((frame % n) + n) % n;
   const id = `${kind}|${winter ? 1 : 0}|${W}|${D}|${f}|${lit ? 1 : 0}`;
-  if (!memo.has(id)) memo.set(id, k[2](W, D, { winter, lit, frame: f }));
+  if (!memo.has(id)) { plot = `${kind}|${W}|${D}`; memo.set(id, k[2](W, D, { winter, lit, frame: f })); }
   return memo.get(id);
 }
 export function catalog() {

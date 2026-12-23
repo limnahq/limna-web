@@ -11,8 +11,8 @@
 // (people inside stay visible), rounded shading and a contact line where one
 // part passes in front of another. Ground contact and anchor follow px.js.
 
-import { PAL, ramp } from './palette.js';
-import { Px, hash, noise2 } from './px.js';
+import { PAL, pack, ramp } from './palette.js';
+import { Px, noise2 } from './px.js';
 
 const TAU = Math.PI * 2;
 
@@ -254,7 +254,7 @@ class Model {
   /** Real cast shadow: every voxel throws a little towards the lower right. */
   shadow(cell, rx, ry, A, B) {
     const e = 5, px = new Px(rx + ry + 2 * e + 4, Math.ceil((rx + ry) / 2) + e + 4);
-    const ox = ry + e + 1, oy = 1, c = '#1a183855';
+    const ox = ry + e + 1, oy = 1, c = pack('#1a183855');
     for (let z = 0; z < this.nz; z++) for (let y = 0; y < this.ny; y++) for (let x = 0; x < this.nx; x++) {
       const t = this.m[this.at(x, y, z)];
       if (!t || mats[t].hole) continue;
@@ -296,7 +296,7 @@ function traktor(f, v) {
   for (const x of [2, 9]) m.pair(x, 2, 9 + b, 1, 1, 7, t.dark);
   m.box(1, 2, 16 + b, 10, 8, 1, t.roof).box(2, 1, 16 + b, 8, 10, 1, t.roof);
   m.box(2, 5, 17 + b, 1, 2, 1, ['orange', 3, 'f']);
-  return Object.assign(m, { hitch: 0, seat: [6, 6, 18] });
+  return Object.assign(m, { hitch: 0 });
 }
 
 const FRAME = ['blue', 2], FRAME_D = ['blue', 1];
@@ -376,12 +376,13 @@ const LOADS = {
       return e === 0 ? (n > 0.45 ? ['leaf', 3] : ['orange', 1]) : e === 1 && n > 0.75 ? ['leaf', 3] : ['orange', n > 0.5 ? 2 : 3];
     });
   },
-  potatis: (m) => lumps(m, 1.7, 3, [['soilDry', 3], ['soilDry', 2], ['thatch', 3]]),
-  sallad: (m) => { lumps(m, 2.3, 4, [['grass', 4], ['leaf', 4]]); },
-  beta: (m) => { lumps(m, 1.9, 3, [['cream', 1], ['cream', 0], ['thatch', 4]]); for (const [i, j] of [[7, 3], [12, 6], [16, 3], [9, 8]]) m.box(i, j, 12, 1, 1, 2, ['leaf', 4]); },
+  potatis: (m) => lumps(m, 1.6, 3.1, [['soilDry', 3], ['soilDry', 2], ['soilDry', 3], ['straw', 1]], ['soilDry', 0]),
+  sallad: (m) => { lumps(m, 2.2, 4.2, [['grass', 4], ['leaf', 4]], ['leaf', 1]); },
+  beta: (m) => { lumps(m, 1.7, 3.2, [['cream', 1], ['cream', 0], ['cream', 1], ['thatch', 4]], ['soilDry', 0]); for (const [i, j] of [[7, 3], [12, 6], [16, 3], [9, 8]]) m.box(i, j, 12, 1, 1, 2, ['leaf', 4]); },
 };
-function lumps(m, r, step, cols) {
-  m.box(4, 1, 7, 16, 10, 2, cols[1]);
+/** Round things in a heap: r = size, gap = the dark between them. */
+function lumps(m, r, step, cols, gap) {
+  heap(m, 4, 1, 7, 16, 10, 4, () => gap);
   let n = 0;
   for (let i = 5.5; i < 19.5; i += step) for (let j = 2.5; j < 10; j += step * 0.85) {
     const u = (i - 11.5) / 8, v = (j - 5.5) / 5, jx = noise2(n, 1, 9) - 0.5, jy = noise2(n, 2, 9) - 0.5;
@@ -564,7 +565,7 @@ function epa(f, v) {
   m.box(1, 0, 6, 5, 10, 6, null).box(1, 1, 5, 5, 8, 1, ['wood', 3]).pair(1, 0, 5, 5, 1, 2, body).box(1, 0, 5, 1, 10, 2, body);
   m.box(4, 2, 6, 2, 6, 4 + b, ['metal', 1]).box(3, 3, 7, 1, 1, 1, ['metal', 3]).box(3, 6, 7, 1, 1, 1, ['metal', 3]);     // the bass box jumps
   // slow vehicle triangle
-  m.box(0, 1, 3, 1, 8, 7, (i, j, k) => ({ r: ['red', 3, 'f'], o: ['orange', 4, 'f'], '.': ['metal', 0, 'f'] })[['rrrrrrrr', '.roooor.', '.roooor.', '..roor..', '..roor..', '...rr...', '...rr...'][k][j]]);
+  m.box(0, 1, 3, 1, 8, 7, (i, j, k) => ({ r: ['red', 3, 'f'], o: ['orange', 3, 'f'], '.': ['white', 4, 'f'] })[['........', 'rrrrrrrr', '.roooor.', '.roooor.', '..roor..', '..rrrr..', '...rr...'][k][j]]).box(1, 1, 7, 1, 8, 3, (i, j, k) => (k < 2 || (j > 1 && j < 6) ? DARK : undefined));
   // roof lights, whip aerial with a fox tail
   m.box(10, 2, 11, 1, 6, 1, DARK); for (const y of [2, 4, 5, 7]) m.set(11, y, 11, lamp);
   m.wire([2, 9, 7], [1, 9, 15]).box(0, 8, 14 + b, 1, 2, 2, ['orange', 2]).box(0, 8, 13 + b, 1, 2, 1, ['white', 4]);
@@ -583,7 +584,7 @@ function veteranbil(f, v) {
   m.box(17, 3, 3 + b, 1, 4, 5, ['gold', 2]).box(17, 4, 4 + b, 1, 2, 3, DARK);
   m.lamps(17, 1, 5 + b, 2, 2).pair(16, 1, 5 + b, 1, 2, 2, ['gold', 1]);
   m.box(18, 1, 2, 1, 8, 1, CHROME);
-  m.disc(1, 5, 0, 0, 0, () => null).box(1, 3, 3 + b, 1, 4, 4, TYRE).box(1, 4, 4 + b, 1, 2, 2, ['cream', 1]);
+  m.box(1, 3, 3 + b, 1, 4, 4, TYRE).box(1, 4, 4 + b, 1, 2, 2, ['cream', 1]);
   if (v === 0) {
     // open for Sunday: straw hat and headscarf, hood folded at the back
     m.person(5, 2, 6 + b, { shirt: ['mud', 2], cap: ['straw', 3], open: true }).person(5, 5, 6 + b, { shirt: ['blue', 3], hair: ['pink', 2], open: true });
@@ -655,7 +656,7 @@ function slapvagn(f, v) {
   m.box(2, 1, 3, 12, 8, 1, ['wood', 3]).pair(2, 1, 4, 12, 1, 2, ['metal', 3]).box(2, 1, 4, 1, 8, 2, ['metal', 3]).box(13, 1, 4, 1, 8, 2, ['metal', 3]);
   m.wheels(8, 2, 2.4, 0, 1, { hub: CHROME, rHub: 1.1 }).pair(5, 0, 5, 7, 1, 1, ['metal', 2]);
   m.line([14, 2, 3], [18, 4, 3], STEEL).line([14, 7, 3], [18, 5, 3], STEEL).box(18, 4, 3, 3, 2, 1, STEEL).lamps(1, 1, 3, 1, 2, tail, 'tail');
-  if (v === 0) m.ball(7.5, 4.5, 5, 6.2, 4.2, 4, ['leaf', 2]).box(4, 1, 6, 1, 8, 5, undefined).pair(3, 1, 6, 10, 1, 1, ['leaf', 2]);
+  if (v === 0) m.ball(7.5, 4.5, 5, 6.2, 4.2, 4, ['leaf', 2]).pair(3, 1, 6, 10, 1, 1, ['leaf', 2]);
   if (v === 1) {                                         // moving house: an armchair, a rolled rug and a lamp
     m.box(3, 2, 4, 5, 6, 3, ['pink', 2]).box(3, 2, 7, 2, 6, 4, ['pink', 2]).pair(5, 2, 7, 3, 1, 1, ['pink', 2]);
     m.tube(9, 4, 4, 6, 1.8, ['straw', 2]).box(11, 6, 5, 1, 1, 6, ['gold', 1]).box(10, 5, 11, 3, 3, 2, ['yellow', 3]);
@@ -722,7 +723,6 @@ function moped(f, v) {
 }
 
 // ---- on and in the water ------------------------------------------------------------
-const VEST = [['orange', 2], ['orange', 2], ['yellow', 2], ['orange', 2]];
 /** Rowing boat. The four students: two in the stern, one at the oars (facing aft), one in the bow. */
 function eka(f, v) {
   const m = new Model(38, 28, 18, 17, 14), cy = 14;
@@ -918,9 +918,9 @@ const KINDS = {
   buss: { frames: 2, variants: ['gul'], build: buss },
   cyklist: { frames: 4, variants: ['korg', 'racer', 'vardag'], build: cyklist },
   moped: { frames: 2, variants: ['moped', 'flak'], build: moped },
-  boj: { frames: 4, variants: ['slackt', 'lyser'], draw: boj, still: true, lamp: { x: 4, y: -33 } },
+  boj: { frames: 4, variants: ['slackt', 'lyser'], draw: boj, lamp: { x: 4, y: -33 } },
   eka: { frames: 4, variants: ['studenter', 'tom'], build: eka, opt: { shadow: false } },
-  luftare: { frames: 4, variants: ['std'], draw: luftare, still: true },
+  luftare: { frames: 4, variants: ['std'], draw: luftare },
   cykel: { frames: 1, variants: ['std'], draw: cykel },
   kanna: { frames: 1, variants: ['std'], draw: kanna },
   sten: { frames: 1, variants: ['std'], draw: sten },

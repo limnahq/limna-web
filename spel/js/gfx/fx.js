@@ -23,11 +23,12 @@
 //   kind 'fonster' (soft round), 'lampa' (halo + pool on the ground z px below), 'stralkastare' (cone toward dir), 'eld'.
 //   Lights only show when it is dark, so it is fine to pass them always.
 import { Px, makeCanvas, noise2, vnoise, bayer } from './px.js';
-import { PAL, mix } from './palette.js';
-import { scatter, prop } from './nature.js';
+import { PAL, mix, pack } from './palette.js';
+import { scatter } from './nature.js';
 import { MAP_W, MAP_H, groundAt, POND, RIVER } from '../data/map.js';
 
-const { sin, cos, floor, round, min, max, abs, PI, hypot, sqrt } = Math;
+const { sin, cos, floor, round, min, max, abs, PI, sqrt } = Math;
+const hypot = (a, b) => sqrt(a * a + b * b);                                   // Math.hypot is many times slower
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 const mod = (a, n) => ((a % n) + n) % n;
@@ -264,12 +265,16 @@ const CLOUDS = 4;
 const cloudShadow = (k) => made('moln' + k, () => {
   const w = 230 + k * 26, h = 96 + (k % 2) * 22, p = new Px(w, h), lobes = [];
   for (let i = 0; i < 7; i++) lobes.push([w * (0.2 + 0.6 * hh(k * 31 + i)), h * (0.34 + 0.32 * hh(k * 57 + i + 9)), w * (0.12 + 0.12 * hh(k * 11 + i)), h * (0.2 + 0.16 * hh(k * 7 + i + 3))]);
-  const c = '#1c1a40ff';
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+  const c = pack('#1c1a40'), q = 4, gw = (w / q | 0) + 2, gh = (h / q | 0) + 2, field = new Float32Array(gw * gh);   // the soft shape on a coarse grid
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
     let f = 0;
-    for (const [lx, ly, rx, ry] of lobes) { const d = 1 - hypot((x - lx) / rx, (y - ly) / ry); if (d > -0.4) f += (d + 0.4) * (d + 0.4); }
-    f = f * 1.5 + (vnoise(x, y, 13, k) - 0.5) * 0.35;
-    if (f > 0.42 + (bayer(x, y) - 0.5) * 0.34) p.set(x, y, c);
+    for (const [lx, ly, rx, ry] of lobes) { const d = 1.4 - hypot((x * q - lx) / rx, (y * q - ly) / ry); if (d > 0) f += d * d; }
+    field[y * gw + x] = f * 1.5 + (vnoise(x * q, y * q, 13, k) - 0.5) * 0.35;
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y / q | 0) * gw + (x / q | 0), u = (x % q) / q, v = (y % q) / q;
+    const f = (field[i] * (1 - u) + field[i + 1] * u) * (1 - v) + (field[i + gw] * (1 - u) + field[i + gw + 1] * u) * v;
+    if (f > 0.42 + (bayer(x, y) - 0.5) * 0.34) p.d[y * p.w + x] = c;
   }
   return p.toCanvas();
 });
@@ -307,11 +312,11 @@ const rainStreak = (layer, slant) => made(`regn${layer},${slant}`, () => {
 });
 
 // ---- glows: four steps with a dithered seam -----------------------------------------
-const STEP_A = [0, 0.16, 0.38, 0.68, 1];
+const STEP_HEX = ['00', '29', '61', 'ad', 'ff'];
 function stepped(f, x, y) {                                                    // f 0..1 -> alpha byte in hex, or null
   const v = clamp(f) * 4, i = floor(v), k = v - i;
   const s = min(4, k > 0.62 + bayer(x, y) * 0.38 ? i + 1 : i);
-  return s ? round(STEP_A[s] * 255).toString(16).padStart(2, '0') : null;
+  return s ? STEP_HEX[s] : null;
 }
 const glow = (shape, r, c) => made(`sken${shape},${r},${c}`, () => {
   const sq = shape === 'pol' ? 0.5 : shape === 'fonster' ? 0.8 : 1;
@@ -339,6 +344,8 @@ const GLOW = '#ffb45c';
 const pale = (c) => made('ljus' + c, () => mix(c.slice(0, 7), '#ffffff', 0.38));
 const KIND = { window: 'fonster', lamp: 'lampa', headlight: 'stralkastare', cone: 'stralkastare', fire: 'eld' };
 
+// Rough width and height of what can hide a glow-worm. A table, because measuring would build every tree at once.
+const TALL = { bok: [96, 99], gran: [54, 78], tall: [74, 93], lind: [84, 93], bjork: [70, 89], ek: [122, 93], pil: [80, 81], appletrad: [68, 53], syren: [68, 46], hagtorn: [68, 46], buske: [68, 46], vass: [38, 41], kaveldun: [38, 41], hostack: [40, 38], 'halmbal-rund': [46, 32], vedtrave: [48, 31] };
 // Places in the world that never change: puddles on gravel, glow-worms in the grass, fog over low ground.
 const places = () => made('platser', () => {
   const pud = [], worm = [], fog = [];
@@ -356,10 +363,10 @@ const places = () => made('platser', () => {
   const bank = (x, y) => fog.push((x - y) * 16, (x + y) * 8, fog.length / 2 % 3);
   for (let i = 0; i + 1 < RIVER.pts.length; i++) { const [ax, ay] = RIVER.pts[i], [bx, by] = RIVER.pts[i + 1]; bank(ax, ay + 1); bank((ax + bx) / 2, (ay + by) / 2 + 1); }
   bank(POND.cx - 3, POND.cy); bank(POND.cx + 2, POND.cy + 2); bank(POND.cx + 4, POND.cy - 2); bank(POND.cx, POND.cy + 4);
-  for (let i = 0; i < 26; i++) bank(hh(i * 3 + 1) * MAP_W, 14 + hh(i * 3 + 2) * (MAP_H - 12));
+  for (let i = 0; i < 46; i++) bank(hh(i * 3 + 1) * MAP_W, 14 + hh(i * 3 + 2) * (MAP_H - 12));
   // a glow-worm behind a tree or a house would look like a firefly in the crown, so those are left out
   const tall = [];
-  for (const t of scatter()) { const s = prop(t.kind, { v: t.v }); if (s.img.height > 26) tall.push((t.x - t.y) * 16, (t.x + t.y) * 8, s.img.width * 0.42, s.oy); }
+  for (const t of scatter()) { const s = TALL[t.kind]; if (s) tall.push((t.x - t.y) * 16, (t.x + t.y) * 8, s[0] * 0.44, s[1]); }
   const hidden = (x, y) => {
     for (let i = 0; i < tall.length; i += 4) if (y < tall[i + 1] && y > tall[i + 1] - tall[i + 3] && abs(x - tall[i]) < tall[i + 2]) return true;
     const tx = floor(x / 32 + y / 16), ty = floor(y / 16 - x / 32);
@@ -647,7 +654,7 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
         const spread = u < 0.3 ? 0 : (u - 0.3) ** 1.2 * 21 * (1.2 - pulse * 0.55);
         const broken = smooth(0.42, 0.95, u + (0.5 - pulse) * 0.26);           // the lumps hold together longest
         if (r3 >= broken * 0.62) {
-          const c = pulse > 0.4 || r4 > 0.75 ? 3 : 2;
+          const c = pulse > 0.58 || r4 > 0.82 ? 3 : 2;                         // white lumps travel down a paler stream
           if (u < 0.09) put(x, y, 2, 2, c);
           else if (u < 0.2) put(x, y, 3, 3, c);
           else if (u < 0.62) put(x + (r1 - 0.5) * spread, y + (r2 - 0.5) * spread * 0.7, broken < 0.3 ? (pulse > 0.55 ? 5 : 4) : r1 > 0.35 ? 4 : 3, broken < 0.3 && pulse > 0.55 ? 4 : 3, c);
@@ -1021,7 +1028,7 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
       if (a < 0.03) continue;
       const m = fogBank(p[i + 2]), x = round(p[i] + OX + sin(T * 0.12 + i) * 16 + mod(fogX + i * 7, 90) - 45) - FW / 2, y = round(p[i + 1] + OY + sin(T * 0.09 + i * 2) * 3) - FH / 2 - 6;
       if (x > vw || y > vh || x < -FW || y < -FH) continue;
-      g.globalAlpha = a * 0.62; g.drawImage(m, x, y);
+      g.globalAlpha = a * 0.78; g.drawImage(m, x, y);
     }
     g.globalAlpha = 1;
   }
@@ -1087,15 +1094,16 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
 
   // ---- light --------------------------------------------------------------------------------
   let lm = null, lg = null, tmp = null, tg = null, rays = null;
-  /** Low sun: a few broad beams from the upper left, stepped and dithered. */
+  /** Low sun: a few broad beams from the upper left, stepped and dithered. One sheet, cropped to the view, so zooming costs nothing. */
   function sunRays(w, h) {
-    if (rays && rays.width === w && rays.height === h) return rays;
-    const p = new Px(w, h), c = ['#ffdc780e', '#ffe0821c', '#ffe6942c', '#ffecac3c'];
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const s = y - x * 0.62, far = clamp(1.15 - (x / w * 0.6 + y / h * 0.75));
-      const f = (vnoise(s + 900, 0, 46, 3) * 0.7 + vnoise(s + 900, 0, 17, 4) * 0.3) * 2.2 - 0.55;
-      const v = clamp(f) * far * 4 + far * 0.8, i = floor(v), k = v - i > bayer(x, y) ? i + 1 : i;
-      if (k > 0) p.set(x, y, c[min(3, k - 1)]);
+    if (rays && rays.width >= w && rays.height >= h) return rays;
+    const W2 = max(w, 720), H2 = max(h, 440), p = new Px(W2, H2), c = ['#ffdc780e', '#ffe0821c', '#ffe6942c', '#ffecac3c'].map(pack);
+    const beam = new Float32Array(H2 + 1200);
+    for (let i = 0; i < beam.length; i++) beam[i] = clamp((vnoise(i, 0, 46, 3) * 0.7 + vnoise(i, 0, 17, 4) * 0.3) * 2.2 - 0.55);
+    for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+      const far = clamp(1.15 - (x / W2 * 0.6 + y / H2 * 0.75)), v = beam[clamp(y - (x * 0.62 | 0) + 900, 0, beam.length - 1)] * far * 4 + far * 0.8, i = v | 0;
+      const k = v - i > bayer(x, y) ? i + 1 : i;
+      if (k > 0) p.d[y * W2 + x] = c[min(3, k - 1)];
     }
     return rays = p.toCanvas();
   }
@@ -1110,7 +1118,7 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
       let m;
       if (kind === 'stralkastare') { m = cone(l.dir || 0, r, c); g.drawImage(m, x - r, y - r / 2); m = glow('rund', 6, c); g.drawImage(m, x - 6, y - 6 - (l.z || 0)); } else if (kind === 'fonster') { m = glow('fonster', r, c); g.drawImage(m, x - r, y - (m.height >> 1)); } else {
         m = glow('pol', r, c); g.drawImage(m, x - r, y + (l.z ?? 0) - (m.height >> 1));
-        const s = max(6, round(r * 0.22) * 2); m = glow('rund', s, c); if (!map) g.globalAlpha = min(1, g.globalAlpha * 2); g.drawImage(m, x - s, y - s);
+        const s = max(4, round(r * 0.22) * 2); m = glow('rund', s, c); if (!map) g.globalAlpha = min(1, g.globalAlpha * (r < 20 ? 1.1 : 1.8)); g.drawImage(m, x - s, y - s);
       }
     }
     g.globalAlpha = 1;
@@ -1155,7 +1163,7 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
     if (L.ar + L.ag + L.ab > 2) { g.fillStyle = hex(L.ar, L.ag, L.ab); g.fillRect(0, 0, w, h); }
     if (!snow) {
       const low = max(smooth(16.8, 18.6, hour) * smooth(20.9, 19.8, hour), smooth(4.4, 5.2, hour) * smooth(8, 6.2, hour) * 0.8) * (1 - L.dull) * (1 - min(1, rain * 3));
-      if (low > 0.03) { g.globalAlpha = low; g.drawImage(sunRays(w, h), 0, 0); g.globalAlpha = 1; }
+      if (low > 0.03) { g.globalAlpha = low; g.drawImage(sunRays(w, h), 0, 0, w, h, 0, 0, w, h); g.globalAlpha = 1; }
     }
     g.globalCompositeOperation = 'lighter';
     if (dark) drawLights(g, lights, 0.26 * n);

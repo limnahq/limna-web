@@ -1,6 +1,5 @@
 // People and animals: 64x64 dialogue portraits and small world actors.
-import { placeholder } from './_platshallare.js';
-import { Px, bayer } from './px.js';
+import { Px, bayer, blobShadow } from './px.js';
 import { PAL, mix, pack } from './palette.js';
 
 const INK = PAL.ink;
@@ -1308,25 +1307,658 @@ CAST.katt = (mood) => {                                                        /
   return bg;
 };
 
+CAST.epa = (mood) => {                                                         // drives at thirty, says about as much
+  const glad = mood === 'glad', oro = mood === 'orolig';
+  const S = PAL.skin, H = [PAL.straw[0], '#8a6230', PAL.straw[1], PAL.straw[2], PAL.straw[3], PAL.straw[4]];
+  const bg = backdrop(['#3b3557', '#564468', '#7d5877', '#b0717d'], 22, 40);
+  // the slow-vehicle triangle, his coat of arms
+  const t = new Art();
+  t.poly([[50, 3], [66, 32], [34, 32]], PAL.red[2]).poly([[50, 11], [59, 28], [41, 28]], PAL.orange[2]).poly([[50, 11], [52, 14], [44, 28], [41, 28]], PAL.orange[3]).ink('#3b2340');
+  bg.add(t);
+  // hoodie
+  const C = ['#17141f', '#262433', '#383749', '#4f5066', '#6d7086'], body = new Art();
+  body.blob([[4, 65, 1], [5, 58], [12, 52], [23, 48], [42, 48], [52, 52], [59, 58], [61, 65, 1]], C[2]).on([[1, 66], [5, 56], [14, 50], [22, 49], [14, 57], [11, 66]], C[3]).on([[46, 49], [62, 53], [62, 66], [49, 66], [50, 57]], C[1]);
+  body.blob([[15, 51], [18, 45], [27, 46], [32, 52], [38, 46], [47, 45], [50, 51], [44, 58], [32, 62], [21, 58]], C[3]).on([[36, 62], [41, 53], [43, 45], [52, 45], [50, 56]], C[2]).on([[19, 56], [32, 60], [46, 56], [38, 64], [26, 64]], C[1]).ink(C[0]);
+  body.curve([[26, 57], [25, 61], [26, 66]], PAL.pink[3]).curve([[39, 57], [40, 61], [39, 66]], PAL.pink[2]);
+  bg.add(body);
+  const head = new Art();
+  // the mullet: business in front
+  const bk = new Art();
+  bk.blob([[18, 18], [13, 28], [11, 40], [8, 47], [13, 51], [21, 51], [27, 46], [28, 28]], H[2]).on([[20, 30], [28, 30], [27, 48], [18, 52], [20, 42]], H[1]).curve([[15, 26], [13, 38], [10, 47]], H[4], true).curve([[17, 28], [16, 40], [13, 50]], H[3], true).curve([[19, 34], [18, 44], [17, 51]], H[0], true).ink(H[0]);
+  head.add(bk);
+  const b2 = new Art();
+  b2.blob([[44, 30], [47, 40], [51, 47], [46, 50], [40, 47], [40, 34]], H[1]).curve([[45, 34], [47, 43], [49, 48]], H[2], true).ink(H[0]);
+  head.add(b2);
+  head.blob([[25, 40], [39, 40], [39, 50], [32, 54], [26, 50]], S[2]).on([[24, 43], [41, 40], [40, 49], [31, 51]], S[1]);
+  const ear = new Art();
+  ear.blob([[20, 28], [16, 26], [14.5, 30], [16, 36], [20, 37]], S[3]).dots(S[1], 17, 28, 16, 30, 17, 32, 18, 34).ink(S[0]).dots(PAL.metal[5], 15, 35).dots(PAL.metal[3], 15, 36);
+  head.add(ear);
+  const f = new Art();
+  f.blob([[20, 20], [19.5, 29], [20.5, 37], [25, 44], [32, 48], [38, 46], [43, 40], [45, 33], [43.5, 28], [44.5, 20], [38, 12], [24, 12]], S[3]);
+  f.on([[36, 49], [42, 41], [43, 32], [41, 18], [49, 18], [49, 44]], S[2]).on([[24, 43], [32, 46], [40, 43], [36, 51], [26, 50]], S[2]).on([[22, 34], [25, 33], [28, 35], [26, 38], [22, 37]], S[4]);
+  f.on([[21, 38], [24, 37], [27, 39], [24, 42]], mix(S[3], PAL.pink[2], 0.35)).on([[39, 37], [43, 36], [43, 39], [40, 41]], mix(S[2], PAL.pink[2], 0.35)).ink(S[0]);
+  head.add(f);
+  head.on([[19, 20], [32, 18], [46, 20], [46, 25], [34, 24], [20, 26]], S[2]);
+  head.dots(PAL.pink[2], 27, 26, 40, 41).dots(S[2], 38, 25);                    // seventeen shows
+  const iris = [PAL.blue[1], PAL.blue[2], PAL.blue[4]];
+  if (glad) { eyeHappy(head, 22, 29, 7, S); eyeHappy(head, 36, 29, 6, S); }
+  else {
+    eye(head, 22, oro ? 28 : 29, { S, side: -1, iris, look: 0.6, h: oro ? 4 : 3 }); eye(head, 36, oro ? 28 : 29, { S, w: 6, side: 1, iris, look: 0.4, h: oro ? 4 : 3 });
+    if (!oro) head.rect(23, 30, 5, 1, INK).rect(37, 30, 4, 1, INK).rect(22, 28, 6, 1, S[2]).rect(36, 28, 6, 1, S[1]);                    // lids at half mast
+  }
+  if (oro) { brow(head, [[21, 25], [25, 23], [28, 22]], H[1], H[2]); brow(head, [[36, 22], [39, 23], [43, 25]], H[1], H[2]); }
+  else { brow(head, [[21, 25], [25, 24], [29, 25]], H[1], H[2]); brow(head, [[36, 25], [39, 23], [43, 24]], H[1], H[2]); }
+  head.dots(S[4], 32, 30, 32, 31, 32, 32, 32, 33, 33, 34, 33, 35, 32, 35).dots(S[2], 34, 33, 34, 34, 30, 36).dots(S[1], 35, 35, 35, 36, 34, 37, 32, 37, 31, 36);
+  head.dots(mix(S[2], H[1], 0.4), 29, 39, 31, 39, 33, 39, 35, 39, 37, 39, 30, 38, 36, 38);                 // a moustache is on its way
+  if (glad) head.text(28, 40, ['k.........', '.kkkkkkkkk', '.kwwwwwwk.', '..kkkkkk..'], { k: S[0], w: PAL.white[5] });
+  else if (oro) head.text(29, 42, ['..kkkk..', '.k....k.', '..rr....'], { k: S[0], r: S[1] });
+  else head.text(28, 42, ['kkkkkkkkk', '..rrrr...'], { k: S[0], r: S[1] });
+  if (!oro) { head.line(37, 42, 47, 46, PAL.cream[3]).line(38, 43, 47, 47, PAL.cream[0]); const l = new Art(); l.ellipse(50, 47.5, 3.6, 3.6, (dx, dy) => dx + dy < -0.5 ? PAL.pink[4] : dx + dy > 0.6 ? PAL.pink[1] : PAL.pink[2]).dots(PAL.white[5], 48, 46).ink(PAL.pink[0]); head.add(l); }
+  // cap pushed back, peak pointing at the sky
+  const c = new Art(), K = PAL.pink;
+  c.blob([[18, 22], [17, 14], [22, 7], [32, 4], [41, 6], [46, 13], [46.5, 21], [38, 18], [28, 18]], INK).on([[19, 16], [23, 9], [30, 6], [27, 11], [23, 17]], C[3]).curve([[32, 5], [34, 11], [34, 18]], C[0], true);
+  c.ink('#120e18');
+  const pk = new Art();
+  pk.blob([[24, 17], [30, 13], [42, 12], [50, 14], [52, 18], [44, 20], [32, 20], [25, 21]], K[1]).on([[25, 17], [31, 14], [42, 13], [47, 14], [36, 16], [28, 19]], K[3]).on([[28, 19], [42, 18], [52, 16], [53, 20], [42, 22], [27, 22]], K[0]).ink('#2f1530');
+  c.add(pk);
+  head.add(c, 0, -1);
+  bg.add(head, 0, oro ? 1 : 0);
+  return bg;
+};
+
 const MOODS = ['lugn', 'glad', 'orolig'];
 export const PEOPLE = Object.keys(CAST);
 
+/** The four of them in one frame, like strips from a photo booth. */
+CAST.studenter = (mood) => {
+  const p = new Art();
+  [['student1', 15, 17], ['student2', 16, 17], ['student3', 17, 18], ['student4', 17, 16]].forEach(([who, sx, sy], i) => {
+    const src = CAST[who](mood), X = (i % 2) * 32, Y = (i >> 1) * 32;
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) p.set(X + x, Y + y, src.get(sx + x, sy + y));
+  });
+  return p.rect(31, 0, 2, 64, PAL.cream[3]).rect(0, 31, 64, 2, PAL.cream[3]);
+};
+
+// names the texts use for the same faces
+const ALIAS = { bengtake: 'bengt', valdemar: 'krogaren', kocken: 'skolkocken', torg: 'torghandlaren' };
 const memoP = new Map();
 /** 64x64 dialogue bust. mood: 'lugn' | 'glad' | 'orolig'. */
 export function portrait(who, mood = 'lugn') {
-  const k = who + mood;
-  if (!memoP.has(k)) memoP.set(k, (CAST[who] || CAST.garda)(MOODS.includes(mood) ? mood : 'lugn').toCanvas());
+  const w = ALIAS[who] || who, m = MOODS.includes(mood) ? mood : 'lugn', k = w + m;
+  if (!memoP.has(k)) memoP.set(k, (CAST[w] || CAST.garda)(m).toCanvas());
   return memoP.get(k);
 }
 
-const memo = new Map();
-export function actor(kind, { dir = 0, frame = 0, pose = 'sta' } = {}) {
-  if (!memo.has(kind)) memo.set(kind, placeholder(0.3, 0.3, 12, 'skin'));
-  return memo.get(kind);
+/* ------------------------------------------------------------------ *
+ *  World actors. Everything is drawn once facing right (toward the camera, or away
+ *  from it), flipped if needed, and only then lit: so the light stays upper left.
+ * ------------------------------------------------------------------ */
+
+/** Little material buffer: every pixel knows its part, ramp and step. (0, 0) = ground anchor, y up is negative. */
+class Mat {
+  constructor(w, h, ox, oy) { Object.assign(this, { w, h, ox, oy, id: 0, part: new Uint8Array(w * h), ramp: new Array(w * h), step: new Int8Array(w * h), fix: new Array(w * h), loose: [] }); }
+  /** Start a new part. Parts get their own light and shade. */
+  on() { this.id++; return this; }
+  at(x, y) { x += this.ox; y += this.oy; return x < 0 || y < 0 || x >= this.w || y >= this.h ? -1 : y * this.w + x; }
+  set(x, y, r, i) { const k = this.at(x, y); if (k >= 0) { this.part[k] = this.id; this.ramp[k] = r; this.step[k] = i; this.fix[k] = undefined; } return this; }
+  /** Fixed colour that ignores the light: eyes, buttons, flowers. */
+  dot(c, ...xy) { for (let i = 0; i < xy.length; i += 2) { const k = this.at(xy[i], xy[i + 1]); if (k >= 0) { if (!this.part[k]) { this.part[k] = this.id; } this.fix[k] = c; } } return this; }
+  wipe(...xy) { for (let i = 0; i < xy.length; i += 2) { const k = this.at(xy[i], xy[i + 1]); if (k >= 0) { this.part[k] = 0; this.fix[k] = undefined; } } return this; }
+  rect(x, y, w, h, r, i) { for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) this.set(x + a, y + b, r, i); return this; }
+  /** Rows of [x, width], from y downward. */
+  rows(y, list, r, i) { list.forEach(([x, w], j) => this.rect(x, y + j, w, 1, r, i)); return this; }
+  ell(cx, cy, rx, ry, r, i) { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1) this.set(x, y, r, i); return this; }
+  blob(pts, r, i) { return this.stamp((p) => p.poly(smooth(pts.map(([x, y, c]) => [x + this.ox, y + this.oy, c])), INK), r, i); }
+  line(x0, y0, x1, y1, r, i) { return this.stamp((p) => p.line(x0 + this.ox, y0 + this.oy, x1 + this.ox, y1 + this.oy, INK), r, i); }
+  stamp(fn, r, i) { const p = new Px(this.w, this.h); fn(p); for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (p.has(x, y)) this.set(x - this.ox, y - this.oy, r, i); return this; }
+  /** Recolour the parts already there, inside a shape drawn by fn(px). */
+  paint(pts, r, i) { const p = new Px(this.w, this.h).poly(smooth(pts.map(([x, y, c]) => [x + this.ox, y + this.oy, c])), INK); for (let k = 0; k < p.d.length; k++) if (p.d[k] && this.part[k]) { this.ramp[k] = r; this.step[k] = i; } return this; }
+  /** Loose pixels outside the outline: ripples, drops, light. */
+  late(c, ...xy) { for (let i = 0; i < xy.length; i += 2) this.loose.push([xy[i] + this.ox, xy[i + 1] + this.oy, c]); return this; }
+  /** Hand-placed pixels: rows of letters, colours from a legend. (x, y) = where the first letter goes. */
+  art(x, y, rows, legend) { this.on(); rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (legend[r[i]]) this.dot(legend[r[i]], x + i, y + j); }); return this; }
+  dim(x, y, w, h, d = -1) { for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) { const k = this.at(x + a, y + b); if (k >= 0) this.step[k] += d; } return this; }
+  /** Slide columns up or down so a side view follows the isometric ground. */
+  shear(k) {
+    if (!k) return this;
+    const n = new Mat(this.w, this.h, this.ox, this.oy);
+    for (let x = 0; x < this.w; x++) { const d = Math.round((x - this.ox) * k); for (let y = 0; y < this.h; y++) { const t = y + d; if (t < 0 || t >= this.h) continue; const a = y * this.w + x, b = t * this.w + x; n.part[b] = this.part[a]; n.ramp[b] = this.ramp[a]; n.step[b] = this.step[a]; n.fix[b] = this.fix[a]; } }
+    n.loose = this.loose;
+    return n;
+  }
+  /** Flip, light, outline. */
+  sprite(flip, shadow, line = INK) {
+    const { w, h } = this, px = new Px(w, h);
+    const src = (x, y) => y * w + (flip ? w - 1 - x : x);
+    const P = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : this.part[src(x, y)]);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const id = P(x, y);
+      if (!id) continue;
+      const k = src(x, y);
+      if (this.fix[k]) { px.set(x, y, this.fix[k]); continue; }
+      const r = this.ramp[k];
+      if (typeof r === 'string') { px.set(x, y, r); continue; }
+      let i = this.step[k];
+      const right = P(x + 1, y) !== id, right2 = P(x + 2, y) !== id, left = P(x - 1, y) !== id, top = P(x, y - 1) !== id, low = P(x, y + 1) !== id;
+      const wide = P(x - 1, y) === id && P(x - 2, y) === id && P(x - 3, y) === id;
+      if (right && !left) i--; else if (right2 && wide && P(x - 4, y) === id) i--;
+      if (low && !top && !(right && !left)) i--;
+      if (!right && !low && ((left && !(top && P(x, y + 1) !== id)) || (top && !right2))) i++;
+      px.set(x, y, r[Math.max(0, Math.min(r.length - 1, i))]);
+    }
+    px.outline(line);
+    for (const [x, y, c] of this.loose) { const X = flip ? w - 1 - x : x; if (!px.has(X, y)) px.set(X, y, c); }
+    const s = px.sprite(flip ? w - this.ox : this.ox, this.oy);
+    s.shadow = shadow ? blob(...shadow) : null;
+    return s;
+  }
+}
+const shadowMemo = new Map();
+const blob = (rx, ry, a = 0x4d) => { const k = `${rx},${ry},${a}`; if (!shadowMemo.has(k)) { const s = blobShadow(rx, ry, a); s.ox -= 1; shadowMemo.set(k, s); } return shadowMemo.get(k); };
+
+// ---- people ---------------------------------------------------------------------
+const HAIR = {
+  gra: [PAL.stone[0], PAL.stone[1], PAL.stone[2], PAL.stone[3], PAL.metal[4], PAL.white[5]],
+  brun: [PAL.wood[0], PAL.wood[0], PAL.wood[1], PAL.wood[2], PAL.wood[3]],
+  svart: ['#1f1424', '#2f2238', '#43324c', '#5d4a66'],
+  bla: ['#1b1430', PAL.purple[0], '#3d3566', '#5c5490'],
+  rod: [PAL.tile[0], PAL.tile[1], PAL.tile[2], PAL.tile[3], PAL.tile[4]],
+  ingefara: ['#8f3c30', PAL.tile[2], PAL.orange[2], PAL.orange[3], PAL.orange[4]],
+  blond: [PAL.straw[0], PAL.straw[1], PAL.straw[2], PAL.straw[3], PAL.straw[4]],
+};
+const DARK = ['#1f1a2c', '#2b2636', '#3a3650', '#525070'];
+
+// who wears what. Everything not given falls back to VANLIG. About 15 px tall with a 7 px head: doors are 13, tractors 20.
+const VANLIG = { S: PAL.skin, hair: HAIR.brun, style: 'kort', top: [PAL.blue, 2], legs: [DARK, 1], shoe: [PAL.wood, 0], hh: 7, hw: 7, th: 4, lh: 3, tw: 6 };
+const LOOK = {
+  spelare: { top: [PAL.red, 3], legs: [PAL.blue, 2], bib: [PAL.blue, 2], shoe: [PAL.wood, 1], hat: 'stra' },
+  garda: { S: SKIN.rosig, hair: HAIR.gra, style: 'knut', top: [PAL.falu, 2], legs: [PAL.limna, 3], skirt: 1, glasses: 1, shoe: [PAL.wood, 1] },
+  bengt: { S: SKIN.solig, hair: HAIR.gra, top: [PAL.blue, 3], legs: [PAL.mud, 2], braces: 1, hat: 'keps', stache: 1, tw: 7, shoe: [DARK, 1] },
+  monika: { style: 'page', top: [PAL.yellow, 2], legs: [DARK, 2], coat: 1, folder: 1, shoe: [PAL.limna, 3] },
+  yvonne: { S: SKIN.rosig, hair: HAIR.rod, style: 'lockar', top: [PAL.orange, 2], sleeve: [PAL.blue, 1], legs: [PAL.blue, 1], vest: 1 },
+  student1: { S: SKIN.mork, hair: HAIR.svart, style: 'tuff', top: [PAL.orange, 2], sleeve: [PAL.blue, 2], legs: [PAL.blue, 1], lifevest: 1, shoe: [PAL.white, 3], lh: 4 },
+  student2: { S: SKIN.oliv, hair: HAIR.bla, style: 'rufs', top: [['#3a4258', '#566079', '#76829a', '#98a4b5', '#bcc6cd'], 2], legs: [DARK, 1], cables: 1, goggles: 1, shoe: [PAL.red, 2] },
+  student3: { S: SKIN.brun, hair: ['#2b2a55', '#3d4580', '#5668a6', '#7a92c4', '#a8bfdf'], style: 'slojan', top: [PAL.limna, 3], legs: [PAL.limna, 2], skirt: 2, notebook: 1 },
+  student4: { S: SKIN.rosig, hair: HAIR.ingefara, style: 'lugg', top: [PAL.leaf, 2], legs: [PAL.mud, 1], bun: 1, lh: 4, shoe: [PAL.wood, 2] },
+  barn1: { S: SKIN.rosig, hair: HAIR.blond, style: 'tofsar', top: [PAL.pink, 2], legs: [PAL.blue, 3], hh: 5, hw: 6, th: 3, lh: 2, tw: 4, shoe: [PAL.red, 3] },
+  barn2: { S: SKIN.brun, hair: HAIR.svart, top: [PAL.yellow, 2], legs: [PAL.leaf, 2], hat: 'keps2', bag: 1, hh: 5, hw: 6, th: 3, lh: 2, tw: 4, shoe: [PAL.white, 3] },
+  dansare1: { S: SKIN.rosig, hair: HAIR.blond, style: 'flata', top: [PAL.white, 4], legs: [PAL.red, 2], skirt: 1, bodice: [PAL.green, 1], apron: 1, wreath: 1 },
+  dansare2: { top: [PAL.white, 4], legs: [PAL.yellow, 2], breeches: 1, bodice: [PAL.red, 2], hat: 'svart', shoe: [DARK, 0] },
+  dansare3: { S: SKIN.mork, hair: HAIR.svart, style: 'flata', top: [PAL.white, 4], legs: [PAL.blue, 2], skirt: 1, bodice: [PAL.falu, 1], apron: 1, wreath: 2 },
+  dansare4: { hair: HAIR.ingefara, top: [PAL.white, 4], legs: [PAL.yellow, 2], breeches: 1, bodice: [PAL.blue, 1], beard: 1, wreath: 3, shoe: [DARK, 0], lh: 4 },
+};
+const FLOWERS = [PAL.white[5], PAL.pink[3], PAL.yellow[3], PAL.blue[4], PAL.red[3]];
+
+function person(kind, back, pose, f) {
+  const L = { ...VANLIG, ...LOOK[kind] }, m = new Mat(28, 30, 13, 25), S = L.S;
+  const walk = pose === 'ga', dance = pose === 'dansa', sit = pose === 'sitta', wave = pose === 'vinka';
+  const stride = walk || dance ? [1, 0, -1, 0][f] : 0, pass = (walk || dance) && f % 2;      // which leg is in front; legs together
+  const V = back ? -1 : 1;                                                    // forward is down-right, or up-right
+  const { lh, th, hh, hw, tw } = L, x0 = -(tw >> 1), kid = hh < 7;
+  const hip = -lh - (pass ? 1 : 0) + (sit ? -1 : 0), neck = hip - th + (pose === 'sta' && f === 1 ? 1 : 0);
+  const [LR, LI] = L.legs, [SR, SI] = L.shoe, [TR, TI] = L.top, [AR, AI] = L.sleeve || L.top;
+
+  // legs: d = 1 forward, -1 back
+  const leg = (x, w, d, lift, dark) => {
+    const end = -1 + d * V - lift, n = Math.max(1, end - hip);
+    m.on();
+    for (let y = hip; y < end; y++) { const t = (y - hip) / n, bare = L.breeches && t > 0.3; m.rect(x + Math.round(d * 1.6 * t), y, w, 1, bare ? PAL.white : LR, (bare ? 4 : LI) - dark); }
+    m.on().rect(x + d * 2, end, w, 1, SR, SI).rect(x + d * 2 + w, end, d >= 0 && !kid ? 1 : 0, 1, SR, SI);
+  };
+  if (sit) {                                                                  // thighs forward, shins down
+    if (back) m.on().rect(0, hip - 1, 4, 2, LR, LI - 1).on().rect(3, hip + 1, 3, 1, SR, SI);
+  } else if (L.skirt) {
+    m.on().rect(-2 + stride, -1 + (stride * V > 0 ? 1 : 0), 2, 1, SR, SI).on().rect(1 - stride, -1 + (stride * V < 0 ? 1 : 0), 2, 1, SR, SI);
+    m.on();
+    const len = lh + (L.skirt > 1 ? 1 : 0);
+    for (let j = 0; j < len; j++) { const w = tw + (dance ? j * 2 : j), sw = dance ? Math.round(stride * j / 2) : 0; m.rect(-((w + 1) >> 1) + sw, hip - 1 + j, w, 1, LR, LI); }
+    if (L.apron && !back) m.on().rows(hip - 1, Array.from({ length: len - 1 }, (_, j) => [-1 + (dance ? Math.round(stride * j / 2) : 0), 3 + (j >> 1)]), PAL.white, 4);
+  } else {
+    const w = kid ? 2 : 2, a = [x0 + (tw > 5 ? 1 : 0), w, stride, pass && f === 3 ? 1 : 0, 0], b = [x0 + (tw > 5 ? 3 : 2) + (tw > 6 ? 1 : 0), w, -stride, pass && f === 1 ? 1 : 0, 1];
+    if (back) { leg(...a); leg(...b); } else { leg(...b); leg(...a); }
+  }
+
+  // arms are one pixel wide with a pixel for the hand
+  const arm = (x, d, raise, side, dark) => {
+    m.on();
+    if (raise === 2) return m.set(x, neck, AR, AI).set(x + side, neck - (f % 2), AR, AI).dot(S[3], x + side * 2, neck - 1 - (f % 2));
+    if (raise === 1) return m.set(x, neck, AR, AI).set(x + side, neck, AR, AI).set(x + side * 2, neck - 1, AR, AI).set(x + side * 2, neck - 2, AR, AI).dot(S[3], x + side * (2 + f), neck - 3, x + side * (2 + f), neck - 4);
+    const l = th - 1;
+    for (let j = 0; j < l; j++) m.set(x + (j > 0 && d ? d * (j > 1 ? 1 : 0) : 0), neck + j, AR, AI - dark);
+    m.dot(S[dark ? 2 : 3], x + d, neck + l);
+  };
+  const aL = x0 - 1, aR = x0 + tw, holds = !back && (L.folder || L.notebook || L.bun) && !dance, up = dance ? 2 : 0;
+  arm(aR, holds ? 0 : stride, wave ? 1 : up, 1, 1);
+  // body
+  m.on().rect(x0, neck, tw, th, TR, TI);
+  if (L.coat) m.on().rect(x0 - 1, hip - 1, tw + 2, 2, TR, TI - 1);
+  if (L.bodice) { m.on().rect(x0 + 1, neck, tw - 2, th - 1, ...L.bodice); if (!back) m.dot(PAL.white[4], 0, neck, 0, neck + 1).dot(PAL.gold[2], 0, neck + 2); }
+  if (L.bib) { m.on().rect(x0 + 1, neck + (back ? 2 : 1), tw - 2, th - (back ? 2 : 1), ...L.bib); m.dot(PAL.blue[3], x0 + 1, neck, x0 + tw - 2, neck); if (!back) m.dot(PAL.gold[2], x0 + 1, neck + 1, x0 + tw - 2, neck + 1); }
+  if (L.braces) { for (let j = 0; j < th - 1; j++) m.dot(PAL.red[2], x0 + 1 + (back ? j >> 1 : 0), neck + j).dot(PAL.red[1], x0 + tw - 2 - (back ? j >> 1 : 0), neck + j); m.on().rect(x0, hip - 1, tw, 1, LR, LI); }
+  if (L.vest) { for (let i = 0; i < tw; i++) m.dot(i < 4 ? PAL.yellow[4] : PAL.yellow[3], x0 + i, neck + 2); m.dot(PAL.metal[5], x0 + 1, neck, x0 + 1, neck + 1, x0 + tw - 2, neck, x0 + tw - 2, neck + 1); }
+  if (L.lifevest) { for (let i = 0; i < tw; i++) m.dot(INK, x0 + i, neck + 2); if (!back) m.dot(PAL.orange[0], 0, neck, 0, neck + 1).dot(PAL.metal[4], 0, neck + 2); m.dot(PAL.orange[4], x0 + 1, neck); }
+  if (L.bag) { if (back) m.on().rect(x0, neck, tw, th, PAL.red, 2).dot(PAL.red[4], x0 + 1, neck + 1); else m.dot(PAL.red[2], x0, neck, x0, neck + 1, x0 + tw - 1, neck, x0 + tw - 1, neck + 1); }
+  if (sit && !back) {
+    if (L.skirt) m.on().rect(-2, hip - 1, 6, 2, LR, LI).rect(1, hip + 1, 4, 1, LR, LI - 1); else m.on().rect(-2, hip - 1, 5, 2, LR, LI).on().rect(2, hip, 2, 2, LR, LI - 1);
+    m.on().rect(2, hip + 2, 1, 1, L.skirt ? S : LR, L.skirt ? 3 : LI).rect(4, hip + 2, 1, 1, L.skirt ? S : LR, L.skirt ? 2 : LI - 1).on().rect(2, hip + 3, 2, 1, SR, SI).rect(4, hip + 3, 2, 1, SR, SI);
+  }
+  arm(aL, holds ? 0 : -stride, up, -1, 0);
+
+  // things in the hands
+  if (!back) {
+    if (L.folder && !dance) m.on().rect(0, neck + 1, 4, 3, PAL.blue, 3).dot(PAL.cream[3], 1, neck + 1, 2, neck + 1, 3, neck + 1, 1, neck + 2).dot(S[3], 0, neck + 3);
+    if (L.notebook && !dance) m.on().rect(0, neck + 1, 4, 2, PAL.gold, 2).dot(PAL.cream[3], 0, neck, 1, neck, 2, neck, 3, neck).dot(S[3], 1, neck + 3, 2, neck + 3);
+    if (L.bun && !dance) m.on().rows(neck - 1, [[2, 2], [1, 4], [2, 2]], PAL.wood, 4).dot(PAL.white[5], 2, neck - 1, 3, neck).dot(PAL.wood[2], 2, neck).dot(S[3], 3, neck + 2);
+    if (L.cables) m.dot(PAL.red[3], -2, neck, -1, neck + 1, 0, neck + 1).dot(PAL.yellow[3], 1, neck + 1, 2, neck, 1, neck + 2, 1, neck + 3);
+  } else if (L.cables) m.dot(PAL.red[3], -1, neck, 0, neck).dot(PAL.yellow[3], 1, neck);
+
+  // head: 7 x 7, the hair does the likeness
+  const hx = -3 + (dance ? stride : 0) + (kid ? 1 : 0) - (kid ? 1 : 0), hy = neck - hh, H = L.hair, st = L.style, e = kid ? 2 : 3;
+  const R = (y, list, r, i) => m.rows(hy + y, list.map(([x, w]) => [hx + x, w]), r, i);
+  const D = (c, ...xy) => m.dot(c, ...xy.map((v, i) => (i % 2 ? hy + v : hx + v)));
+  const skull = Array.from({ length: hh }, (_, j) => (j === 0 || j === hh - 1 ? [1, hw - 2] : [0, hw]));
+  if (st === 'knut') { m.on(); R(-2, [[1, 3], [0, 4]], H, 3); D(PAL.yellow[3], 4, -2, 5, -3); D(PAL.pink[2], -1, 0); }
+  if (st === 'tofsar') for (const x of [-2, hw]) { m.on(); R(1, [[x, 2], [x, 2], [x + (x < 0 ? 0 : 1), 1]], H, 3); }
+  if (st === 'lockar') { m.on(); R(-1, [[1, 5], [-1, 9], [-1, 9], [-2, 11], [-2, 11], [-2, 11], [-1, 9], [-1, 9]], H, 2); }
+  if (st === 'page') { m.on(); R(1, [[-1, 9], [-1, 9], [-1, 9], [-1, 9], [-1, 9], [-1, 9]], H, 1); }
+  if (back) {
+    m.on(); R(0, skull, H, 2);
+    if (st === 'page') { m.on(); R(0, [[1, 5], [-1, 9], [-1, 9], [-1, 9], [-1, 9], [-1, 9], [-1, 9]], H, 2); D(H[3], 1, 2, 1, 3, 3, 1); D(PAL.stone[2], 4, 1, 4, 2); }
+    else if (st === 'slojan') { m.on(); R(0, [[1, 5], [0, 7], [-1, 9], [-1, 9], [-1, 9], [-1, 9], [-1, 9], [0, 7]], H, 2); D(H[1], 4, 3, 4, 4, 5, 5, 2, 6); }
+    else if (st === 'lockar') { m.on(); R(-1, [[1, 5], [-1, 9], [-1, 9], [-2, 11], [-2, 11], [-2, 11], [-1, 9], [-1, 9]], H, 2); }
+    else if (st === 'flata') { m.on(); R(hh - 1, [[2, 2], [2, 2], [2, 2], [2, 1]], H, 2); D(PAL.red[3], 2, hh + 2); D(H[1], 3, hh); }
+    if (st !== 'lockar' && st !== 'slojan' && st !== 'page') D(S[2], hw - 1, e, hw - 1, e + 1);              // a cheek peeks out
+  } else {
+    m.on(); R(0, skull, S, 3);
+    if (st === 'slojan') { m.on(); R(0, [[1, 5], [0, 7], [-1, 9], [-1, 3], [-1, 3], [-1, 3], [-1, 9], [0, 7]], H, 2); m.on(); R(3, [[7, 1], [7, 1], [7, 1]], H, 1); D(H[3], 1, 1, 2, 1, 0, 3); }
+    else {
+      m.on(); R(0, kid ? [[1, 4], [0, 5], [0, 1]] : [[1, 5], [0, 7], st === 'page' || st === 'lugg' ? [0, 7] : [0, 5], [0, 2], [0, 1]], H, 2);
+      if (st === 'page') { m.on(); R(3, [[-1, 3], [-1, 2], [-1, 2], [-1, 2]], H, 2); D(PAL.stone[2], 4, 0, 5, 1); }
+      if (st === 'rufs') { R(3, [[0, 2], [0, 2], [0, 1]], H, 2); D(PAL.water[3], 2, 3, 4, 3, 0, 5); }
+      if (st === 'flata') { m.on(); R(5, [[0, 1], [-1, 2], [-1, 2], [-1, 1]], H, 2); D(PAL.red[3], -1, 8); }
+    }
+    if (st === 'lockar') { m.on(); R(-1, [[1, 5], [-1, 9], [-1, 9], [-1, 3]], H, 3); }
+    // face: two dark eyes and a warm cheek do nearly everything at this size
+    const shut = wave || dance, ex = kid ? [2, 4] : [2, 5];
+    if (shut) for (const x of ex) D(INK, x, e + 1); else for (const x of ex) D(INK, x, e, x, e + 1);
+    D(mix(S[3], PAL.pink[2], 0.55), kid ? 1 : 1, e + 2, ex[1] + (kid ? 1 : 1), e + 2);
+    if (L.stache) { D(HAIR.gra[4], 2, e + 2, 3, e + 2, 4, e + 2, 5, e + 2, 6, e + 2, 2, e + 3); D(HAIR.gra[2], 5, e + 3); D(mix(S[2], PAL.red[4], 0.6), 4, e + 1, 3, e + 1); }
+    else if (L.beard) { m.on(); R(e + 2, [[1, 6], [1, 5]], H, 2); D(S[1], 4, e + 2); }
+    else if (!kid && st !== 'slojan') D(shut || kind === 'yvonne' ? S[0] : S[2], 3, e + 3, 4, e + 3 - (shut ? 0 : 0));
+    if (kind === 'yvonne') D(PAL.white[5], 3, e + 2, 4, e + 2);
+    if (L.glasses) D(PAL.gold[1], 3, e, 4, e, 6, e, 1, e);
+  }
+  if (st === 'lockar') D(H[4], 1, 0, 4, -1, -1, 3).dot(H[1], ...[[2, 1], [5, 0], [0, 3], [7, 2], [-1, 5], [7, 5], [0, 6]].flatMap(([x, y]) => [hx + x, hy + y]));
+  if (st === 'tuff') { m.on(); R(-1, [[1, 5], [0, 7], [0, 7]], H, 2); D(H[3], 1, 0, 3, -1, 5, 0, 2, 1); D(H[0], 2, 0, 4, 0, 6, 1); }
+  if (st === 'lugg') { m.on(); R(-1, back ? [[2, 4], [1, 6]] : [[3, 4], [1, 7]], H, 3); D(H[4], 3, 0, 4, -1); }
+  if (L.goggles) { D(PAL.metal[1], ...Array.from({ length: hw }, (_, i) => [i, 1]).flat()); if (!back) { D(PAL.orange[2], 2, 1, 4, 1, 6, 1); D(PAL.water[4], 3, 1, 5, 1); } }
+  // headgear
+  if (L.hat === 'stra') {
+    const T = PAL.straw;
+    m.on(); R(1, back ? [[-2, 11], [-1, 9]] : [[-1, 10], [-2, 12]], T, 3);
+    m.on(); R(-2, [[2, 4], [1, 6], [1, 6]], T, 3); D(PAL.red[2], 1, 1, 2, 1, 3, 1, 4, 1, 5, 1, 6, 1); D(PAL.red[3], 1, 1, 2, 1);
+  } else if (L.hat === 'keps') {
+    m.on(); R(-1, [[1, 5], [0, 7], [0, 7]], PAL.green, 2);
+    if (!back) { D(PAL.cream[3], 4, 0, 5, 0, 4, 1); m.on(); R(2, [[3, 7]], PAL.green, 3); } else { m.on(); R(1, [[7, 1]], PAL.green, 3); }
+  } else if (L.hat === 'keps2') {
+    m.on(); R(-1, [[1, 4], [0, 6], [0, 6]], PAL.red, 2); if (!back) { m.on(); R(1, [[3, 5]], PAL.red, 3); }
+  } else if (L.hat === 'svart') {
+    m.on(); R(1, [[-1, 9]], DARK, 1); m.on(); R(-2, [[1, 5], [1, 5], [1, 5]], DARK, 1); D(PAL.gold[2], 1, 0, 2, 0, 3, 0, 4, 0); D(PAL.gold[1], 5, 0);
+  }
+  if (L.wreath) {
+    m.on(); R(0, [[1, 5], [0, 7]], PAL.leaf, 3);
+    [[1, 0], [3, 0], [5, 0], [0, 1], [2, 1], [4, 1], [6, 1]].forEach(([x, y], i) => D(FLOWERS[(i * 2 + L.wreath) % 5], x, y));
+  }
+  return m;
 }
 
+const PEOPLE_FRAMES = { sta: 2, ga: 4, vinka: 2, dansa: 4, sitta: 2 };
+const FOLK = Object.fromEntries(Object.keys(LOOK).map((k) => {
+  const kid = k.startsWith('barn');
+  return [k, { frames: PEOPLE_FRAMES, speed: k === 'spelare' ? 2.6 : k === 'garda' ? 0.9 : k === 'bengt' ? 1 : kid ? 1.8 : 1.4, h: kid ? 12 : 16,
+    draw: (back, pose, f) => [person(k, back, pose, f), kid ? [4, 2] : [5, 2]] }];
+}));
+
+// ---- animals ----------------------------------------------------------------------
+// Side views facing right, then slid along the isometric slope (shear). (0, 0) is the ground under the belly.
+const slope = (back, k = 0.25) => (back ? -k : k);
+const step4 = (f) => [[1, -1], [0, 0], [-1, 1], [0, 0]][f];                    // front and back pair, a walk in four
+/** Four legs. xs = [back, front], w = width, l = length, s = stride in px, far legs are darker. */
+function legs(m, [xb, xf], w, l, [a, b], r, i, foot, s = 2, lift = 0) {
+  for (const [x, d, far] of [[xb + w, b, 1], [xf + w, a, 1], [xb, a, 0], [xf, b, 0]]) {
+    m.on();
+    for (let y = 0; y < l; y++) m.rect(Math.round(x + d * s * y / l), -l + y - (far ? 1 : 0), w, 1, r, i - far);
+    m.rect(x + d * s, -1 - (far ? 1 : 0), w, 1, foot[0], foot[1]);
+  }
+}
+
+const HIDE = { svart: ['#17121f', '#241c2e', '#3a3047', '#54475f'], vit: [PAL.white[1], PAL.white[2], PAL.white[3], PAL.white[4], PAL.white[5]], brun: [PAL.tile[0], '#6d3029', '#96452f', '#b9623c', '#d68a55'] };
+function cow(red) {
+  return (back, pose, f) => {
+    const m = new Mat(48, 40, 22, 32), base = red ? HIDE.brun : HIDE.vit, bi = 3, spot = red ? HIDE.vit : HIDE.svart, si = red ? 3 : 1;
+    const walk = pose === 'ga', eat = pose === 'sta' && f < 6, chew = f % 2;
+    // tail
+    const sw = [0, 1, 2, 1, 0, 0, -1, 0][f % 8];
+    m.on().line(-12, -17, -13 - (sw > 0 ? 1 : 0), -9, base, bi - 1).on().rect(-14 - sw, -9, 2, 3, HIDE.svart, 2);
+    legs(m, [-10, 5], 3, 7, walk ? step4(f) : [0, 0], base, bi, [HIDE.svart, 1]);
+    if (!back) m.on().rect(-6, -7, 4, 2, PAL.pink, 3).dot(PAL.pink[2], -5, -5, -3, -5);
+    // body: a crate with rounded corners, hip bones showing
+    m.on().blob([[-12, -17], [-9, -19, 1], [2, -18], [9, -19], [11, -14], [9, -8], [2, -6], [-6, -6], [-11, -8]], base, bi);
+    m.paint([[-9, -20], [-3, -20], [-2, -14], [-5, -10], [-10, -12]], spot, si).paint([[2, -20], [7, -20], [9, -14], [5, -11], [2, -14]], spot, si).paint([[-1, -10], [2, -9], [1, -5], [-2, -5]], spot, si);
+    // neck and head
+    const hx = eat ? 13 : 12, hy = eat ? -7 + (f > 3 && chew ? -1 : 0) : -20;
+    m.on().blob(eat ? [[6, -19], [11, -17], [15, -9], [12, -6], [8, -9], [5, -12]] : [[6, -18], [10, -22], [14, -18], [11, -11], [7, -10]], red ? base : spot, red ? bi : si);
+    if (back) {
+      m.on().blob([[hx - 4, hy - 1], [hx, hy - 3], [hx + 4, hy - 1], [hx + 4, hy + 3], [hx, hy + 5], [hx - 3, hy + 3]], red ? base : spot, red ? bi : si);
+      m.on().rect(hx - 6, hy - 1, 3, 2, base, bi - 1).on().rect(hx + 4, hy - 2, 3, 2, base, bi - 1).dot(PAL.cream[1], hx - 2, hy - 4, hx + 2, hy - 4);
+      if (!eat) m.on().rect(hx + 3, hy + 2, 2, 3, PAL.pink, 3);
+    } else {
+      m.on().blob([[hx - 4, hy - 1], [hx - 1, hy - 3], [hx + 3, hy - 2], [hx + 5, hy + 2], [hx + 5, hy + 5], [hx + 1, hy + 6], [hx - 3, hy + 3]], red ? base : spot, red ? bi : si);
+      m.paint([[hx, hy - 3], [hx + 2, hy - 3], [hx + 4, hy + 4], [hx + 1, hy + 4]], HIDE.vit, 4);
+      m.on().rows(hy + 4, [[hx + 1, 5], [hx + (chew ? 2 : 1), 5], [hx + 2, 3]], PAL.pink, 3).dot(PAL.pink[1], hx + 2, hy + 4, hx + 5, hy + 4);
+      m.on().rect(hx - 6, hy - 2, 3, 2, base, bi - 1).on().rect(hx + 3, hy - 4, 3, 2, base, bi - 1).dot(PAL.cream[1], hx - 2, hy - 4, hx + 1, hy - 4, hx + 1, hy - 5);
+      m.dot(INK, hx - 1, hy, hx - 1, hy + 1, hx + 3, hy, hx + 3, hy + 1).dot(PAL.yellow[2], hx - 5, hy, hx - 5, hy - 1);
+    }
+    return [m.shear(slope(back, 0.22)), [14, 6]];
+  };
+}
+
+const HEN = { vit: [HIDE.vit, 3, HIDE.vit, 2], brun: [PAL.tile, 2, HIDE.brun, 1], spracklig: [PAL.stone, 2, PAL.stone, 1] };
+function hen(c, cock) {
+  return (back, pose, f) => {
+    const m = new Mat(24, 24, 11, 19), [r, i, wr, wi] = HEN[c], peck = pose === 'sta' && (f === 2 || f === 3), w = pose === 'ga' ? step4(f)[0] : 0;
+    m.on().dot(PAL.orange[2], -1 - w, -2, -1 - w, -1, -w, -1, 1 + w, -2, 1 + w, -1, 2 + w, -1);
+    if (cock) { m.on().blob([[-3, -7], [-6, -13], [-9, -11], [-9, -5], [-7, -4], [-5, -6]], PAL.green, 1).dot(PAL.green[3], -7, -12, -8, -10).dot(PAL.blue[2], -6, -11, -7, -8); } else m.on().rows(-9, [[-6, 2], [-6, 3], [-5, 3]], r, i - 1);
+    m.on().rows(-8, [[-4, 3], [-5, 9], [-5, 9], [-5, 9], [-4, 7], [-3, 5]], r, i);
+    m.on().rows(-6, [[-3, 5], [-4, 5], [-3, 3]], wr, wi);
+    const hx = peck ? 4 : 2, hy = peck ? (f === 2 ? -5 : -4) : -12 - (cock ? 2 : 0);
+    m.on().rows(peck ? -8 : hy + 2, peck ? [[2, 4], [3, 4], [4, 3]] : Array.from({ length: cock ? 6 : 4 }, () => [1, 4]), cock ? PAL.orange : r, cock ? 3 : i);
+    m.on().rows(hy, [[hx, 3], [hx, 4], [hx, 4], [hx, 3]], cock ? PAL.orange : r, cock ? 3 : i);
+    m.dot(PAL.red[3], hx, hy - 1, hx + 1, hy - 1, hx + 2, hy - 1, hx + 1, hy - 2).dot(PAL.red[2], hx + 3, hy + 3);
+    if (cock) m.dot(PAL.red[3], hx, hy - 2, hx + 2, hy - 2).dot(PAL.red[2], hx + 3, hy + 4);
+    if (!back) m.dot(INK, hx + 2, hy + 1).dot(PAL.orange[3], hx + 4, hy + 1, hx + 4, hy + 2).dot(PAL.orange[2], hx + 5, hy + 2);
+    else m.dot(PAL.orange[2], hx + 4, hy + 1);
+    return [m, [5, 2]];
+  };
+}
+
+const CAT = ['#6b2a2c', '#a8452c', '#d0702f', '#ec9a48', '#f8c077'];
+function cat(back, pose, f) {
+  const m = new Mat(30, 26, 14, 20);
+  if (pose === 'sova') {                                                       // a warm bun with ears, breathing
+    m.on().blob([[-7, -3], [-5, -7 - f], [0, -8 - f], [5, -6], [7, -3], [5, 0], [-5, 0]], CAT, 3);
+    m.dot(CAT[1], -3, -7 - f, -3, -6, -1, -8 - f, -1, -7, 1, -7, 1, -6 - f);
+    m.on().rows(-3, [[-6, 3], [-7, 9], [-6, 9]], CAT, 2).dot(PAL.white[5], 2, -1, 1, -2);
+    if (back) m.on().rows(-8, [[3, 5], [2, 7], [2, 6], [3, 4]], CAT, 3).dot(CAT[2], 3, -9, 7, -9);
+    else { m.on().rows(-6, [[2, 6], [1, 8], [1, 8], [2, 6]], CAT, 3).dot(CAT[3], 2, -7, 7, -7).dot(PAL.pink[3], 2, -6).dot(INK, 2, -4, 3, -4, 6, -4, 7, -4).dot(PAL.pink[2], 5, -3).dot(PAL.white[5], 4, -3, 4, -2, 5, -2, 6, -2); }
+    return [m, [7, 3]];
+  }
+  if (pose === 'ga') {
+    const w = step4(f);
+    m.on().line(-6, -7, -9, -10, CAT, 2).line(-9, -10, -9 + (f % 2), -13, CAT, 2);
+    legs(m, [-6, 2], 2, 3, w, CAT, 3, [PAL.white, 4], 2);
+    m.on().rows(-8, [[-6, 10], [-7, 12], [-7, 12], [-6, 10]], CAT, 3).dot(CAT[1], -5, -8, -5, -7, -3, -8, -3, -7, -1, -8, -1, -7);
+    head(3, -13);
+    return [m.shear(slope(back, 0.18)), [7, 3]];
+  }
+  // sitting up, tail round the paws
+  m.on().line(-5, -2, -8, -3 - (f === 1 ? 2 : 0), CAT, 2).on().rows(-9, [[-3, 5], [-4, 7], [-4, 7], [-5, 8], [-5, 8], [-5, 8], [-5, 8], [-4, 8]], CAT, 3);
+  if (!back) m.dot(PAL.white[5], 1, -7, 1, -6, 2, -6, 1, -5, 2, -5, 1, -1, 2, -1, 3, -1); 
+  m.dot(CAT[1], -4, -6, -3, -6, -4, -4, -3, -4);
+  head(-2, -16);
+  return [m, [6, 3]];
+  function head(x, y) {
+    m.on().rows(y, [[x, 1], [x, 2]], CAT, 3).on().rows(y, [[x + 6, 1], [x + 5, 2]], CAT, 2);
+    m.on().rows(y + 2, [[x, 7], [x - 1, 9], [x - 1, 9], [x, 8], [x + 1, 5]], CAT, 3).dot(CAT[1], x + 2, y + 2, x + 4, y + 2);
+    if (back) { m.dot(CAT[1], x + 2, y + 3, x + 4, y + 3); return; }
+    const blink = pose === 'sta' && f === 3;
+    m.dot(INK, x + 2, y + 4, x + 6, y + 4); if (!blink) m.dot(PAL.leaf[4], x + 2, y + 3, x + 6, y + 3);
+    m.dot(PAL.white[5], x + 3, y + 5, x + 4, y + 5, x + 5, y + 5, x + 3, y + 6, x + 4, y + 6).dot(PAL.pink[2], x + 4, y + 4).dot(PAL.pink[3], x, y + 1);
+  }
+}
+
+function hound(back, pose, f) {                                                // Danish-Swedish farmdog
+  const W = HIDE.vit, B = HIDE.brun, m = new Mat(32, 28, 15, 22);
+  const wag = pose === 'vifta' ? [2, 0, -2, 0][f] : pose === 'ga' ? [1, 0, -1, 0][f] : f === 1 ? 1 : 0, bob = pose === 'vifta' && f % 2 ? 1 : 0;
+  m.on().line(-6, -8, -8 - (wag > 0 ? 1 : 0), -12, W, 3).line(-8 - (wag > 0 ? 1 : 0), -12, -8 + wag, -14, W, 3);
+  legs(m, [-6, 3], 2, 4, pose === 'ga' ? step4(f) : [0, 0], W, 3, [W, 2], 3);
+  m.on().rows(-10, [[-6, 8], [-7, 12], [-7, 13], [-7, 13], [-6, 11], [-4, 4]], W, 3);
+  m.paint([[-6, -11], [-1, -11], [0, -8], [-4, -6], [-7, -7]], B, 2);
+  const x = 2, y = -17 + bob;
+  m.on().rows(y + 6, [[2, 5], [2, 5]], W, 3).dot(PAL.red[2], 2, y + 7, 3, y + 8, 4, y + 8, 5, y + 8, 6, y + 7);
+  m.on().rows(y, [[x + 1, 6], [x, 8], [x, 8], [x, 8], [x, 8], [x + 1, 7], [x + 2, 5]], W, 4);
+  m.paint([[x - 1, y - 1], [x + 3, y - 1], [x + 3, y + 5], [x - 1, y + 5]], B, 2).paint([[x + 5, y - 1], [x + 9, y - 1], [x + 9, y + 4], [x + 6, y + 4]], HIDE.svart, 1);
+  m.on().rows(y - 1, [[x - 1, 3], [x - 2, 3], [x - 2, 3], [x - 2, 2], [x - 2, 2]], B, 1).on().rows(y - 2, [[x + 6, 2], [x + 7, 2], [x + 8, 2]], HIDE.svart, 1);
+  if (back) return [m.shear(slope(back, 0.15)), [8, 3]];
+  m.on().rows(y + 3, [[x + 4, 5], [x + 3, 7], [x + 4, 5]], W, 4).dot(INK, x + 2, y + 2, x + 2, y + 3, x + 6, y + 2, x + 8, y + 3, x + 9, y + 3, x + 9, y + 4).dot(PAL.white[5], x + 6, y + 3);
+  if (pose === 'vifta' || (pose === 'ga' && f % 2)) m.dot(PAL.pink[2], x + 6, y + 6, x + 6, y + 7, x + 7, y + 6);
+  return [m.shear(slope(back, 0.15)), [8, 3]];
+}
+
+/** Ducks and swans. Without a ground shadow on water: a pale ring does the job. */
+function swimmer({ body, bi, head, hi, neck, size, bill, mask }) {
+  return (back, pose, f) => {
+    const m = new Mat(36, 34, 16, 28), k = size, dry = pose === 'ga';
+    if (dry) { m.on().dot(PAL.orange[2], -1 + step4(f)[0], -1, step4(f)[0], -1, 2 - step4(f)[0], -1, 3 - step4(f)[0], -1); }
+    const up = dry ? 2 : f % 2 && pose === 'sta' ? 0 : 0, y = -up;
+    m.on().blob([[-6 * k, -4 * k + y], [-7.6 * k, -6.4 * k + y, 1], [-4 * k, -5.4 * k + y], [1 * k, -5.6 * k + y], [5 * k, -4 * k + y], [4.6 * k, -1 + y], [0, y + 1], [-5 * k, -0.6 + y]], body, bi);
+    m.on().blob([[-5 * k, -4.4 * k + y], [0, -5 * k + y], [2.4 * k, -3.4 * k + y], [0, -1.6 * k + y], [-4.6 * k, -2.6 * k + y]], body, bi - 1);
+    const dip = pose === 'sta' && f === 1 ? 1 : 0, hx = Math.round(4 * k), hy = Math.round(-5 * k - neck) + dip + y;
+    m.on();
+    if (neck > 4) m.blob([[2.6 * k, -3 * k + y], [2 * k, -6 * k + y], [hx, hy + 3], [hx + 1, hy + 1], [hx + 3, hy + 2], [hx + 1.5, -6 * k + y], [5 * k, -3 * k + y]], head, hi);
+    else m.rect(hx - 1, hy + 3, 3, neck + 1, head, hi);
+    m.on().rows(hy, [[hx - 1, 3], [hx - 1, 4], [hx - 1, 4], [hx, 3]], head, hi);
+    if (mask) m.dot(PAL.white[4], hx - 1, hy + 4, hx, hy + 4, hx + 1, hy + 4);
+    if (!back) m.dot(INK, hx + 1, hy + 1).dot(bill[0], hx + 3, hy + 1, hx + 3, hy + 2, hx + 4, hy + 2).dot(bill[1], hx + 5, hy + 3 - (neck > 4 ? 0 : 1)); else m.dot(bill[1], hx + 3, hy + 1);
+    if (neck > 4 && !back) m.dot(INK, hx + 2, hy + 1);
+    if (!dry && pose === 'sta') { const c = '#c6efe099', r = Math.round(6 * k) + (f ? 1 : 0); m.on().dot(c, -r, 2, -r + 1, 2, -r + 2, 3, r - 2, 3, r - 1, 2, -2, 3, 0, 3, 2, 3, 3, 3); }
+    return [m, dry ? [Math.round(5 * k), 2] : null, INK];
+  };
+}
+
+const RABBIT = [PAL.mud[0], PAL.mud[1], PAL.mud[2], PAL.mud[3], PAL.mud[4]];
+function hare(back, pose, f) {
+  const R = RABBIT, m = new Mat(30, 30, 14, 23), hop = pose === 'ga';
+  if (hop && f === 1) {                                                        // stretched out, all four off the ground
+    m.on().rows(-4, [[-9, 4], [-9, 3]], R, 2).on().rows(-4, [[5, 4], [6, 3]], R, 2);
+    m.on().rows(-9, [[-5, 8], [-6, 11], [-7, 12], [-7, 12], [-6, 10]], R, 3).on().rows(-8, [[-8, 2], [-8, 2]], HIDE.vit, 4);
+    ears(4, -14, 1);
+  } else if (hop) {
+    const l = f === 2;
+    m.on().rect(-6 + (l ? 2 : 0), -2, 5, 2, R, 2).on().rect(3 - (l ? 1 : 0), -4, 2, 4, R, 2);
+    m.on().rows(-9 - (l ? 1 : 0), [[-4, 5], [-6, 9], [-6, 10], [-6, 10], [-6, 10], [-5, 8], [-4, 4]], R, 3).on().rows(-6, [[-7, 2], [-7, 2]], HIDE.vit, 4);
+    ears(2, l ? -15 : -14, l ? 0 : 1);
+  } else {                                                                     // sitting up, listening
+    m.on().rect(-4, -2, 6, 2, R, 2).on().rect(2, -5, 2, 5, R, 2);
+    m.on().rows(-10, [[-1, 4], [-2, 6], [-4, 8], [-5, 9], [-5, 9], [-5, 9], [-5, 8], [-4, 7], [-3, 5]], R, 3).on().rows(-4, [[-6, 2], [-6, 2]], HIDE.vit, 4);
+    ears(1, -15, f === 1 ? 2 : 0);
+  }
+  function ears(x, y, lay) {
+    if (lay === 1) { m.on().rows(y - 1, [[x - 4, 4], [x - 5, 5]], R, 2).on().rows(y, [[x - 3, 4], [x - 3, 4]], R, 3).dot(INK, x - 5, y, x - 4, y - 1); }
+    else { m.on().rows(y - 5, [[x, 1], [x - 1, 2], [x - 1, 2], [x, 2], [x, 2], [x, 2]], R, 2).on().rows(y - 5 + (lay === 2 ? 2 : 0), [[x + 3, 1], [x + 2, 2], [x + 2, 2], [x + 2, 2], [x + 2, 2]], R, 3).dot(INK, x, y - 5, x + 3, y - 5 + (lay === 2 ? 2 : 0)).dot(PAL.pink[3], x + 2, y - 2, x + 2, y - 1); }
+    m.on().rows(y, [[x - 1, 5], [x - 1, 6], [x - 1, 7], [x - 1, 7], [x, 5]], R, 3);
+    if (!back) m.dot(INK, x + 2, y + 1, x + 2, y + 2).dot(PAL.pink[1], x + 6, y + 2).dot(PAL.mud[4], x + 4, y + 3, x + 5, y + 3, x + 3, y + 3);
+  }
+  return [m, [6, 2]];
+}
+
+function deer(back, pose, f) {
+  const R = HIDE.brun, m = new Mat(38, 40, 17, 32), walk = pose === 'ga', eat = pose === 'sta' && f > 1;
+  legs(m, [-7, 4], 2, 9, walk ? step4(f) : [0, 0], R, 2, [HIDE.svart, 1], 3);
+  m.on().blob([[-8, -15], [-4, -17], [4, -16], [7, -15], [7, -10], [2, -8], [-5, -8], [-9, -10]], R, 3);
+  m.on().rows(-15, [[-10, 3], [-10, 3], [-10, 3], [-9, 2]], HIDE.vit, 4);      // the white mirror
+  if (!back) m.dot(PAL.cream[1], -3, -9, -2, -9, -1, -9, 0, -9);
+  const x = eat ? 11 : 8, y = eat ? -5 + (f === 3 ? 1 : 0) : -26 + (walk && f % 2 ? 1 : 0);
+  m.on().blob(eat ? [[4, -16], [8, -15], [13, -6], [10, -4], [5, -11]] : [[4, -14], [6, -20], [8, -24], [11, -22], [9, -15], [7, -12]], R, 3);
+  m.on().rows(y - 2, [[x - 3, 2], [x - 3, 3]], R, 2).on().rows(y - 3, [[x + 3, 2], [x + 2, 3], [x + 2, 2]], R, 3);
+  if (!eat) m.on().dot(HIDE.svart[2], x, y - 1, x, y - 2, x, y - 3, x - 1, y - 4, x + 2, y - 2, x + 2, y - 3, x + 3, y - 4, x + 2, y - 4);
+  m.on().rows(y, [[x - 1, 4], [x - 1, 6], [x - 1, 7], [x, 6], [x + 1, 4]], R, 3);
+  if (!back) m.dot(INK, x + 1, y + 1, x + 1, y + 2, x + 5, y + 2, x + 5, y + 3).dot(PAL.white[4], x + 3, y + 4, x + 2, y + 4);
+  return [m.shear(slope(back, 0.2)), [9, 4]];
+}
+
+function boar(back, pose, f) {
+  const R = ['#241c26', '#3a2d33', '#544240', '#705a4e', '#8f7763'], m = new Mat(36, 30, 17, 23), walk = pose === 'ga';
+  m.on().line(-10, -10, -12, -7 - (f % 2), R, 2);
+  legs(m, [-8, 3], 3, 4, walk ? step4(f) : [0, 0], R, 1, [HIDE.svart, 0], 2);
+  m.on().blob([[-10, -8], [-8, -13], [-2, -15], [4, -16], [9, -12], [9, -6], [3, -3], [-6, -3], [-10, -5]], R, 2);
+  for (let i = -6; i < 6; i += 2) m.dot(R[3], i, -12 - (i > -3 ? 1 : 0), i + 1, -9).dot(R[4], i + 1, -14 + (i < -3 ? 1 : 0));
+  const d = pose === 'sta' && f ? 2 : 0;
+  m.on().blob([[6, -13 + d], [10, -13 + d], [14, -8 + d], [16, -5 + d], [15, -3 + d], [11, -3 + d], [6, -5 + d]], R, 2);
+  m.on().rows(-16 + d, [[7, 2], [6, 3], [7, 3]], R, 1).on().rows(-15 + d, [[11, 2], [11, 2]], R, 1);
+  if (!back) m.on().rows(-6 + d, [[15, 2], [15, 2], [15, 2]], PAL.pink, 1).dot(INK, 11, -9 + d).dot(PAL.cream[2], 13, -4 + d, 13, -5 + d);
+  return [m.shear(slope(back, 0.16)), [10, 4]];
+}
+
+function stork(back, pose, f) {
+  const W = HIDE.vit, K = HIDE.svart, O = PAL.red;
+  if (pose === 'flyga') {
+    const m = new Mat(48, 40, 23, 24), u = [-7, -2, 4, -2][f];
+    m.on().line(-6, 0, -14, 2, O, 3).line(-6, 1, -13, 3, O, 2);
+    // far wing, body, near wing
+    m.on().blob([[-2, -1], [3, -1], [7, u - 2], [6, u - 5], [0, u - 3]], W, 2).blob([[1, u - 2], [7, u - 2], [6, u - 6], [2, u - 5]], K, 1);
+    m.on().blob([[-8, 0], [-3, -2], [4, -2], [8, -2], [7, 1], [0, 3], [-6, 2]], W, 3);
+    m.on().line(7, -1, 12, -3, W, 3).line(7, 0, 12, -2, W, 3).on().rows(-5, [[11, 3], [11, 4], [11, 3]], W, 4).on().line(14, -3, 20, -2, O, 3);
+    if (!back) m.dot(INK, 13, -4);
+    m.on().blob([[-4, -1], [2, -1], [0, u * 0.6], [-4, u - 1], [-9, u - 1], [-8, u * 0.5]], W, 4).blob([[-9, u + 1], [-3, u + 1], [-5, u - 3], [-10, u - 4]], K, 1);
+    return [m.shear(slope(back, 0.2)), null];
+  }
+  const m = new Mat(36, 40, 15, 34), walk = pose === 'ga', w = walk ? step4(f)[0] : 0, clap = pose === 'sta' && (f === 2 || f === 3);
+  if (walk) { m.on().line(-1, -9, -1 + w * 2, -1, O, 3).on().line(1, -9, 1 - w * 2, -1, O, 2).dot(O[3], w * 2, 0 - 1, 2 - w * 2, -1); }
+  else { m.on().line(0, -9, 0, -1, O, 3).dot(O[3], 1, -1, -1, -1).on().line(2, -9, 4, -6, O, 2).line(4, -6, 1, -5, O, 2); }     // one leg is plenty
+  m.on().blob([[-8, -11], [-5, -16], [1, -18], [5, -15], [4, -11], [0, -8], [-5, -8]], W, 3);
+  m.on().blob([[-10, -9], [-7, -13], [-1, -13], [1, -11], [-3, -8], [-8, -7]], K, 1);
+  if (clap) { m.on().blob([[2, -14], [1, -20], [3, -24], [6, -23], [4, -19], [5, -13]], W, 3).on().rows(-25, [[2, 4], [1, 5], [2, 4]], W, 4).on().line(1, -24, -5 + (f & 1), -29, O, 3).line(1, -23, -6, -27, O, 2); if (!back) m.dot(INK, 3, -24); }
+  else { m.on().blob([[2, -14], [3, -19], [3, -24], [6, -24], [6, -19], [5, -13]], W, 3).on().rows(-26, [[3, 4], [3, 5], [3, 4]], W, 4).on().line(8, -24, 13, -22 + (f === 1 ? 1 : 0), O, 3).line(7, -23, 11, -22, O, 2); if (!back) m.dot(INK, 6, -25); }
+  return [m, [6, 3]];
+}
+
+const bird = (c) => (back, pose, f) => {                                       // small birds: sparrow and swallow
+  const m = new Mat(22, 20, 10, 14), [r, i, br, bi] = c === 'svala' ? [['#1b2036', '#29345c', '#3b4f88', '#5b77b5'], 1, PAL.cream, 2] : [PAL.wood, 2, PAL.path, 3];
+  if (pose === 'flyga') {
+    const u = f ? 3 : -4;
+    if (c === 'svala') m.on().dot(r[1], -5, 0, -6, -1, -7, -2, -8, -2, -6, 1, -7, 2, -8, 2); else m.on().rect(-6, 0, 3, 1, r, i);
+    m.on().rows(-1, [[-3, 6], [-4, 9], [-3, 6]], r, i).dot(br[bi], 0, 1, 1, 1, 2, 1, -1, 1, 3, 0);
+    m.on().blob([[-2, 0], [2, 0], [0, u * 0.7], [-4, u * 1.4], [-3, u * 0.6]], r, i).on().blob([[0, 0], [3, 0], [4, u * 0.8], [2, u * 0.9]], r, i - 1);
+    if (c === 'svala') m.dot(PAL.tile[2], 4, 0); else m.dot(PAL.straw[2], 5, 0);
+    return [m, null];
+  }
+  const peck = f === 1, y = peck ? 1 : 0;
+  m.on().dot(PAL.wood[1], -1, -1, 1, -1);
+  m.on().rows(-3, [[-6, 2], [-6, 2]], r, i - 1).on().rows(-5, [[-2, 4], [-4, 7], [-3, 6], [-2, 4]], r, i).dot(br[bi], 1, -2, 0, -2, 2, -3, 1, -3);
+  m.on().rows(-7 + y * 2, [[1 + y, 3], [1 + y, 4], [1 + y, 3]], r, i + 1);
+  if (!back) m.dot(INK, 3 + y, -6 + y * 2).dot(PAL.straw[2], 5 + y, -6 + y * 3);
+  return [m, [3, 1]];
+};
+
+function butterfly(back, pose, f, d) {                                         // dir picks the colour: there is no up or down for a butterfly
+  const m = new Mat(12, 12, 6, 8), C = [[PAL.yellow, 3], [PAL.white, 4], [PAL.orange, 2], [PAL.blue, 3]][d];
+  if (f % 2 === 0) m.on().rows(-6, [[-4, 3], [-4, 4], [-3, 3], [-3, 2]], ...C).on().rows(-6, [[2, 3], [1, 4], [1, 3], [2, 2]], ...C).dot(C[0][C[1] - 1], -4, -6, 4, -6).dot(INK, 0, -6, 0, -5, 0, -4, 0, -3, -1, -7, 1, -7);
+  else m.on().rows(-7, [[-2, 2], [-2, 2], [-1, 1], [-1, 1]], ...C).on().rows(-7, [[1, 2], [1, 2], [1, 1], [1, 1]], ...C).dot(INK, 0, -6, 0, -5, 0, -4, 0, -3);
+  return [m, null, `${INK}66`];
+}
+
+function frog(back, pose, f) {
+  const G = PAL.leaf, m = new Mat(22, 18, 10, 13);
+  if (pose === 'hopp') {
+    m.on().line(-3, -4, -7, -1 + f, G, 3).line(-3, -5, -7, -2 + f, G, 3).dot(G[4], -8, -1 + f, -9, -1 + f);
+    m.on().rows(-8, [[-1, 5], [-3, 8], [-4, 9], [-3, 7]], G, 3).dot(G[5], 2, -5, 3, -5, 1, -5).on().rect(3, -4, 2, 2, G, 2);
+    m.on().rect(1, -9, 2, 1, G, 4).rect(4, -9, 1, 1, G, 4); if (!back) m.dot(INK, 2, -9, 4, -9);
+    return [m, null];
+  }
+  const puff = f === 1;
+  m.on().rows(-3, [[-5, 3], [-5, 4], [-5, 5]], G, 2).on().rows(-3, [[3, 3], [3, 2], [2, 4]], G, 2);
+  m.on().rows(-6, [[-2, 5], [-3, 8], [-4, 9], [-4, 9], [-3, 7]], G, 3);
+  m.on().rows(-7, [[-1, 2], [-1, 2]], G, 4).on().rows(-7, [[3, 2], [3, 2]], G, 4);
+  if (!back) { m.dot(INK, 0, -7, 4, -7).dot(PAL.yellow[4], -1, -7, 3, -7).dot(G[1], 1, -4, 2, -4, 3, -4, 4, -5); m.dot(G[5], 0, -3, 1, -3, 2, -3, 1, -2, 2, -2); if (puff) m.dot(PAL.cream[3], 1, -3, 2, -3, 3, -3, 3, -2, 2, -2); }
+  return [m, [5, 2]];
+}
+
+function hedgehog(back, pose, f) {
+  const R = ['#33262b', PAL.mud[0], PAL.mud[1], PAL.mud[2], PAL.mud[3]], m = new Mat(22, 16, 10, 11), w = pose === 'ga' ? step4(f)[0] : 0;
+  m.on().dot(PAL.mud[1], -3 + w, -1, -2 + w, -1, 2 - w, -1, 3 - w, -1);
+  m.on().rows(-4, [[3, 3], [2, 5], [3, 5]], PAL.mud, 4).dot(INK, 7, -2);
+  if (!back) m.dot(INK, 4, -3);
+  m.on().rows(-8, [[-2, 3], [-4, 7], [-5, 9], [-6, 10], [-6, 10], [-6, 9], [-5, 8]], R, 2).dot(R[4], -3, -7, 0, -7, -5, -5, -2, -5, 1, -5, -4, -3, -1, -3, 2, -6).dot(R[0], -2, -6, 1, -6, -4, -4, 0, -4, 2, -4, -3, -2);
+  return [m, [6, 2]];
+}
+
+function trout(back, pose, f) {                                                // up, over, down
+  const m = new Mat(26, 26, 13, 15), a = [-0.8, 0, 0.8][f] * (back ? 0.8 : 1), c = Math.cos(a), s = Math.sin(a);
+  const T = [PAL.water[1], '#3f5f58', '#6c8468', '#a3a878', '#d9cfa0'], p = (x, y) => [x * c - y * s, x * s + y * c], bend = f === 1 ? 1.5 : 0.6;
+  m.on().blob([p(-6, bend), p(-10, -2.6 + bend, 1), p(-9, bend + 0.3), p(-10, 3 + bend)].map(([x, y]) => [x, y, 1]), T, 1);
+  m.on().blob([p(-7, bend), p(-3, -2.4), p(3, -2.6), p(8, 0.2), p(3, 2.6), p(-3, 2 + bend * 0.4)], T, 2);
+  m.paint([p(-6, 1.2 + bend), p(0, 0.9), p(7, 0.9), p(4, 3.4), p(-3, 3.2)], T, 4);
+  const q = (x, y) => p(x, y).map(Math.floor);
+  m.dot(PAL.red[3], ...q(-3, 0.2), ...q(0.2, 0.2), ...q(3, 0.2)).dot(INK, ...q(5.6, -0.4)).dot(T[1], ...q(0, -3), ...q(-1, -3));
+  if (f === 0) m.on().dot(PAL.water[5], -6, 9, -3, 8, -8, 6, 0, 9);
+  return [m, null];
+}
+
+const glow = (back, pose, f) => {                                              // a glow-worm: one bright pixel and a breath of light
+  const m = new Mat(6, 6, 3, 3);
+  m.on(); if (f % 2 === 0) m.dot('#f9d55255', -1, 0, 1, 0, 0, -1, 0, 1); m.dot(f % 2 ? PAL.algae[4] : PAL.yellow[4], 0, 0);
+  return [m, null, '#00000000'];
+};
+
+const DUCK = { body: PAL.stone, bi: 3, head: PAL.green, hi: 2, neck: 3, size: 1, bill: [PAL.yellow[3], PAL.yellow[2]], mask: 1 };
+const BEASTS = {
+  ko: { frames: { sta: 8, ga: 4 }, speed: 0.4, h: 20, draw: cow(false) },
+  ko2: { frames: { sta: 8, ga: 4 }, speed: 0.4, h: 20, draw: cow(true) },
+  hona: { frames: { sta: 4, ga: 4 }, speed: 0.9, h: 11, draw: hen('vit') },
+  hona2: { frames: { sta: 4, ga: 4 }, speed: 0.9, h: 11, draw: hen('brun') },
+  hona3: { frames: { sta: 4, ga: 4 }, speed: 0.9, h: 11, draw: hen('spracklig') },
+  tupp: { frames: { sta: 4, ga: 4 }, speed: 0.9, h: 15, draw: hen('brun', true) },
+  katt: { frames: { sta: 4, ga: 4, sova: 2 }, speed: 1.1, h: 13, draw: cat },
+  hund: { frames: { sta: 2, ga: 4, vifta: 4 }, speed: 2, h: 15, draw: hound },
+  and: { frames: { sta: 2, ga: 4, sitta: 1 }, speed: 0.6, h: 10, draw: swimmer(DUCK) },
+  and2: { frames: { sta: 2, ga: 4, sitta: 1 }, speed: 0.6, h: 10, draw: swimmer({ ...DUCK, body: PAL.wood, head: PAL.wood, hi: 3, mask: 0, bill: [PAL.orange[2], PAL.orange[1]] }) },
+  andunge: { frames: { sta: 2, ga: 4 }, speed: 0.6, h: 7, draw: swimmer({ ...DUCK, body: PAL.yellow, head: PAL.yellow, hi: 3, mask: 0, neck: 2, size: 0.62, bill: [PAL.orange[2], PAL.orange[1]] }) },
+  svan: { frames: { sta: 2, ga: 4 }, speed: 0.5, h: 20, draw: swimmer({ body: HIDE.vit, bi: 4, head: HIDE.vit, hi: 4, neck: 9, size: 1.5, bill: [PAL.orange[2], PAL.orange[1]] }) },
+  hare: { frames: { sta: 2, ga: 3 }, speed: 2.4, h: 18, draw: hare },
+  radjur: { frames: { sta: 4, ga: 4 }, speed: 1, h: 28, draw: deer },
+  vildsvin: { frames: { sta: 2, ga: 4 }, speed: 1.7, h: 16, draw: boar },
+  stork: { frames: { sta: 4, ga: 4, flyga: 4 }, speed: 0.6, h: 27, draw: stork },
+  svala: { frames: { sta: 2, flyga: 2 }, speed: 4, h: 6, draw: bird('svala') },
+  fagel: { frames: { sta: 2, flyga: 2 }, speed: 2, h: 6, draw: bird('sparv') },
+  fjaril: { frames: { sta: 2, flyga: 2 }, speed: 0.6, h: 6, draw: butterfly, perDir: true },
+  groda: { frames: { sta: 2, hopp: 2 }, speed: 1, h: 8, draw: frog },
+  igelkott: { frames: { sta: 1, ga: 4 }, speed: 0.4, h: 8, draw: hedgehog },
+  oring: { frames: { sta: 3 }, speed: 1, h: 8, draw: trout },
+  lysmask: { frames: { sta: 2 }, speed: 0.2, h: 3, draw: glow },
+};
+const KINDS = { ...FOLK, ...BEASTS };
+
+const memo = new Map();
+const EMPTY = { ox: 0, oy: 0, shadow: null };
+/**
+ * World sprite. dir 0 = down-right, 1 = down-left, 2 = up-left, 3 = up-right. Any frame number works (it wraps),
+ * a pose the kind does not have falls back to 'sta'.
+ */
+export function actor(kind, { dir = 0, frame = 0, pose = 'sta' } = {}) {
+  const K = KINDS[kind] || KINDS.spelare, P = K.frames[pose] ? pose : 'sta';
+  const f = ((Math.floor(frame) % K.frames[P]) + K.frames[P]) % K.frames[P], d = ((dir % 4) + 4) % 4;
+  const key = `${kind}|${P}|${f}|${d}`;
+  let s = memo.get(key);
+  if (!s) {
+    const [m, shadow, line] = K.draw(d >= 2, P, f, d);
+    s = m.sprite(!K.perDir && (d === 1 || d === 2), P === 'flyga' ? null : shadow, line);
+    memo.set(key, s);
+  }
+  return s;
+}
+
+/** { frames: { pose: count }, speed (tiles per second when walking), h (px, for bubbles and lamps) } */
+export function actorInfo(kind) {
+  const K = KINDS[kind] || KINDS.spelare;
+  return { frames: { ...K.frames }, speed: K.speed, h: K.h };
+}
+export const ACTORS = Object.keys(KINDS);
+
+/** Everything, portraits first. Names: "garda glad", "ko sta 2 dir0". */
 export function catalog() {
   const out = [];
-  for (const who of PEOPLE) for (const m of MOODS) out.push({ name: `${who} ${m}`, sprite: { img: portrait(who, m), ox: 32, oy: 64 } });
+  for (const who of Object.keys(CAST)) for (const m of MOODS) out.push({ name: `${who} ${m}`, sprite: { img: portrait(who, m), ox: 32, oy: 64 } });
+  for (const k of ACTORS) for (const [pose, n] of Object.entries(KINDS[k].frames)) for (const dir of [0, 3, 1, 2]) for (let f = 0; f < n; f++) out.push({ name: `figur ${k} ${pose} ${f} dir${dir}`, sprite: actor(k, { dir, pose, frame: f }) });
   return out;
 }

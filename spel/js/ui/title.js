@@ -23,7 +23,7 @@ const GLYPH = {
   n: ['####.######.', '############', '############', '#####..#####', '#####..#####', '#####..#####', '#####..#####', '#####..#####', '#####..#####', '#####..#####', '#####..#####', '#####..#####', '#####..#####'],
 };
 
-export const LOGO_W = 108, LOGO_H = 66;
+export const LOGO_W = 108, LOGO_H = 59;
 const X1 = 20, Y1 = 9, X2 = 6, Y2 = 34;                    // top of the x-height box of each line
 const PUT = { S: -5, t: -4, d: -6 };                       // letters that start above the x-height
 
@@ -154,7 +154,7 @@ export function mount(root, game) {
       else { before = { ljud: game.settings.ljud, musik: game.settings.musik }; setVal('ljud', 0); setVal('musik', 0); }
       draw();
     }, { cls: 'pf-knapp-liten' });
-    const draw = () => { b.replaceChildren(ikon(soundOff() ? 'ljud-av' : 'ljud', 'pf-ikon-2'), h('span', soundOff() ? 'Ljud av' : 'Ljud på')); };
+    const draw = () => { b.replaceChildren(ikon(soundOff() ? 'ljud-av' : 'ljud', 'pf-ikon-2'), h('span', 'Ljud')); b.setAttribute('aria-pressed', String(!soundOff())); };
     draw();
     return b;
   }
@@ -181,7 +181,7 @@ export function mount(root, game) {
       h('div.titel-logga', mark.el, h('p.titel-av.pf-chip', 'Ett spel från Limna')),
       h('div.titel-bord.pf-tra',
         h('div.titel-val', main, knapp2('Dagens torka', best ? `Bäst i dag: ${best.score} %` : 'En vecka, samma för alla', () => game.start('dagens'), 'sol')),
-        h('div.titel-rad', soundButton(), knapp('Om spelet', om, { cls: 'pf-knapp-liten' }), h('a.pf-knapp.pf-knapp-liten', { href: '../' }, h('span', 'Till limna.se')))));
+        h('div.titel-rad', soundButton(), knapp('Om spelet', om, { cls: 'pf-knapp-liten' }), h('a.pf-knapp.pf-knapp-liten', { href: '../', 'aria-label': 'Till limna.se' }, h('span', 'limna.se')))));
     root.append(el);
   }
   const knapp2 = (label, sub, onclick, ic, gron = false) =>

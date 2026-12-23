@@ -15,7 +15,6 @@
 .hud p, .hud-nere p, .pl p, .fa p, .ti p, .pl h2, .pl h3, .pl h4, .fa h2, .fa h3 { margin: 0; }
 .hud [hidden], .hud-nere [hidden], .pl [hidden], .fa [hidden], .ti [hidden], .hud[hidden], .hud-nere[hidden], .pl[hidden], .fa[hidden], .ti[hidden] { display: none !important; }
 .hud button, .pl button, .fa button, .ti button { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-.pf-knapp-liten { --bk: 4; }
 .hud .pf-knapp, .hud-nere .pf-knapp, .pl .pf-knapp, .fa .pf-knapp { border-width: 8px; border-image-width: calc(5 * var(--px)); }
 
 /* ---- HUD: three wooden signs ---------------------------------------------- */
@@ -36,16 +35,16 @@
 }
 button.hud-skylt { cursor: pointer; }
 .hud button:focus-visible, .pl button:focus-visible, .fa button:focus-visible, .ti button:focus-visible { outline: 3px solid var(--papper-ljus); outline-offset: 0; box-shadow: 0 0 0 6px var(--black); z-index: 3; }
-.hud-damm { align-items: center; gap: 8px; }
-.hud-damm canvas:first-child { width: 64px; height: 38px; image-rendering: pixelated; display: block; }
+.hud-damm { flex: none; align-items: center; gap: 8px; padding-right: 4px; }
+.hud-damm > canvas { width: 64px; height: 38px; image-rendering: pixelated; display: block; }
 .hud-damm-tal { display: grid; gap: 1px; }
 .hud-damm-rad { display: flex; align-items: center; gap: 2px; font-size: 1.25rem; line-height: 1; white-space: nowrap; }
 .hud-damm-rad b, .hud-tid b { font-weight: 600; }
 .hud-enhet { font-size: .8125rem; color: var(--papper-2); white-space: nowrap; }
-.hud-tid { flex: 1 1 auto; max-width: 230px; flex-direction: column; justify-content: center; gap: 4px; }
+.hud-tid { flex: 1 1 0; min-width: 0; max-width: 230px; flex-direction: column; justify-content: center; gap: 4px; }
 .hud-rad { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .hud-rad:first-child { font-size: 1.125rem; line-height: 1; }
-.hud-manad { margin-left: auto; font-size: .8125rem; color: var(--papper-2); }
+.hud-manad { display: none; margin-left: auto; font-size: .8125rem; color: var(--papper-2); }
 .hud-vind { display: inline-flex; align-items: center; gap: 3px; font-size: .875rem; }
 .hud-vind[data-blaser] { color: #f4e19a; }
 .hud-kaffe { display: inline-flex; margin-left: auto; }
@@ -81,7 +80,7 @@ button.hud-skylt { cursor: pointer; }
 /* ---- the plan --------------------------------------------------------------- */
 
 .pl {
-  --namn: 64px; --rad: 44px; --kol-kant: 1px;
+  --namn: 68px; --rad: 44px;
   position: fixed; z-index: var(--z-plan); left: 0; right: 0; bottom: 0; margin: 0 auto;
   width: 100%; max-width: 560px; max-height: 62vh; max-height: 62dvh;
   display: flex; flex-direction: column;
@@ -112,20 +111,25 @@ button.hud-skylt { cursor: pointer; }
 .pl-falt { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .pl-falt::-webkit-scrollbar { display: none; }
 
+/* in the night view only the weekday strip is left of the grid, and it must not shrink */
+.pl[data-vy="natt"] .pl-nat { flex-shrink: 0; }
+.pl[data-vy="natt"] :is(.pl-vader, .pl-regn) { display: none; }
+.pl[data-vy="natt"] .pl-dagknapp { min-height: 44px; justify-content: center; }
+
 /* nights */
 .pl-huvud, .pl-fot { flex: none; }
 .pl-horn { display: flex; align-items: center; justify-content: center; }
 .pl-dagknapp { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; min-height: 48px; padding-top: 2px !important; font: 500 .875rem/1 var(--typ-px) !important; }
 .pl-sky { --ikon: 1px; }
-.pl-vind { position: absolute; top: 14px; right: 0; --ikon: 1px; }
-.pl-vind + .pl-regn { display: block; }
+.pl-vader { display: flex; align-items: center; justify-content: center; }
+.pl-vind { --ikon: 1px; margin-left: -3px; }
 .pl-regn { font-size: .75rem; color: #184657; }
 .pl-dagknapp[data-torrt] .pl-regn { color: var(--brun); }
 /* the less sure the forecast, the more the paper shows through */
 .pl-dagknapp[data-oviss]::before { content: ""; position: absolute; inset: 0 1px; z-index: 0; background: var(--oviss) 0 0 / 8px 8px; image-rendering: pixelated; opacity: .35; }
 .pl-dagknapp[data-oviss="2"]::before { opacity: .7; }
 .pl-dagknapp > * { position: relative; z-index: 1; }
-.pl-dagknapp > .pl-vind { position: absolute; }
+.pl-dagknapp[data-inatt]::before { opacity: .16 !important; }
 .pl-dagknapp[data-inatt] { background: var(--teal-mork); color: var(--papper-ljus); }
 .pl-dagknapp[data-inatt] .pl-regn { color: var(--teal-ljus); }
 .pl-dagknapp[data-forbi] { opacity: .5; }
@@ -143,7 +147,7 @@ button.hud-skylt { cursor: pointer; }
 .pl-rad[data-vald] .pl-faltknapp { background: var(--papper-2); }
 
 /* cells: a small plot of soil, seen from above */
-.pl-ruta, .pl-mark { background: var(--papper-3) 0 0 / 40px 40px; image-rendering: pixelated; }
+.pl button.pl-ruta, .pl-mark { background: var(--papper-3) 0 0 / 40px 40px; image-rendering: pixelated; }
 .pl-ruta { min-height: var(--rad); overflow: hidden; border-right: 1px solid var(--papper) !important; border-bottom: 2px solid var(--papper) !important; background-clip: padding-box !important; }
 .pl-mark { position: absolute; inset: 0; }
 .pl-ruta[data-ton="torr"], .pl-mark[data-ton="torr"] { background-image: var(--jord-torr) !important; }
@@ -173,9 +177,10 @@ button.hud-skylt { cursor: pointer; }
 .pl-ruta[data-maskin="ramp"] .pl-ordning { background: var(--teal-ljus); }
 .pl-ruta[data-kanslig]::after { content: ""; position: absolute; z-index: 1; left: 0; right: -1px; top: 0; height: 4px; background: #f097a6; border-bottom: 2px solid #6b2850; box-sizing: content-box; }
 .pl-ruta[data-kanslig="start"] .pl-pct { display: block; }
-.pl-rinner { display: none; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 16px; background: var(--rinner) center bottom / 40px 16px repeat-x; image-rendering: pixelated; }
+.pl-rinner { display: none; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 12px; background: var(--rinner) 0 0 / 40px 12px repeat-x; image-rendering: pixelated; animation: pl-rinn 1.2s steps(10) infinite; }
+@keyframes pl-rinn { to { background-position-x: 40px; } }
 .pl-ruta[data-spill] .pl-rinner { display: block; }
-.pl-ruta[data-spill] > i { margin-top: -14px; }
+.pl-ruta[data-spill] > i { margin-top: -15px; }
 .pl-ruta[data-tomt] .pl-mark, .pl-ruta[data-tomt] { opacity: .75; }
 .pl-ruta[data-forbi] { filter: grayscale(.75) brightness(1.15); opacity: .55; cursor: default; }
 .pl-ruta[data-last] { opacity: .5; cursor: default; }
@@ -193,7 +198,7 @@ button.hud-skylt { cursor: pointer; }
 .pl-fothorn { flex-direction: column; font: 500 .8125rem/1 var(--typ-px); color: var(--brun); }
 .pl-fothorn span:first-child { height: 30px; padding-top: 3px; }
 .pl-fothorn span:last-child { height: var(--dammh); display: flex; align-items: center; }
-.pl-fotknapp { display: flex; flex-direction: column; align-items: stretch; min-height: 62px; }
+.pl-fotknapp { z-index: 1; display: flex; flex-direction: column; align-items: stretch; min-height: 62px; }
 .pl-staplar { display: flex; flex-direction: column; gap: 2px; padding: 2px 2px 0; }
 .pl-stapel { position: relative; height: 8px; background: var(--papper-2); overflow: hidden; box-shadow: inset 0 0 0 1px var(--papper-3); }
 .pl-staplar:has(:nth-child(2)) .pl-stapel { height: 5px; }
@@ -202,11 +207,11 @@ button.hud-skylt { cursor: pointer; }
 .pl-stapel .vatten[data-sen] { background: var(--larm); }
 .pl-stapel[data-over] { box-shadow: inset 0 0 0 1px var(--larm); }
 .pl-info { height: 18px; display: flex; align-items: center; justify-content: center; gap: 1px; font: 500 .75rem/1 var(--typ-px); white-space: nowrap; }
-.pl-info .pf-ikon + .pf-ikon { margin-left: -7px; }
+.pl-info .pf-ikon + .pf-ikon { margin-left: -8px; }
 .pl-tim[data-over] { color: var(--larm-text); font-weight: 700; }
 .pl-vila { color: var(--brun); } .pl-plus { color: var(--teal); margin-left: 2px; font-weight: 600; }
 .pl-damm { position: absolute; left: var(--namn); right: 0; bottom: 0; width: calc(100% - var(--namn)); height: var(--dammh); image-rendering: pixelated; pointer-events: none; }
-.pl-niva { position: relative; z-index: 2; height: var(--dammh); display: grid; place-items: end center; padding-bottom: 5px; font-size: .8125rem; font-weight: 600; line-height: 1; color: var(--papper-ljus); text-shadow: 1px 0 var(--black), -1px 0 var(--black), 0 1px var(--black), 0 -1px var(--black); white-space: nowrap; }
+.pl-niva { position: relative; z-index: 2; margin-top: auto; height: var(--dammh); display: grid; place-items: end center; padding-bottom: 5px; font-size: .8125rem; font-weight: 600; line-height: 1; color: var(--papper-ljus); text-shadow: 1px 0 var(--black), -1px 0 var(--black), 0 1px var(--black), 0 -1px var(--black); white-space: nowrap; }
 .pl-fotknapp[data-kort="forst"] .pl-niva::before { content: "Slut"; position: absolute; top: 2px; font-size: .75rem; }
 .pl-fotknapp[data-vald]::after { content: ""; position: absolute; inset: 0; z-index: 2; box-shadow: inset 2px 0 0 var(--guld), inset -2px 0 0 var(--guld), inset 0 -2px 0 var(--guld); pointer-events: none; }
 .pl-fotknapp[data-forbi] { opacity: .6; }
@@ -256,6 +261,9 @@ button.hud-skylt { cursor: pointer; }
 .pl-till-rubrik { font: 500 .875rem/1 var(--typ-px); color: var(--brun); margin-right: 4px; }
 .pl-till .pf-knapp { font-size: .875rem; }
 
+/* On small screens the two panels share one place: the field stands in front. */
+@media not all and (min-width: 1000px) and (min-height: 700px) { [data-falt] > .pl { visibility: hidden; } }
+
 /* ---- field panel ------------------------------------------------------------- */
 
 .fa {
@@ -297,9 +305,9 @@ button.hud-skylt { cursor: pointer; }
 .fa-dos.nere { background-color: var(--guld); box-shadow: inset 0 0 0 2px var(--black); }
 .fa-skord { justify-items: start; }
 .fa-skord .pf-knapp { padding: 0 16px; font-size: 1.25rem; }
-.fa-frohylla { display: flex; gap: 8px; overflow-x: auto; padding: 6px 4px 8px; margin: 0 -4px; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.fa-frohylla { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scroll-snap-type: x proximity; scrollbar-width: thin; }
 .fa-pase {
-  flex: 0 0 112px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 0 0 6px; border: 2px solid var(--black); background: var(--papper-ljus);
+  flex: 0 0 101px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 0 0 6px; border: 2px solid var(--black); background: var(--papper-ljus);
   color: var(--black); font: 400 .8125rem/1.25 var(--typ-text); text-align: center; cursor: pointer;
 }
 .fa-pase-topp { padding: 5px 4px; background: var(--grodfarg, var(--teal)); color: var(--papper-ljus); font: 600 1rem/1.1 var(--typ-px); border-bottom: 2px dashed var(--papper-ljus); }
@@ -319,11 +327,13 @@ button.hud-skylt { cursor: pointer; }
 .ti { position: fixed; inset: 0; z-index: calc(var(--z-plan) + 10); pointer-events: none; }
 .ti-hand { position: absolute; left: 0; top: 0; width: 28px; height: 34px; image-rendering: pixelated; }
 .ti-bubbla {
-  position: absolute; left: 0; top: 0; max-width: min(300px, calc(100vw - 16px)); display: grid; justify-items: start; padding: 2px 6px 0;
+  position: absolute; left: 0; top: 0; width: max-content; max-width: min(330px, calc(100vw - 16px)); display: flex; align-items: center; gap: 12px; padding: 0 4px;
   border: 8px solid transparent; border-image: var(--ram-papper) 8 fill / 16px repeat; background: var(--papper) padding-box; image-rendering: pixelated;
 }
 .ti-ord { font: 600 1.0625rem/1.25 var(--typ-px); }
-.ti-hoppa { pointer-events: auto; min-height: 44px; margin: -4px 0 -8px; padding: 0; border: 0; background: none; color: var(--brun); font: 500 .8125rem/1 var(--typ-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ti-hoppa { flex: none; pointer-events: auto; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: var(--brun); font: 500 .8125rem/1 var(--typ-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+@media (hover: hover) { .pl-ruta[data-n="0"]:not([aria-disabled]):hover > i:nth-of-type(1) { opacity: .5; transform: none; } }
 
 /* ---- taller phones: bigger weather, bigger rows --------------------------------- */
 
@@ -331,8 +341,14 @@ button.hud-skylt { cursor: pointer; }
   .pl { --rad: 46px; --namn: 68px; }
   .pl-sky { --ikon: 2px; }
   .pl-dagknapp { min-height: 64px; }
-  .pl-vind { top: 12px; right: -2px; }
+  .pl-vader { position: relative; }
+  .pl-vind { position: absolute; top: -4px; right: -7px; }
   .pl-fot { --dammh: 40px; }
+}
+
+@media (min-width: 540px) and (orientation: portrait) {
+  .pl { --namn: 104px; }
+  .pl-namn { font-size: .875rem; }
 }
 
 /* ---- low landscape screens: a column on the right -------------------------------- */
@@ -341,35 +357,46 @@ button.hud-skylt { cursor: pointer; }
   .pl, .fa { left: auto; right: 0; top: 0; bottom: 0; margin: 0; width: 372px; max-height: none; padding-right: env(safe-area-inset-right); }
   .pl[data-lage="hopfalld"] { top: auto; }
   .pl-knappar { margin-top: auto; }
-  .hud-tid { min-width: 150px; }
   .hud-larmrad { max-width: 340px; }
 }
 
 /* ---- big screens: docked, with the night always open ----------------------------- */
 
 @media (min-width: 1000px) and (min-height: 700px) {
-  .pl { --namn: 132px; --rad: 56px; left: auto; right: 16px; bottom: 16px; width: 580px; max-width: none; max-height: calc(100vh - 32px); padding: 4px 8px 8px; border-width: 12px; border-image-width: 24px; }
+  .pl { --namn: 148px; --rad: 56px; left: auto; right: 16px; bottom: 16px; width: 580px; max-width: none; max-height: calc(100vh - 32px); padding: 4px 8px 8px; border-width: 12px; border-image-width: 24px; }
   .pl-sky { --ikon: 2px; }
   .pl-dagknapp { min-height: 68px; font-size: 1rem !important; }
   .pl-regn, .pl-info { font-size: .875rem; }
-  .pl-vind { top: 14px; right: 4px; }
-  .pl-namn { font-size: .9375rem; }
+  .pl-namn { font-size: .9375rem; white-space: nowrap; }
   .pl-groda { display: block; }
   .pl-faltknapp { gap: 8px; }
   .pl-jord { width: 40px; height: 40px; }
   .pl-jord .pf-ikon { --ikon: 2px; }
   .pl-titel { font-size: 1.375rem; }
   .pl[data-varnar][data-lage="oppen"] .pl-titel { font-size: .9375rem; }
+  .pl[data-manga] { --rad: 46px; }
+  .pl-nat { flex-shrink: 0; }
+  .pl-natt { flex: 1 1 auto; }
   .pl-fot { --dammh: 48px; }
   .pl-niva { font-size: 1rem; }
   .pl-knappar { gap: 8px; padding-top: 10px; }
   .pl-knappar .pf-knapp { padding: 0 12px; }
   .pl-natt { margin-top: 8px; padding-top: 8px; border-top: 2px solid var(--papper-3); }
   .fa { left: 16px; right: auto; bottom: 16px; margin: 0; width: 392px; max-height: calc(100vh - 140px); padding: 4px 8px 8px; border-width: 12px; border-image-width: 24px; }
-  .hud { top: 16px; left: 16px; }
+  .hud { top: 16px; left: 16px; gap: 8px; }
+  .hud-skylt { min-height: 72px; padding: 0 6px; border-width: 12px; border-image-width: 24px; }
+  .hud-damm > canvas { width: 96px; height: 57px; }
+  .hud-damm-rad { font-size: 1.75rem; }
+  .hud-tid { max-width: 270px; gap: 8px; }
+  .hud-rad:first-child { font-size: 1.5rem; }
+  .hud-rad { font-size: 1rem; }
+  .hud-vind, .hud-enhet, .hud-manad { font-size: 1rem; }
+  .hud-meny { width: 80px; }
+  .hud-lapp { font-size: 1rem; padding: 4px 10px 4px 6px; }
   .hud-nere { left: 16px; bottom: 16px; }
   .hud-smatt { flex: 0 0 auto; flex-direction: column; justify-content: center; }
 }
-@media (prefers-reduced-motion: reduce) { .pl-ruta > i { transition: none; } .pl, .fa { animation: none; } }
+@media (min-width: 400px) { .hud-manad { display: inline; } }
+@media (prefers-reduced-motion: reduce) { .pl-ruta > i { transition: none; } .pl, .fa, .pl-rinner { animation: none; } }
 .mindre-rorelse .pl-ruta > i { transition: none; }
-.mindre-rorelse :is(.pl, .fa) { animation: none; }
+.mindre-rorelse :is(.pl, .fa, .pl-rinner) { animation: none; }

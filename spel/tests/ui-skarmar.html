@@ -40,5 +40,8 @@ const go = {
 };
 await document.fonts.ready;
 go[s]();
+// Some screens lie behind talk or the paper. Tap through until the wanted one is up.
+const want = { rapport: '.sk-rapport', best: '.sk-best' }[s];
+for (let i = 0; want && i < 60 && !document.querySelector(want); i++) { document.querySelector('.sk-samtal .samtal-vidare, .sk-tidning [data-primar], .sk-ar [data-primar]')?.click(); await new Promise((r) => setTimeout(r, 30)); }
 document.body.dataset.done = '1';
 </script></body></html>

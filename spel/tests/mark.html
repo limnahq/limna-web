@@ -6,7 +6,7 @@
 // mark.html?z=2&x=27&y=22  zoom and the tile in the middle    &all=1 whole world, scaled down to fit
 // &dry=0..1 &level=0..1 &alg=0..1 &river=0..1 &season=vinter &rain=0..1 &fill=1
 // &moist=0..1 or a list per field (hem,stor,backe,pil,norr,soder,mosse,sand)  &own=hem,stor|alla|inga  &p=0..1 watering progress  &drip=1
-// &t=seconds (frozen clock) &perf=1 prints timings &trees=1 test shade &reduced=1
+// &t=seconds (frozen clock) &perf=1 prints timings &trees=1 tests shade &reduced=1
 const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d);
 const { createTerrain } = await import('../js/gfx/terrain.js');
 const { FIELDS } = await import('../js/data/map.js');
@@ -29,9 +29,12 @@ if (all) { cv.width = b.w; cv.height = b.h; view = b; cv.style.width = b.w * Mat
 const g = cv.getContext('2d');
 g.imageSmoothingEnabled = false;
 g.translate(-view.x, -view.y);
-const frame = (t) => { terrain.draw(g, view, world, t); terrain.drawFields(g, view, world, t); };
+// &crop=korn&stage=4 puts real crops on the owned fields, to see that rows and ridges agree
+const crops = q.has('crop') ? await import('../js/gfx/crops.js') : null, { drawSprite } = await import('../js/gfx/px.js');
+const grow = () => { for (const f of FIELDS) if (world.fields.find((w) => w.id === f.id).owned) for (let d = 0; d < f.rect.w + f.rect.h - 1; d++) for (let i = 0; i <= d; i++) { const j = d - i; if (i >= f.rect.w || j >= f.rect.h) continue; const p = iso(f.rect.x + i + 0.5, f.rect.y + j + 0.5); drawSprite(g, crops.cropSprite(q.get('crop'), num('stage', 4), { dry: num('wilt', 0), v: (i * 7 + j * 3) & 3, sway: 0 }), p.x, p.y); } };
+const frame = (t) => { terrain.draw(g, view, world, t); terrain.drawFields(g, view, world, t); if (crops) grow(); };
 const t1 = performance.now();
-do frame(num('t', 3)); while (terrain.pending > 0 && performance.now() - t1 < num('first', 0));
+do frame(num('t', 3)); while (!terrain.ready(view));
 const t2 = performance.now();
 while (terrain.warm(1000) < 1);
 const t3 = performance.now();
