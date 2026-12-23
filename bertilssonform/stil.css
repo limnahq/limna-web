@@ -1,0 +1,233 @@
+/* Bertilsson Form. Allt som är ritat på sidan är i skala: 4 800 mm köksvägg = hela spaltens bredd. */
+
+@font-face {
+  font-family: "Familjen Grotesk";
+  src: url("fonts/familjen-grotesk-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Familjen Grotesk";
+  src: url("fonts/familjen-grotesk-latin-ext-wght-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  --vagg: #e9ebe6;
+  --vagg-2: #dfe2dc;
+  --black: #1d2320;
+  --black-2: #525a54;
+  --linje: #c9cdc5;
+  --golv: #cdb48f;
+  --golv-2: #b99d75;
+  --ek: #c0905a;
+  --ek-2: #a97a47;
+
+  /* luckornas färg, byts med färgproverna under köket */
+  --front: #55705f;
+  --front-ljus: #7b9484;
+  --front-mork: #3a5043;
+  --front-spegel: #4f6959;
+  --knopp: #d9b777;
+
+  --marg: clamp(24px, 5.55vw, 80px);
+  --bredd: min(100vw - 2 * var(--marg), 1280px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0;
+  background: var(--vagg);
+  color: var(--black);
+  font: 400 1.0625rem/1.6 "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+h1, h2 { font-weight: 500; letter-spacing: -0.03em; line-height: 1.04; text-wrap: balance; }
+h1 { font-size: clamp(2.375rem, 1.2rem + 3.7vw, 4.375rem); }
+h2 { font-size: clamp(1.875rem, 1.25rem + 2vw, 3rem); }
+h3 { font-size: 1.375rem; font-weight: 500; letter-spacing: -0.015em; line-height: 1.25; }
+p { text-wrap: pretty; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--black); outline-offset: 4px; border-radius: 2px; }
+
+.spalt { width: var(--bredd); margin-inline: auto; }
+.hoppa { position: absolute; left: var(--marg); top: -60px; z-index: 20; padding: 10px 16px; background: var(--black); color: #fff; }
+.hoppa:focus { top: 12px; }
+
+/* ---------- huvud ---------- */
+.huvud { position: absolute; inset: 0 0 auto; z-index: 5; }
+.huvud .spalt { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 80px; }
+.namn { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap; }
+.meny { display: flex; gap: 32px; }
+.meny a { padding: 10px 0; font-weight: 500; font-size: 1rem; }
+.meny a, .lank {
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 8px) / 0 1.5px no-repeat;
+  transition: background-size .25s ease;
+}
+.lank { padding: 11px 0; font-weight: 500; background-size: 100% 1.5px; }
+
+.knapp {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 52px; padding: 0 26px;
+  background: var(--black); color: #fff;
+  font-weight: 500; text-decoration: none; border-radius: 3px;
+  transition: background-color .18s ease, transform .12s ease;
+}
+.knapp:active { transform: translateY(1px); }
+@media (hover: hover) {
+  .meny a:hover { background-size: 100% 1.5px; }
+  .lank:hover { background-size: 0 1.5px; background-position: 100% calc(100% - 8px); }
+  .knapp:hover { background: #3a433d; }
+}
+
+/* ---------- köket ---------- */
+.hero {
+  position: relative;
+  display: grid;
+  min-height: min(100svh, calc(var(--bredd) * .4834 + 440px));
+  overflow: hidden;
+}
+.hero > * { grid-area: 1 / 1; }
+.hero__golv {                      /* golvet går från kant till kant, köket står på det */
+  align-self: end; height: var(--golvhojd);
+  background: var(--golv);
+  border-top: 2px solid var(--golv-2);
+}
+.hero { --golvhojd: clamp(80px, 7.4vw, 108px); }
+.hero__text {
+  align-self: start;
+  width: var(--bredd); margin-inline: auto;
+  padding-top: clamp(112px, 15svh, 144px);
+  /* så mycket som bänkskåpen, sakerna på bänken och golvet tar */
+  padding-bottom: calc(var(--bredd) * .1875 + var(--golvhojd) + var(--bredd) * .075);
+  position: relative; z-index: 2;
+}
+.hero__text > * { max-width: calc(var(--bredd) * .585); }
+.hero__text .ingress { margin-top: 20px; max-width: 30em; font-size: clamp(1.0625rem, .95rem + .4vw, 1.25rem); line-height: 1.5; }
+.hero__val { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 28px; }
+
+.hero__kok { align-self: end; width: var(--bredd); margin-inline: auto; padding-bottom: var(--golvhojd); }
+.kok { display: block; width: 100%; height: auto; overflow: visible; }
+.kok--liten { display: none; }
+/* den stora ritningen har 140 mm måttkedja under golvlinjen */
+.kok--stor { margin-bottom: calc(var(--bredd) * -.0292); }
+
+.prov { position: absolute; z-index: 3; right: max(var(--marg), calc((100vw - 1280px) / 2)); bottom: 8px; }
+
+/* färgprover */
+.farger { display: flex; align-items: center; gap: 4px; border: 0; padding: 0; margin: 0; }
+.farger legend { float: left; margin-right: 10px; padding: 0; font-size: .9375rem; font-weight: 500; }
+.farger label { position: relative; display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.farger input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.farger span { width: 26px; height: 26px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgb(29 35 32 / .25); transition: transform .15s ease; }
+.farger input:checked + span { box-shadow: 0 0 0 3px var(--vagg), 0 0 0 5px var(--black); }
+.farger input:focus-visible + span { outline: 2px solid var(--black); outline-offset: 7px; }
+@media (hover: hover) { .farger label:hover span { transform: scale(1.1); } }
+
+/* ---------- ritningarnas färger ---------- */
+svg .st { fill: var(--front-mork); }
+svg .f { fill: var(--front); }
+svg .fs { fill: var(--front-spegel); }
+svg .fm { fill: var(--front); stroke: var(--front-mork); stroke-width: 4; }
+svg .sk { fill: none; stroke: var(--front-mork); stroke-width: 7; }
+svg .lj { fill: none; stroke: var(--front-ljus); stroke-width: 5; }
+svg .sk2 { fill: rgb(20 26 22 / .28); }
+svg .kn { fill: var(--knopp); }
+svg .so { fill: #262c28; }
+svg .ek { fill: var(--ek); }
+svg .ek2 { fill: #cfa26d; }
+svg .ad { fill: none; stroke: var(--ek-2); stroke-width: 4; stroke-linecap: round; opacity: .65; }
+svg .hal { fill: var(--vagg); }
+svg .kr { fill: none; stroke: #39413c; stroke-width: 24; stroke-linecap: round; stroke-linejoin: round; }
+svg .ke { fill: #f7f6f1; stroke: #c4c7be; stroke-width: 4; }
+svg .ug { fill: #2b312d; } svg .ugl { fill: #171b19; } svg .ugh { fill: #aab0aa; } svg .ugk { fill: #aab0aa; }
+svg .ugr { stroke: #3b433e; stroke-width: 8; fill: none; }
+svg .st2 { fill: #d5b586; stroke: #a98757; stroke-width: 4; }
+svg .inn { fill: #b99867; }
+svg .inn2 { fill: var(--front-mork); }
+svg .str { fill: none; stroke: var(--black-2); stroke-width: 6; stroke-dasharray: 26 20; }
+svg .vp { fill: #d8a92f; } svg .vpg { fill: #e8f0b8; stroke: #7d6317; stroke-width: 3; } svg .vpb { fill: #fff; stroke: #7d8a3c; stroke-width: 3; } svg .vpl { stroke: #2b312d; stroke-width: 3; }
+svg .b1 { fill: #ece7da; } svg .b2 { fill: #a5553d; } svg .b3 { fill: #d2b27a; } svg .b4 { fill: #7e93a0; }
+svg .sl { stroke: #39413c; stroke-width: 7; fill: none; }
+svg .la { fill: #39413c; }
+svg .ml { fill: none; stroke: #5d4b30; stroke-width: 4; }
+svg .mt { fill: #4a3b25; font: 500 46px "Familjen Grotesk", sans-serif; text-anchor: middle; }
+svg .f, svg .fs, svg .st, svg .fm, svg .sk, svg .lj, svg .inn2 { transition: fill .35s ease, stroke .35s ease; }
+
+/* ---------- det vi gör ---------- */
+.arbeten { padding-top: clamp(80px, 9vw, 136px); }
+.arbeten h2 { max-width: 14em; }
+.trion { position: relative; margin-top: clamp(24px, 3vw, 48px); }
+.trion::before {                   /* samma golv igen, som en list */
+  content: ""; position: absolute; left: calc(50% - 50vw); right: calc(50% - 50vw);
+  top: calc((var(--bredd) - 80px) / 3 * 1.5467); height: 10px; background: var(--golv); border-top: 2px solid var(--golv-2);
+}
+.trion ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.mobel { display: block; width: 100%; height: auto; }
+.trion h3 { margin-top: 44px; }
+.trion p { margin-top: 8px; max-width: 24em; }
+
+/* ---------- så går det till ---------- */
+.gang { padding-block: clamp(88px, 10vw, 152px); }
+.gang .spalt { display: grid; grid-template-columns: 5fr 7fr; gap: 40px; }
+.gang ol { border-top: 1px solid var(--linje); counter-reset: steg; }
+.gang li { display: grid; grid-template-columns: 56px 14rem 1fr; gap: 0 16px; padding: 24px 0; border-bottom: 1px solid var(--linje); counter-increment: steg; }
+.gang li::before { content: counter(steg); font-size: 1.375rem; line-height: 1.25; font-weight: 500; color: var(--black-2); }
+.not { margin-top: 24px; max-width: 34em; color: var(--black-2); }
+
+/* ---------- kontakt ---------- */
+.kontakt { background: var(--front-mork); color: #fff; padding-block: clamp(80px, 9vw, 136px); transition: background-color .35s ease; }
+.kontakt .spalt { display: grid; grid-template-columns: 7fr 5fr; gap: 48px 40px; align-items: start; }
+.kontakt h2 { font-size: clamp(2.25rem, 1.3rem + 3.2vw, 4rem); max-width: 11em; }
+.kontakt .knapp { margin-top: 32px; background: #fff; color: var(--black); }
+.kontakt .lista { font-size: 1.125rem; }
+.kontakt .lista h3 { margin-bottom: 14px; }
+.kontakt .lista li { padding: 12px 0; border-top: 1px solid rgb(255 255 255 / .28); }
+.kontakt :focus-visible { outline-color: #fff; }
+@media (hover: hover) { .kontakt .knapp:hover { background: var(--vagg-2); } }
+
+.fot { padding-block: 32px; }
+.fot .spalt { display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; }
+
+/* ---------- mindre skärmar ---------- */
+@media (min-width: 761px) and (max-height: 800px) {
+  .hero__text { padding-top: 100px; }
+  h1 { font-size: clamp(2.375rem, 1.2rem + 2.8vw, 3.5rem); }
+  .hero__text .ingress { margin-top: 14px; }
+  .hero__val { margin-top: 20px; }
+}
+@media (max-width: 1240px) { svg .mt { font-size: 60px; } }
+@media (max-width: 1023px) {
+  svg .ml, svg .mt { display: none; }
+  .gang .spalt, .kontakt .spalt { grid-template-columns: 1fr; }
+  .gang li { grid-template-columns: 44px 1fr; }
+  .gang li p { grid-column: 2; margin-top: 4px; }
+}
+@media (max-width: 760px) {
+  .huvud .spalt { height: 64px; }
+  .meny a:not(:last-child) { display: none; }
+  .hero { display: flex; flex-direction: column; min-height: 0; --golvhojd: 76px; }
+  .hero__text { padding: 92px 0 40px; }
+  .hero__text > * { max-width: none; }
+  .hero__kok { position: relative; z-index: 1; margin-top: auto; }
+  .hero__golv { position: absolute; inset: auto 0 0; }
+  .kok--stor { display: none; }
+  .kok--liten { display: block; }
+  .prov { left: var(--marg); right: auto; bottom: 0; height: 76px; display: grid; align-items: center; }
+  .trion::before { display: none; }
+  .trion ul { grid-template-columns: 1fr; gap: 64px; }
+  .trion h3 { margin-top: 0; padding-top: 28px; position: relative; }
+  .trion h3::before { content: ""; position: absolute; top: 0; left: calc(var(--marg) * -1); width: 100vw; height: 10px; background: var(--golv); border-top: 2px solid var(--golv-2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
