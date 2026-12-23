@@ -9,8 +9,8 @@
 // when the Monday screens are done; 'meny', 'tidning', 'bestallningar' and
 // 'om' open the matching screen.
 
-import { icon, frame } from '../gfx/icons.js';
-import { portrait } from '../gfx/people.js';
+import { icon, frame, ICONS } from '../gfx/icons.js';
+import { portrait, PEOPLE } from '../gfx/people.js';
 import { Px, bayer, noise2 } from '../gfx/px.js';
 import { PAL, mix } from '../gfx/palette.js';
 import * as title from './title.js';
@@ -53,7 +53,7 @@ const copy = (src) => {
 };
 
 /** A ready <span class="pf-ikon">. Icon canvases are shared, so each use gets its own copy. */
-export const ikon = (name, cls = '') => h('span.pf-ikon' + (cls ? '.' + cls : ''), { 'aria-hidden': 'true' }, copy(icon(name)));
+export const ikon = (name, cls = '') => h('span.pf-ikon' + (cls ? '.' + cls : ''), { 'aria-hidden': 'true' }, copy(icon(ICONS.includes(name) ? name : 'stjarna')));
 
 /** Any pixel canvas shown at a whole multiple of its size. scale: number or CSS var name. */
 export const bild = (canvas, scale = 'var(--px)', cls = '') => {
@@ -65,8 +65,15 @@ export const bild = (canvas, scale = 'var(--px)', cls = '') => {
   return c;
 };
 
-const FACE = { bengt: 'bengtake' };                       // the scene and the texts name him differently
-export const face = (who, mood = 'lugn', cls = '') => h('span.pf-portratt' + (cls ? '.' + cls : ''), { 'aria-hidden': 'true' }, copy(portrait(FACE[who] || who, mood)));
+// The texts and the portraits were written apart and name some people differently.
+const FACE = { bengtake: 'bengt', valdemar: 'krogaren', skolkoket: 'skolkocken', torget: 'torghandlaren', bryggeriet: 'bryggaren', studenter: 'student1' };
+const NAME = { bengt: 'bengtake', krogaren: 'valdemar', student1: 'studenter', student2: 'studenter', student3: 'studenter', student4: 'studenter' };
+const ALSO = { redaktoren: 'Byahornet', radio: 'Köksradion' };
+const faceOf = (who) => { const k = FACE[who] || who; return PEOPLE.includes(k) ? k : null; };
+/** The four students take turns, but the same line always comes from the same one. */
+const student = (text) => 'student' + (1 + (text.length % 4));
+const nameOf = (who) => G.texts.PERSONER?.[who]?.namn || G.texts.PERSONER?.[NAME[who]]?.namn || ALSO[who] || '';
+export const face = (who, mood = 'lugn', cls = '') => h('span.pf-portratt' + (cls ? '.' + cls : ''), { 'aria-hidden': 'true' }, copy(portrait(faceOf(who) || 'garda', mood)));
 
 export const tal = (n, d = 0) => Number(n || 0).toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d });
 export const kr = (n) => tal(Math.round(n)) + '\u00a0kr';
@@ -159,7 +166,7 @@ export function steg(instant) {
  * Typewriter. The whole text is laid out from the start with the rest hidden,
  * so lines never jump, and screen readers get it in one piece.
  */
-export function skrivmaskin(el, text) {
+export function skrivmaskin(el, text, who = null) {
   const shown = document.createTextNode(''), rest = h('span', { style: { visibility: 'hidden' } });
   const show = (i) => { shown.data = text.slice(0, i); rest.textContent = text.slice(i); };
   el.replaceChildren(h('span.pf-dold', text), h('span', { 'aria-hidden': 'true' }, shown, rest));
@@ -172,7 +179,7 @@ export function skrivmaskin(el, text) {
     while (!over && i < text.length) {
       i++;
       show(i);
-      if (/\s/.test(text[i] || '') && i % 3 === 0) ljud('prat');
+      if (who && i % 3 === 1) ljud('sag', { who, char: text[i - 1] });
       await wait(/[.?]/.test(text[i - 1]) && text[i] === ' ' ? 240 : text[i - 1] === ',' ? 110 : 20);
     }
     end();
@@ -298,12 +305,14 @@ function tidning({ again = false } = {}) {
 /* ==== orders ============================================================== */
 
 const NOTE = ['gul', 'gradde', 'bla'];
+/** A face when we have one, always with the crop, since that is what the order is about. */
+const sender = (o) => h('span.lapp-vem' + (faceOf(o.id) ? '' : '.utan'), faceOf(o.id) && face(o.id), ikon(o.crop, 'pf-ikon-2'));
 
 function valjBestallning(list) {
   const pick = async (o, note, btn) => {
     const res = G.do('chooseOrder', o.id);
     if (res && res.ok === false) { d.saj(res.reason || 'Det gick inte.'); return; }
-    ljud('stampel');
+    ljud('bestallning-klar');
     panel.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     note.classList.add('vald');
     panel.classList.add('klar');
@@ -318,13 +327,14 @@ function valjBestallning(list) {
       const btn = knapp('Lova den här', () => pick(o, note, btn), { attrs: { 'aria-describedby': `lapp-${i}` } });
       const note = h(`section.lapp.${NOTE[i % 3]}`, { id: `lapp-${i}`, 'aria-label': `Beställning från ${o.sender}` },
         bild(pinPicture(i), 'var(--px)', 'lapp-nal'),
-        h('div.lapp-topp', ikon(o.crop, 'lapp-ikon'), h('h3', o.sender)),
+        h('div.lapp-topp', sender(o), h('h3', o.sender)),
         h('p.lapp-text', o.text),
         h('dl', h('div', h('dt', 'Vill ha'), h('dd', o.need)), h('div', h('dt', 'Senast'), h('dd', o.by)), h('div', h('dt', 'Betalar'), h('dd.pf-siffra', kr(o.kr)))),
         btn);
       return note;
     })));
   const d = dialog({ name: 'best', label: 'best-h', panel });
+  ljud('bestallning-ny');
   return d.done;
 }
 
@@ -344,18 +354,19 @@ function visaBestallningar() {
 
 /* ==== talking heads: events and dialogue ================================== */
 
-const MOOD = { lacka: 'orolig', alg: 'forvanad', varmebolja: 'orolig', slangbrott: 'orolig', granneVatten: 'orolig', midsommar: 'glad', skolklass: 'glad' };
+const MOOD = { lacka: 'orolig', alg: 'orolig', varmebolja: 'orolig', slangbrott: 'orolig', granneVatten: 'orolig', midsommar: 'glad', skolklass: 'glad', krogaren: 'orolig', stopp: 'orolig', bild: 'glad' };
+// Who shows up when the event itself does not say.
+const WHO = { lacka: 'student2', midsommar: 'garda', skyfall: 'radio', varmebolja: 'radio', granneVatten: 'bengt', vattenprov: 'student3', krogaren: 'krogaren', majfrost: 'radio', stopp: 'monika', egenkontroll: 'monika', bild: 'redaktoren', and: 'student4' };
 
-function samtalsruta({ who, name, mood, titel = null }) {
-  const P = G.texts.PERSONER || {};
-  const known = who && who !== 'berattare' && P[FACE[who] || who];
+function samtalsruta({ who, mood, titel = null }) {
+  const pic = faceOf(who), name = nameOf(who);
   const text = h('p.samtal-text');
   const under = h('div.samtal-under');
-  const panel = h('article.samtal' + (known ? '' : '.utan'),
-    known && h('div.samtal-bild.pf-tra', face(who, mood)),
+  const panel = h('article.samtal' + (pic ? '' : '.utan'),
+    pic && h('div.samtal-bild.pf-tra', face(pic, mood)),
     h('div.samtal-ruta.pf-papper',
-      h('h2.samtal-namn', { id: 'sam-h' }, h('span', titel || name || known?.namn || 'På gården')),
-      known && titel && h('p.samtal-vem', known.namn),
+      h('h2.samtal-namn', { id: 'sam-h' }, titel || name || 'På gården'),
+      titel && name && h('p.samtal-vem', name),
       h('div.samtal-kropp.pf-dialog-kropp', text), under));
   return { panel, text, under };
 }
@@ -366,7 +377,8 @@ async function samtal(lines) {
   const tok = tokens();
   let d = null;
   for (const [i, line] of lines.entries()) {
-    const { panel, text, under } = samtalsruta({ who: line.vem });
+    const who = line.vem === 'studenter' ? student(line.text) : line.vem;
+    const { panel, text, under } = samtalsruta({ who });
     const next = h('button.samtal-vidare', { type: 'button', 'aria-label': 'Vidare' }, ikon(i === lines.length - 1 ? 'bock' : 'ner', 'pf-ikon-2'));
     under.append(next);
     const tw = {};
@@ -375,7 +387,7 @@ async function samtal(lines) {
     d = fresh;
     const tap = () => { if (!tw.t.over) tw.t.end(); else tw.go(); };
     const go = new Promise((r) => { tw.go = r; });
-    tw.t = skrivmaskin(text, fyll(line.text, tok));
+    tw.t = skrivmaskin(text, fyll(line.text, tok), faceOf(who));
     fresh.el.addEventListener('click', tap);
     next.focus({ preventScroll: true });
     await go;
@@ -387,14 +399,15 @@ async function samtal(lines) {
 async function handelse() {
   const e = see('event');
   if (!e) return;
-  const { panel, text, under } = samtalsruta({ who: e.who, titel: e.title, mood: MOOD[e.id] });
+  const who = (e.who === 'studenter' ? 'student1' : e.who) || WHO[e.id];
+  const { panel, text, under } = samtalsruta({ who, titel: e.title, mood: MOOD[e.id] });
   const buttons = e.options.map((o, i) => h('button.pf-knapp.val', { type: 'button', onclick: (ev) => { ev.stopPropagation(); choose(i); } },
     h('span', h('b', o.label), o.hint && h('small', o.hint))));
   const box = h('div.samtal-val', { hidden: true }, buttons);
   under.append(box);
   const d = dialog({ name: 'samtal', label: 'sam-h', panel, ljus: true });
-  ljud('handelse');
-  let tw = skrivmaskin(text, e.text);
+  ljud('oppna');
+  let tw = skrivmaskin(text, e.text, faceOf(who));
   let tap = () => tw.end();
   d.el.addEventListener('click', () => tap());
   // Enter on the box completes the text, just like a tap does.
@@ -432,6 +445,7 @@ function effekter(list) {
 /* ==== talk while the week runs =========================================== */
 
 let queue = [], showing = null;
+const SPOKEN = h('p.pf-dold', { 'aria-live': 'polite' });
 
 /** A small note at the edge of the screen. Never blocks the farm, never takes focus. */
 export function notis({ who = null, icon: ic = null, head = null, text }) {
@@ -441,11 +455,10 @@ export function notis({ who = null, icon: ic = null, head = null, text }) {
 async function nextNote() {
   const n = queue.shift();
   if (!n) { showing = null; return; }
-  const P = G.texts.PERSONER || {};
-  const known = n.who && n.who !== 'berattare';
+  const name = n.head || nameOf(n.who);
   const el = h('div.notis.pf-papper', { role: 'status', onclick: () => { hurry(); } },
-    known ? face(n.who, 'lugn', 'liten') : n.ic && ikon(n.ic, 'pf-ikon-2'),
-    h('p', (n.head || known) && h('b', n.head || P[FACE[n.who] || n.who]?.namn), n.text));
+    faceOf(n.who) ? face(n.who, 'lugn', 'liten') : n.ic && ikon(n.ic, 'pf-ikon-2'),
+    h('p', name && h('b', name), n.text));
   showing = el;
   ROOT.append(el);
   let hurry;
@@ -463,14 +476,16 @@ function planTalk(year, week) {
   if (year === 1 && week === 0) list.unshift(...prat(1, 0, 'plan').slice(1));   // see monday()
   lines = list.map((line, i) => ({ at: 10 + (i * 130) / Math.max(1, list.length), line }));
 }
-const IN_SCENE = { garda: 'garda', bengtake: 'bengt', epa: 'epa' };
+// These can be found (or turn up) on the farm and say it themselves. The rest get a note.
+const IN_SCENE = { garda: 'garda', bengtake: 'bengt', epa: 'epa', yvonne: 'yvonne', monika: 'monika', studenter: 'student1' };
 function talkTick(world) {
   while (lines.length && world.time >= lines[0].at) {
     const { line } = lines.shift();
     const text = fyll(line.text, tokens());
-    // The scene says no when the person is not in view. Then a note does the job.
-    const spoken = IN_SCENE[line.vem] && G.scene?.say?.(IN_SCENE[line.vem], text) === true;
-    if (!spoken) notis({ who: line.vem, text });
+    if (IN_SCENE[line.vem] && G.scene?.say) {
+      G.scene.say(IN_SCENE[line.vem], text);
+      SPOKEN.textContent = `${nameOf(line.vem)}: ${text}`;   // speech bubbles are painted on the canvas, so repeat them for screen readers
+    } else notis({ who: line.vem, text });
   }
 }
 
@@ -495,7 +510,7 @@ async function fyllDroppar(el, run) {
   for (const x of el.querySelectorAll('.dropp.full')) {
     await run.paus(420);
     x.classList.add('i');
-    if (!run.fast) ljud('droppe');
+    if (!run.fast) ljud('plask');
   }
 }
 
@@ -542,13 +557,13 @@ async function rapport() {
 
   (async () => {
     await run.paus(350);
-    let t = 0, k = 0;
+    let t = 0, k = 0, k0 = 0;
     for (const { x, el } of rows) {
       el.classList.add('i');
       if (!run.fast) el.scrollIntoView({ block: 'nearest' });
       for (const s of el.querySelectorAll('.skord-sackar > *')) {
         s.classList.add('i');
-        if (!run.fast) ljud('sack');
+        if (!run.fast) ljud('skord', { step: k0++ });
         await run.paus(70);
       }
       t += x.ton; k += x.kr;
@@ -575,10 +590,10 @@ async function rapport() {
 
 /* ==== the end ============================================================= */
 
-const FEST = {
-  dalig: ['garda', 'bengtake'],
-  okej: ['garda', 'bengtake', 'yvonne', 'monika'],
-  lysande: ['garda', 'bengtake', 'yvonne', 'monika', 'studenter', 'valdemar'],
+const FEST = {                                            // the better it went, the more people stayed
+  dalig: ['bengt', 'garda', 'katt'],
+  okej: ['bengt', 'garda', 'yvonne', 'student2', 'hund'],
+  lysande: ['bengt', 'garda', 'monika', 'student1', 'yvonne', 'krogaren', 'student3', 'hund'],
 };
 
 function slut() {
@@ -605,7 +620,7 @@ function slut() {
           h('a.pf-knapp', { href: '../#var-med' }, h('span', 'Var med'))))),
     h('div.pf-dialog-fot', knapp('Till startskärmen', () => { d.close(); G.quit(); }, { gron: true })));
   const d = dialog({ name: 'slut', label: 'slut-h', panel, ljus: true });
-  ljud('fest');
+  ljud('topp');
   return d.done;
 }
 
@@ -763,6 +778,7 @@ export function mount(root, game) {
   G = game;
   ROOT = root;
   applyFrames();
+  root.append(SPOKEN);
   const parts = [title.mount(root, game), shop.mount(root, game)];
   game.on('start', (e) => { closeAll(); clearNotes(); lines = []; startedNew = e?.isNew !== false; });
   game.on('titel', () => { closeAll(); clearNotes(); lines = []; });

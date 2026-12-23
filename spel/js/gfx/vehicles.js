@@ -2,7 +2,7 @@
 //
 //   vehicle(kind, dir 0..3, { frame, variant }) -> Sprite
 //   vehicleInfo(kind) -> { len, hitch, tow, lights, ... } (see the function)
-//   nozzle(dir, kind?) / nozzles(dir) -> where the water leaves the cannon / the boom
+//   nozzle(dir) / nozzles(dir) -> where the water leaves the cannon / the boom
 //   catalog() -> [{ name, sprite }]
 //
 // The vehicles are voxel models: 1 voxel = 1/16 tile = 1 art px high, front towards +x,
@@ -146,6 +146,19 @@ class Model {
     if (!cap && !helmet) this.set(f, y, h + 2, p(hair)).set(f, y + w - 1, h + 2, p(hair));
     this.set(f, y, h + 1, [...['metal', 0], 'pf']).set(f, y + w - 1, h + 1, [...['metal', 0], 'pf']);
     return this;
+  }
+  /** The same model facing the other way. */
+  halfTurn() {
+    const { nx, ny, nz } = this, o = new Model(nx, ny, nz, nx - this.ax, ny - this.ay);
+    for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+      const i = this.at(x, y, z), k = this.at(nx - 1 - x, ny - 1 - y, z), n = this.n && this.n.get(i);
+      o.m[k] = this.m[i];
+      if (n) (o.n ||= new Map()).set(k, [-n[0], -n[1], n[2]]);
+    }
+    const p = ([x, y, z]) => [nx - x, ny - y, z];
+    for (const [k, v] of Object.entries(this.marks)) o.marks[k] = v.map(p);
+    if (this.wires) o.wires = this.wires.map(([a, b, c]) => [p(a), p(b), c]);
+    return o;
   }
   mark(name, ...pts) { (this.marks[name] ||= []).push(...pts); return this; }
   /** Lamps on both sides: paints them and remembers where they are. */
@@ -309,7 +322,12 @@ function kanonvagn() {
   return Object.assign(m, { hitch: 1 });
 }
 
-/** The hose reel. fill 0 = all hose out in the field, 1 = half, 2 = wound up. spin 0..1 through one spoke. */
+/**
+ * The hose reel. On the road ('kanon') the drawbar is the front. Standing on the
+ * headland ('vinda') it is turned round, so that `dir` is the way the hose runs out
+ * and the reel and its cart share one direction.
+ * fill 0 = all hose out in the field, 1 = half, 2 = wound up. spin 0..1 through one spoke.
+ */
 function reel(fill, spin, cart) {
   const o = cart ? 9 : 0;
   const m = new Model(29 + o, 15, 21, 11 + o, 7.5), cx = 10 + o, cz = 11;
@@ -421,21 +439,19 @@ function troska(f) {
   return Object.assign(m, { hitch: 0 });
 }
 
-/** One boom arm: light rails and zigzag stays with dark gaps between, h voxels high. */
+/** One boom arm, h voxels high: light rail on top, zigzag stays, blue water pipe underneath. */
 function lattice(m, a, b, h) {
-  const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])), per = 2 * (h - 1);
+  const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
   for (let i = 0; i <= n; i++) {
     const x = Math.round(a[0] + ((b[0] - a[0]) * i) / n), y = Math.round(a[1] + ((b[1] - a[1]) * i) / n);
-    const zig = Math.abs(((i + h) % per) - (h - 1));
-    for (let k = 0; k <= h; k++) m.set(x, y, a[2] + k, k === 0 || k === h ? ['metal', 3] : k === zig || k === zig + 1 ? ['metal', 2] : ['metal', 0, 'f']);
+    for (let k = 0; k <= h; k++) m.set(x, y, a[2] + k, k === h ? ['metal', 4] : k === 0 ? ['blue', 3] : k === 4 - Math.abs((i % 8) - 4) ? ['metal', 3] : ['metal', 0, 'f']);
   }
 }
 /** Boom cart, arms folded along the sides for the road. */
 function ramp_() {
   const m = new Model(34, 14, 20, 13, 7);
   boomCart(m, 13, 7);
-  for (const y of [1, 12]) { lattice(m, [1, y, 9], [26, y, 9], 4); m.box(26, y, 9, 1, 1, 5, ['red', 2]).box(1, y, 9, 1, 1, 5, ['yellow', 2]); }
-  for (const y of [3, 10]) { lattice(m, [3, y, 7], [24, y, 7], 3); m.box(3, y, 7, 1, 1, 4, ['red', 2]); }
+  for (const y of [1, 12]) { lattice(m, [1, y, 9], [26, y, 9], 4); m.box(26, y, 9, 1, 1, 5, ['red', 2]).box(1, y, 9, 1, 1, 5, ['red', 2]); for (let x = 4; x < 26; x += 5) m.box(x, y, 7, 1, 1, 2, ['metal', 2]); }
   m.pair(11, 2, 8, 2, 3, 1, FRAME).pair(15, 2, 8, 2, 3, 1, FRAME);
   m.line([16, 5, 4], [30, 6, 3], FRAME).line([16, 8, 4], [30, 7, 3], FRAME).box(30, 6, 3, 4, 2, 1, STEEL);
   return Object.assign(m, { tow: 34, hitch: 8 });
@@ -489,6 +505,7 @@ function car(m, { L = 17, body, roof = body, cab = [2, 11], rake = [0, 2], bump 
   }
   const r0 = cab[0] + rake[0], r1 = cab[1] - rake[1];
   m.box(r0, 1, belt + 4, r1 - r0, ny - 2, 1, roof);
+  m.mark('wiper', [cab[1] + 0.5, ny / 2 - 2, belt + 1]);
   // bumpers, grille, lamps
   m.box(0, 1, 2, 1, ny - 2, 1, bump).box(L + 1, 1, 2, 1, ny - 2, 1, bump);
   m.box(L, 3, 3, 1, ny - 6, belt - 3, DARK).box(L, 3, belt - 2, 1, ny - 6, 1, CHROME);
@@ -607,7 +624,7 @@ function mjolkbil(f) {
   m.box(25, 2, 9, 6, 8, 5, null).box(24, 1, 14, 8, 10, 1, W);
   m.person(27, 2, 7, { shirt: ['white', 3], cap: W });
   m.pair(26, 1, 9, 5, 1, 4, (i, j, k) => glass(i, k)).box(31, 2, 9, 1, 8, 4, (i, j, k) => glass(j, k));
-  m.box(33, 3, 4, 1, 6, 3, STEEL).box(33, 1, 2, 1, 10, 1, CHROME).lamps(32, 1, 4, 2, 2);
+  m.box(33, 3, 4, 1, 6, 3, STEEL).box(33, 1, 2, 1, 10, 1, CHROME).lamps(32, 1, 4, 2, 2).mark('wiper', [32, 4, 9]);
   return m;
 }
 
@@ -628,7 +645,7 @@ function buss(f) {
   // destination sign, air conditioning, lamps, mirrors
   m.box(33, 1, 13, 1, 10, 2, DARK).box(33, 3, 13, 1, 6, 1, (i, j) => (j % 3 === 2 ? DARK : ['orange', 3, 'f']));
   m.box(6, 3, 16, 9, 6, 1, ['white', 3]).box(33, 3, 4, 1, 6, 1, DARK).box(34, 1, 2, 1, 10, 1, DARK);
-  m.lamps(33, 1, 4, 2, 2).lamps(1, 1, 5, 1, 2, tail, 'tail');
+  m.lamps(33, 1, 4, 2, 2).lamps(1, 1, 5, 1, 2, tail, 'tail').mark('wiper', [34, 4, 8]);
   return m;
 }
 
@@ -715,23 +732,23 @@ function eka(f, v) {
     for (let y = 0; y < 28; y++) {
       const d = Math.abs(y + 0.5 - cy);
       if (d > h) continue;
-      if (d > h - 1.1 || x === 2 || half(x + 1) < d) for (let z = 0; z < 4 + up; z++) m.set(x, y, z, z === 3 + up ? ['wood', 4] : z >= 2 + up ? ['white', 4] : ['limna', 3]);
-      else m.set(x, y, 0, ['wood', 2]);
+      if (d > h - 1.1 || x === 2 || half(x + 1) < d) for (let z = 0; z < 4 + up; z++) m.set(x, y, z, z === 3 + up ? ['wood', 4] : z === 2 + up ? ['white', 4] : ['limna', 3]);
+      else m.box(x, y, 0, 1, 1, d > h - 2.1 || half(x + 2) < d ? 3 : 1, ['wood', 2]);
     }
   }
   for (const x of [5, 15, 25]) for (let y = 0; y < 28; y++) if (Math.abs(y + 0.5 - cy) < half(x) - 1) m.box(x, y, 2, 3, 1, 1, ['wood', 3]);
   const reach = [5, 0, -5, 0][f], lift = [0, 0, 0, 5][f], wood = PAL.wood[5];
   if (!v) {
     const lean = [-1, 0, 1, 0][f];
-    const crew = [[5, 10, 1, ['wood', 0]], [5, 15, 1, ['straw', 3]], [15 + lean, 12, -1, ['orange', 1]], [26, 12, 1, ['wood', 2]]];
-    crew.forEach(([x, y, face, hair], i) => m.person(x, y, 3, { shirt: ['orange', 2], hair, face, w: 3, body: 3, open: true }).box(x, y, 3, 3, 3, 1, [['blue', 2], ['pink', 2], ['green', 3], ['purple', 2]][i]));
+    const crew = [[5, 10, 1, ['wood', 0]], [5, 15, 1, ['straw', 3]], [15 + lean, 12, -1, ['orange', 1]], [25, 12, 1, ['wood', 2]]];
+    crew.forEach(([x, y, face, hair], i) => m.person(x, y, 3, { shirt: i === 2 ? ['yellow', 2] : ['orange', 2], hair, face, w: 3, body: 5, open: true }));
   }
   for (const s of [-1, 1]) {
     const lock = [15, cy + s * 6.5, 5];
     if (v) { m.wire([8, cy + s * 2, 4], [28, cy + s * 2.5, 4], wood); continue; }
     const tip = [15 + reach * 1.3, cy + s * 13, lift];
-    m.wire([14 + reach * -0.3, cy + s * 1.5, 7], lock, wood).wire(lock, tip, wood);
-    for (const o of [0, 1]) m.wire([tip[0] - reach * 0.25 + o, tip[1] - s * 3, lift + 1], [tip[0] + o, tip[1], lift], PAL.white[4]);
+    m.wire([14 + reach * -0.3, cy + s * 1.5, 8], lock, wood).wire(lock, tip, wood);
+    m.line([tip[0] - reach * 0.2, tip[1] - s * 2, lift + 1], [tip[0], tip[1] - s, lift], ['white', 4]);
   }
   return m;
 }
@@ -746,8 +763,8 @@ function ripple(px, cx, cy, rx, ry, c, gap = 0) {
 }
 /**
  * The Limna buoy: a plain matte teal shell, a gold ring where the short mast
- * meets the body, a small solar panel and a thin aerial. Frames 0-3 bob, frames
- * 4-7 are the same with the little lamp at the top lit.
+ * meets the body, a small solar panel and a thin aerial. Four bobbing frames;
+ * variant 1 has the little lamp at the top lit.
  */
 const BOJ_TOP = [
   '....ooooooooo...',
@@ -764,7 +781,7 @@ const BOJ_TOP = [
   '....oogGGGdoo...',
 ];
 function boj(f, v) {
-  const lit = v === 1 || f > 3, k = f % 4, dy = [0, 1, 1, 0][k], sway = [0, 0, 1, 1][k];
+  const lit = v === 1, k = f, dy = [0, 1, 1, 0][k], sway = [0, 0, 1, 1][k];
   const W = 36, H = 48, px = new Px(W, H), body = new Px(W, H), cx = 18, wl = 38, L = PAL.limna, G = PAL.gold;
   // shell: a rounded dome, matte, lit from the upper left
   const R = 10.5, S = 9.5, my = 33 + dy;
@@ -784,7 +801,7 @@ function boj(f, v) {
   ripple(px, cx, wl - 0.5, 11.6, 4.1, PAL.water[5]);
   px.blit(body, 0, 0);
   // aerial and lamp
-  const ax = cx + 5 + sway, ay = my - 20;
+  const ax = cx + 4 + sway, ay = my - 20;
   px.line(ax, ay + 1, ax + sway, ay - 7, PAL.ink);
   const lx = ax + sway, ly = ay - 9;
   px.rect(lx - 1, ly - 1, 3, 3, PAL.ink).set(lx, ly, lit ? PAL.yellow[4] : G[1]);
@@ -819,16 +836,28 @@ function luftare(f) {
   return px.sprite(cx, wl);
 }
 
-/** Old bicycle, rusty, half sunk in the mud. */
-function cykel() {
-  const m = new Model(18, 10, 14, 9, 5), R = ['orange', 0], O = ['orange', 1];
-  const t = (d, a) => (d > 2.7 ? (noise2(Math.round(a * 2), 1, 4) > 0.55 ? O : ['mud', 1]) : HOLE);
-  for (const x of [4, 14]) m.disc(x, 1.5, 3.7, 4, 1, t);
-  m.line([4, 4, 2], [8, 4, 1], R).line([8, 4, 1], [7, 4, 7], O).line([7, 4, 6], [12, 4, 6], O).line([8, 4, 1], [12, 4, 6], R).line([14, 4, 2], [12, 4, 8], O);
-  m.box(6, 4, 7, 3, 1, 1, ['wood', 2]).box(12, 2, 8, 1, 5, 1, ['metal', 3]).set(11, 2, 8, ['wood', 1]).set(11, 6, 8, ['wood', 1]);
-  m.line([12, 3, 7], [12, 3, 4], ['algae', 3]).set(12, 3, 5, ['algae', 2]);                                  // a strand of weed
-  for (const [x, y, r] of [[4, 4.5, 3.4], [14, 4.5, 3.4], [9, 4.5, 2.6]]) m.ball(x, y, -0.7, r, r * 0.8, 1.9, ['mud', 2]);
-  return m;
+/** Old bicycle, rusty, sunk to the hubs in the mud. Drawn side on, slanted along its tile axis. */
+function cykel(f, v, dir) {
+  const px = new Px(46, 44), O = PAL.orange, back = dir === 2 || dir === 3;
+  // u = along the bicycle from the rear hub, h = height over the mud
+  const at = (u, h) => { const q = back ? 16 - u : u; return [Math.round(13 + q), Math.round(27 + q / 2 - h)]; };
+  const ln = (a, b, c) => px.line(...at(...a), ...at(...b), c);
+  for (const [c, r] of [[0, 7], [16, 7]]) for (let a = -0.25; a < Math.PI + 0.25; a += 0.05) px.set(...at(c + Math.cos(a) * r, 1 + Math.sin(a) * r), noise2(a * 5, c, 4) > 0.55 ? O[1] : PAL.mud[1]);
+  ln([0, 1], [7, 0], O[0]); ln([7, 0], [4.5, 10], O[1]); ln([0, 1], [5, 8], O[0]); ln([5, 8], [13.5, 9], O[2]); ln([7, 0], [13.5, 8], O[1]); ln([16, 1], [13, 13], O[2]);
+  ln([3, 11], [7, 11], PAL.wood[3]); ln([3, 10], [5, 10], PAL.wood[1]);                            // saddle
+  px.outline();
+  for (const c of [0, 16]) for (const a of [0.55, 1.57, 2.6]) for (let q = 1.5; q < 6; q++) px.set(...at(c + Math.cos(a) * q, 1 + Math.sin(a) * q), PAL.metal[2]);   // spokes
+  // handlebars across the tile axis, a bell, a strand of weed
+  const [hx, hy] = at(13, 13);
+  px.line(hx - 4, hy + 1, hx + 4, hy - 3, PAL.ink).line(hx - 4, hy, hx + 4, hy - 4, PAL.metal[3]).set(hx - 4, hy, PAL.wood[2]).set(hx - 3, hy, PAL.wood[2]).set(hx + 4, hy - 4, PAL.wood[2]).set(hx + 1, hy - 3, PAL.gold[2]);
+  const [wx, wy] = at(10, 8);
+  px.set(wx, wy, PAL.algae[3]).set(wx, wy + 1, PAL.algae[2]).set(wx, wy + 2, PAL.algae[3]).set(wx, wy + 3, PAL.algae[2]).set(wx + 1, wy, PAL.algae[2]);
+  // one mound of mud, slanted like the bicycle
+  for (let x = 0; x < 46; x++) for (let y = 0; y < 44; y++) {
+    const dx = (x + 0.5 - 21) / 17, dy = (y - 29.5 - (x - 13) / 2) / (2.6 + noise2(x >> 1, 7, 2) * 1.2);
+    if (dx * dx + dy * dy < 1) px.set(x, y, PAL.mud[dy < -0.3 ? 3 : dy < 0.5 ? 2 : 1]);
+  }
+  return (dir % 2 ? px.flipX() : px).sprite(dir % 2 ? 46 - 21 : 21, 33);
 }
 /** Milk churn, dented and rusty, leaning in the mud. */
 function kanna(f, v, dir) {
@@ -871,7 +900,7 @@ const KINDS = {
   traktor: { frames: 4, variants: ['gron', 'rod'], build: traktor },
   slangvinda: null,
   kanon: { frames: 1, variants: ['upprullad'], build: () => reel(2, 0.25, true) },
-  vinda: { frames: 4, variants: ['ute', 'halv', 'full'], build: (f, v) => reel(v, f / 4, false) },
+  vinda: { frames: 4, variants: ['ute', 'halv', 'full'], build: (f, v) => reel(v, 1 - f / 4, false).halfTurn() },
   kanonvagn: { frames: 1, variants: ['std'], build: kanonvagn },
   ramp: { frames: 1, variants: ['falld'], build: ramp_ },
   rampvagn: { frames: 1, variants: ['utfalld'], build: rampvagn },
@@ -889,10 +918,10 @@ const KINDS = {
   buss: { frames: 2, variants: ['gul'], build: buss },
   cyklist: { frames: 4, variants: ['korg', 'racer', 'vardag'], build: cyklist },
   moped: { frames: 2, variants: ['moped', 'flak'], build: moped },
-  boj: { frames: 8, variants: ['slackt', 'lyser'], draw: boj, still: true },
+  boj: { frames: 4, variants: ['slackt', 'lyser'], draw: boj, still: true, lamp: { x: 4, y: -33 } },
   eka: { frames: 4, variants: ['studenter', 'tom'], build: eka, opt: { shadow: false } },
   luftare: { frames: 4, variants: ['std'], draw: luftare, still: true },
-  cykel: { frames: 1, variants: ['std'], build: cykel, opt: { shadow: false } },
+  cykel: { frames: 1, variants: ['std'], draw: cykel },
   kanna: { frames: 1, variants: ['std'], draw: kanna },
   sten: { frames: 1, variants: ['std'], draw: sten },
 };
@@ -920,6 +949,50 @@ export function vehicle(kind, dir = 0, { frame = 0, variant = 0 } = {}) {
   return s;
 }
 
+const infos = new Map();
+const DIRS = [0, 1, 2, 3];
+/**
+ * Everything the scene needs to place, tow and light a vehicle. Tiles are measured
+ * along the vehicle from its anchor; px offsets are from the anchor on screen, y up = negative.
+ *   len, front, back    whole length, and how far it reaches ahead of / behind the anchor (tiles)
+ *   hitch               tiles behind the anchor where a towed thing couples on
+ *   tow                 tiles ahead of the anchor where its own drawbar ends:
+ *                       distance between two anchors = puller.hitch + towed.tow
+ *   height              top of the model, px
+ *   lights, tail        [dir] -> [{ x, y }] lamps
+ *   exhaust, hose       [dir] -> { x, y } or null (hose = where it leaves the reel, on the ground)
+ *   wiper               { x, y } foot of the windscreen as seen in dir 0, or null
+ *   frames, variants    number of frames, names of the variants
+ */
+export function vehicleInfo(kind) {
+  if (infos.has(kind)) return infos.get(kind);
+  const [K] = pick(kind, 0, 0);
+  let i;
+  if (K.draw) i = { len: 0.7, front: 0.35, back: 0.35, hitch: 0.35, tow: 0.35, height: 20, lights: DIRS.map(() => (K.lamp ? [K.lamp] : [])), tail: DIRS.map(() => []), exhaust: DIRS.map(() => null), hose: DIRS.map(() => null), wiper: null };
+  else {
+    const m = model(kind);
+    let x0 = m.nx, x1 = 0, top = 0;
+    for (let z = 0; z < m.nz; z++) for (let y = 0; y < m.ny; y++) for (let x = 0; x < m.nx; x++) if (m.m[m.at(x, y, z)]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); top = z + 1; }
+    const t = (v) => v / 16, all = (name) => DIRS.map((d) => (m.marks[name] || []).map((p) => m.project(p, d))), one = (name) => all(name).map((l) => l[0] || null);
+    i = {
+      len: t(x1 - x0), front: t(x1 - m.ax), back: t(m.ax - x0), hitch: t(m.ax - (m.hitch ?? x0)), tow: t((m.tow ?? x1) - m.ax), height: top,
+      lights: all('light'), tail: all('tail'), exhaust: one('exhaust'), hose: one('hose'), wiper: one('wiper')[0],
+    };
+  }
+  i.frames = K.frames; i.variants = K.variants;
+  infos.set(kind, i);
+  return i;
+}
+const tip = (m, p, dir) => ({ ...m.project(p, dir), z: Math.round(p[2]) });
+/**
+ * Tip of the cannon on the 'kanonvagn' for a direction, in px from the cart's anchor.
+ * (x, y) is the pixel on screen, z the height above ground: (x, y + z) is the spot on the ground below it.
+ */
+export const nozzle = (dir = 0) => { const m = model('kanonvagn'); return tip(m, m.marks.nozzle[0], mod(dir, 4)); };
+/** The same for every small nozzle along the unfolded boom ('rampvagn'), from one end to the other. */
+export const nozzles = (dir = 0) => { const m = model('rampvagn'); return m.marks.nozzle.map((p) => tip(m, p, mod(dir, 4))); };
+
+/** For the contact sheet: every variant in four directions, then the extra frames in direction 0. */
 export function catalog() {
   const out = [];
   for (const [name, K] of Object.entries(KINDS)) {

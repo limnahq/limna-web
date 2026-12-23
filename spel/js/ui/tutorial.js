@@ -58,13 +58,13 @@ export function mount(root, game) {
   const hands = [handArt(false), handArt(true)];
   hands.forEach((c) => { c.setAttribute('aria-hidden', 'true'); c.className = 'ti-hand'; });
   const words = el('p.ti-ord', { role: 'status' });
-  const skip = el('button.ti-hoppa', { type: 'button', onclick: () => { mem.av = true; save(); active = null; show(box, false); play(game, 'knapp'); } }, 'Hoppa över');
+  const skip = el('button.ti-hoppa', { type: 'button', onclick: () => { mem.av = true; save(); active = null; show(box, false); play(game, 'klick'); } }, 'Hoppa över');
   const bubble = el('div.ti-bubbla', {}, words, skip), box = el('div.ti', { hidden: true }, ...hands, bubble);
   root.append(box);
 
   let active = null, since = 0, ctx = null;
   function pick() {
-    if (mem.av || !game.state || document.querySelector('dialog[open]')) { active = null; return; }
+    if (mem.av || !game.state || game.state.mode === 'dagens' || document.querySelector('dialog[open]')) { active = null; return; }
     ctx = look();
     if (active) {
       const t = (performance.now() - since) / 1000;

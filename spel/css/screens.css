@@ -17,7 +17,8 @@
               --larm   ONLY real alarms. Text on paper uses --larm-text.
               All text pairs used here pass AA.
 
-   TYPE       --typ-px    Pixelify Sans: headings, numbers, buttons, labels
+   TYPE       --typ-px    Pixelify Sans: headings, numbers, buttons, labels.
+                          Always through the variable: it swaps in readable 2, 5, 7, j.
               --typ-text  Albert Sans: anything longer than a line
               --t-1 14  --t-2 16 (body)  --t-3 18  --t-4 22  --t-5 28  --t-6 36
 
@@ -63,6 +64,12 @@
   font-display: swap;
   src: url(../fonts/pixelify-latin.woff2) format("woff2");
 }
+/* Pixelify draws 2, 5 and 7 almost like S and the j without a dot. In a game about
+   numbers that will not do, so those four are redrawn here on the same 5x7 grid,
+   one tiny font per weight. Modified from Pixelify Sans, same licence (fonts/OFL-pixelify.txt). */
+@font-face { font-family: "Pixelify Siffror"; font-weight: 400 500; unicode-range: U+32, U+35, U+37, U+6A; src: url(data:font/woff2;base64,d09GMgABAAAAAAIYAAoAAAAABKAAAAHMAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAATAqDDIJfATYCJAMUCwwABCAFgX8HIBu3AwAeBW5zc3Vbr6YvkZCc4YmH//ZL75v5G2Kd82UAQLiwYw3kwsaxcRE2Om2NbOq3ld3LOb+388AyIHTVpglcY0v4yQicmFAzrq1QA2VbvP9TN7WxMJFIolDH2KABZUsw0s7zjyZYIosS7TxtVytJ8nCm7T48PTxRTkNRVVFo3ACv/g4mHOfX/9/k1xgAxGeCEiRk9MgCPQpzaNIgSSZMm3VcCz+j9uuPX98FFBX8Xxy9uAZeAAWgQYN69QWqh1qro2jWHNl3olYakStQPdYRdOiO1gm6vGPNnuoVv3oYMpOVxJVulDmFwAxLoTJVCJWqXMivhGH91Vd9tFqK7Ck7Ohox03BfEOsV0R4d51Iq0aDms9IFv1/AvJ46bwmSIg/9NTQmg8r9AIHg8eNPflhf+tuQ8zf83vwj9GmjWjV1pxsAWQLBJfDShoKy3HFsUVShRCr+vSNQUWoASTuizhoNhA4ESLIOAVr16ZZF0SiUFjmT1NktW20w3zzuCb0r2Q49b4c7fWxse7Yk6+MlGR8ZHyp/1FVzgJrZHrZCF65EyHNFbA9wzw7a0Y0Zs21miVg3rqvGjRg3pHQGOUKekMtBuPtTJP/gpsxezQQAAAA=) format("woff2"); }
+@font-face { font-family: "Pixelify Siffror"; font-weight: 600; unicode-range: U+32, U+35, U+37, U+6A; src: url(data:font/woff2;base64,d09GMgABAAAAAAIYAAoAAAAABKAAAAHNAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAATAqDDIJfATYCJAMUCwwABCAFgX8HIBu3AwCeg3Hj1lx4+XKISykhyuqn1ouKh//2a/fN/DXEM+dHRCQ0seQN76TiLZKtROlQd3+6n4uyadThvq1pwy79lau6twKf4EhDA2TUurLljf+pm/rf5sAjiULckx40oGwJRtp5/tEGSmRRop0H5aYcijg4mAT+s7Rjhz5RTlOpy6ywpQFu/g5mXOfn5oP8HA6AeEtRgoSMAVlgQGEJbeqSZMa8Rdct6jNaXx/vrwKogv+LYxD3dJ4ABaCurqZWUD6KTufRrj2KH+SdNHptYnr8c1Tao39Bm3eo3UMTCNi18RQ/8Sxz2nPKubWarS4dmMO5A1M4tfAd6xJNuMNNa09Ae+zVgSk/g5vzLOzdoAm9lZpE037eDBkwBxl7poPHaNqK2MEDCIDLbh0Egt/Uz5l97d9mzD/wXbv28nHJ1n9yJEwnSyB4CeJ0qOCstzy2PP4wIxf/dwQqSnWQ7COqtuhB6EGAJOsRoNOQflkUDaG0WgtJ1VHRaQf5zeMWkVughshxw94wHpzazxVRJV1EoYnpsfKPuioOXFIb6apEcyyFiLOA7B98zlDPUNyUKftyipBt6bVo2oRpY0p3ehgijojFQNzdKtS/d5JmxOgCAAA=) format("woff2"); }
+@font-face { font-family: "Pixelify Siffror"; font-weight: 700; unicode-range: U+32, U+35, U+37, U+6A; src: url(data:font/woff2;base64,d09GMgABAAAAAAIMAAoAAAAABKAAAAHDAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAATAqDDIJfATYCJAMUCwwABCAFgX8HIBu3AwAuB2xjGlw3TPI0S12Ti21ohjNuOdjmh3j4fr927n1/Mc87PyIiiYo3b3gnBW2Z1DbB9KWCOmfPlYlxU7eDQcWFLWyBwr9CZz7hnrx+A4nxlt8A//TP4T+8DWcJpkV+M+3O9l9EhdKWrVGpydz8fzf131EkkUQhjzFBsyxbgpH2PL9oAyWyKNGep25KRMRDwVpM8ui5Y09UciVpqHR2QHu/g0UP5fPvp3wGgPhKqEGiYEwRGFNZR48uKS1asebhP/IzWlcEZA30XxxNvBAfgArQpUunzgrl8+h3E716I/NZ1I/D5SJkjXkDDq3RvEWLdqjXa5sFZHJNxU61OqVZjdoLQSs4j+lT2j4tBrdw2I9WHnY8skkYmXsRJ2cq+3EC4TBL++3UuinYNVmhEzbou0EguGx9XS/bv7mUH/g+ftuPu/rNZk4UCYJH4OQ5g7LTcm1BtCFH6B2BhloXSP2IDgcOEIYQIBVDAvQbN6qIqluobeV06nCe9zti3zxucW6cOpmRZX7+tCkOq2JhdmG6/qOuioLU5pKb+wwPRxucDnJKIRXz5p1qFByqbdGCWQum1Z6FzpEbOlB3v+Dfu5mW0wI=) format("woff2"); }
 @font-face {
   font-family: "Albert Sans";
   font-style: normal;
@@ -95,7 +102,7 @@
   --larm: #c4553b;
   --larm-text: #7e2c2a;
 
-  --typ-px: "Pixelify Sans", "Albert Sans", system-ui, sans-serif;
+  --typ-px: "Pixelify Siffror", "Pixelify Sans", "Albert Sans", system-ui, sans-serif;
   --typ-text: "Albert Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --t-1: .875rem;
   --t-2: 1rem;

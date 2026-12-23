@@ -19,10 +19,10 @@ if (q.get('mm')) {
 }
 try { (await import('../js/ui/screens.js')).applyFrames(document.documentElement); } catch { /* frames have flat fallbacks */ }
 const root = document.getElementById('ui');
+game.on('visa', (what) => { if (what === 'veckoplan') game.emit('plan-oppna'); });      // as in main.js
 const ui = [hud, plan, field, tutorial].map((m) => m.mount(root, game));
-game.on('change', () => ui.forEach((u) => u.refresh()));
 // tryckaren's Monday screens would come first, then ask for the plan
-game.on('phase', (p) => { ui.forEach((u) => u.refresh()); if (p === 'plan') game.emit('visa', 'veckoplan'); });
+game.on('phase', (p) => { if (p.to === 'plan') game.emit('visa', 'veckoplan'); });
 if (q.get('kor')) game.do('startWeek'); else game.emit('visa', 'veckoplan');
 window.game = game; window.ui = ui; document.body.dataset.done = '1';
 </script></body></html>

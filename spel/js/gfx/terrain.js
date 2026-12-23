@@ -8,6 +8,7 @@
 //   forestAt(x, y)                 true where the backdrop forest stands
 //   haze(world)                    colour for clearing the canvas outside bounds
 //   warm(ms)                       build more chunks ahead of time, returns progress 0..1
+//   ready(view)                    true when nothing in view is still a plain placeholder
 //   pending                        chunks that still wait to be (re)drawn
 // }
 //
@@ -38,22 +39,27 @@ const halves = (r) => {
   r.forEach((c, i) => { o.push(C(c)); if (i + 1 < r.length) o.push(C(mix(c, r[i + 1], 0.5))); });
   return o;
 };
+/** The same, but only the tones a quarter step darker: single blades in a lawn. */
+const quarters = (r) => r.flatMap((c, i) => (i + 1 < r.length ? [i ? mix(c, r[i - 1], 0.22) : c, mix(c, r[i + 1], 0.3)] : [mix(c, r[i - 1], 0.22)])).map(C);
 const { white, blue } = PAL;
 const G = halves(PAL.grass), D = halves(PAL.dry), P = halves(PAL.path), M = halves(PAL.mud), S = halves(PAL.stone);
 const A = halves(PAL.asphalt), W = halves(PAL.water), ALG = halves(PAL.algae), SD = halves(PAL.soilDry), ST = halves(PAL.straw);
 const L = halves(PAL.leaf), PI = halves(PAL.pine), Y = PAL.yellow.map(C);
 const LD = halves(PAL.leaf.map((c, i) => mix(c, PAL.dry[i], 0.38)));    // thirsty leaves
+const Gq = quarters(PAL.grass), Dq = quarters(PAL.dry);
 // Snow leans blue in the shade, warm in the light.
-const SN = [mix(white[0], blue[3], 0.35), mix(white[1], blue[4], 0.4), mix(white[2], blue[4], 0.45), mix(white[3], blue[4], 0.42), mix(white[4], blue[4], 0.2), white[4], white[5]].map(C);
+const SN = [mix(white[0], blue[3], 0.35), mix(white[1], blue[4], 0.4), mix(white[2], blue[4], 0.45), mix(white[4], blue[4], 0.5), mix(white[5], blue[4], 0.3), mix(white[5], blue[4], 0.13), white[5]].map(C);
 const ICE = [mix(blue[3], PAL.water[3], 0.5), mix(blue[4], PAL.water[3], 0.35), mix(blue[4], PAL.water[4], 0.4), mix(blue[4], white[4], 0.35), mix(blue[4], white[4], 0.6)].map(C);
 const HAZE = {
   sommar: [mix(PAL.grass[4], PAL.water[5], 0.35), mix(PAL.grass[5], PAL.water[5], 0.5), mix(PAL.water[5], white[5], 0.35)].map(C),
   torka: [PAL.dry[4], mix(PAL.dry[4], PAL.dry[5], 0.5), PAL.dry[5]].map(C), vinter: [SN[3], SN[4], SN[5]],
 };
-const HAZE_HEX = [mix(PAL.water[5], white[5], 0.35), PAL.dry[5], white[4]];
+const SNOWY = mix(white[5], blue[4], 0.13), HAZE_HEX = [mix(PAL.water[5], white[5], 0.35), PAL.dry[5], SNOWY];
 const SAND = C(mix(PAL.mud[3], PAL.path[3], 0.4)), GRAVELBED = C(mix(PAL.mud[3], PAL.stone[3], 0.45)), GRAVELDRY = C(mix(PAL.mud[3], PAL.path[3], 0.45));
-const RAPSGREEN = C(mix(PAL.grass[4], PAL.yellow[2], 0.55)), PAINT = C(white[4]), PAINTLOW = C(white[3]);
-const COBBLE = [2, 3, 4].map((i) => C(mix(PAL.stone[i], PAL.path[3], 0.42)));
+const RAPSGREEN = C(mix(PAL.grass[4], PAL.yellow[2], 0.55)), RAPSLIGHT = C(mix(PAL.yellow[3], PAL.yellow[4], 0.55)), PAINT = C(white[4]), PAINTLOW = C(white[3]);
+const COBBLE = [1, 2, 3, 4].map((i) => C(mix(PAL.stone[i], PAL.path[2], 0.4)));
+const STALK = [mix(PAL.straw[0], white[1], 0.3), mix(PAL.straw[1], white[2], 0.35), mix(PAL.straw[2], white[3], 0.4)].map(C);        // dead stems in the snow
+const EARTH = [mix(PAL.mud[1], PAL.soilDry[0], 0.5), mix(PAL.mud[2], PAL.soilDry[1], 0.4), mix(PAL.mud[2], PAL.soilDry[2], 0.5)].map(C);  // field rim, between wet and dry
 
 // ---- noise -----------------------------------------------------------------------
 const H = (x, y, s) => {
@@ -119,10 +125,21 @@ function segments(pts, extra) {
   return o;
 }
 const mid = (pts) => pts.map(([x, y]) => [x + 0.5, y + 0.5]);
+/** Where the road data steps one tile sideways, drive a long lazy S instead of a kink. */
+function ease(pts) {
+  const o = pts.map((p) => [...p]);
+  for (let i = 1; i + 2 < pts.length; i++) {
+    if (Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) > 1.01) continue;
+    const dir = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+    const u = dir(pts[i - 1], pts[i]), v = dir(pts[i + 1], pts[i + 2]);
+    o[i] = [pts[i][0] - u[0] * 1.3, pts[i][1] - u[1] * 1.3]; o[i + 1] = [pts[i + 1][0] + v[0] * 1.3, pts[i + 1][1] + v[1] * 1.3];
+  }
+  return o;
+}
 // Roads stop one tile short of each other in the data. Pull the ends together so they meet.
-const EXTEND = { '26,42': [26, 43], '26,34': [26, 33], '8,42': [8, 43], '45,42': [45, 43] };
+const EXTEND = { '26,42': [26, 43], '26,34': [26, 33], '8,42': [8, 43], '45,42': [45, 43], '49,24': [49.4, 23.6] };
 const GRAVEL = ROAD_LINES.filter((l) => l.kind === 'grus')
-  .flatMap((l) => segments(rounded(mid(l.pts.map((p) => EXTEND[p.join()] || p)), 1.15)));
+  .flatMap((l) => segments(rounded(ease(mid(l.pts.map((p, i) => (i === 0 || i === l.pts.length - 1 ? EXTEND[p.join()] : 0) || p))), 1.3)));
 const ROAD_HW = 0.56;
 /** Landsvägen: centre line and half width in tiles. Lanes fit at y +- .36. */
 export const ASPHALT = { y: 43.5, hw: 0.8 };
@@ -130,12 +147,12 @@ const RIVER_SEGS = segments(smooth([[-66, 15], [-50, 12], [-36, 11.5], [-24, 9],
 /** Trodden paths that only the ground knows about, in tiles. */
 export const PATHS = [
   [[7.5, 17], [7.35, 12], [7.1, 8.3], [7, 4], [6.6, 3.2], [6.2, 2.7]],                // to the church, over the footbridge
-  [[24.3, 17.3], [24.7, 16], [24.4, 14.9]],                                        // to the jetty
-  [[21.3, 17.3], [21.2, 15]],                                                      // to the pump house
+  [[24.6, 18.5], [24.9, 16.6], [24.4, 14.9]],                                        // to the jetty
+  [[21.6, 18.5], [21.7, 16.6], [21.3, 15]],                                                      // to the pump house
   [[45.8, 17.2], [48.8, 16.8], [50.6, 14.6], [51.4, 12.8]],                        // to the mill
   [[13.4, 44.2], [13.5, 46.9]],                                                    // to the cottage
 ];
-const PATH_SEGS = PATHS.flatMap((p) => segments(smooth(p, 4), { hw: 0.2 }));
+const PATH_SEGS = PATHS.flatMap((p) => segments(smooth(p, 4), { hw: 0.25 }));
 // Where the tractor turns into a field, and the bare patch under the hose reel.
 for (const f of FIELDS) {
   const { x, y, w, h } = f.rect, gx = f.gate.x + 0.5, gy = f.gate.y + 0.5;
@@ -146,7 +163,7 @@ const PADS = [
   ...FIELDS.map((f) => ({ x: f.reel.x + 0.5, y: f.reel.y + 0.5, r: 0.62 })), { x: 47.5, y: 27.5, r: 0.6 },
   { x: 30.7, y: 44.8, r: 0.95 }, { x: 27.6, y: 41.1, r: 0.75 }, { x: 51.5, y: 11.6, r: 1.75 }, { x: 13.4, y: 46.9, r: 0.8 },
 ];
-const YARDS = [{ ...YARD, r: 1.3, home: true }, { x: 48.6, y: 22.5, w: 5.2, h: 2.1, r: 0.9 }, { x: 3.2, y: -0.2, w: 5.2, h: 3.4, r: 1.6 }];
+const YARDS = [{ ...YARD, r: 1.3, home: true }, { x: 48.6, y: 22.5, w: 5.2, h: 2.1, r: 0.9 }, { x: 3.2, y: -0.2, w: 5, h: 3, r: 1.4 }];
 // Tyre marks in the yard: the turns the tractor always takes.
 const TYRES = [[[26.5, 34], [26.4, 33], [25.4, 32.2], [23, 32]], [[26.5, 33.4], [27.2, 32.3], [28.6, 31.4], [29.6, 30.6]], [[22, 30.6], [24.5, 30.8], [28, 31.2], [31.4, 32.8]]]
   .flatMap((p) => segments(smooth(p, 5)));
@@ -168,38 +185,49 @@ function parcel(tx, ty) {
 }
 
 // Features near each tile, so a pixel only measures what is close to it.
-const feats = new Map();
-const near = (s, x, y, r) => {
-  const t = Math.max(0, Math.min(1, ((x - s.ax) * s.vx + (y - s.ay) * s.vy) / (s.l * s.l)));
-  return Math.hypot(x - s.ax - s.vx * t, y - s.ay - s.vy * t) < r;
-};
+const tileKey = (tx, ty) => ((tx + 96) << 8) + ty + 96;
+/** tile -> the segments that pass within r of its centre */
+function index(segs, r) {
+  const o = [];
+  for (const s of segs) {
+    const x0 = Math.floor(Math.min(s.ax, s.ax + s.vx) - r), x1 = Math.ceil(Math.max(s.ax, s.ax + s.vx) + r), y0 = Math.floor(Math.min(s.ay, s.ay + s.vy) - r), y1 = Math.ceil(Math.max(s.ay, s.ay + s.vy) + r);
+    for (let ty = Math.max(-90, y0); ty <= Math.min(150, y1); ty++) for (let tx = Math.max(-90, x0); tx <= Math.min(150, x1); tx++) {
+      const x = tx + 0.5 - s.ax, y = ty + 0.5 - s.ay, t = Math.max(0, Math.min(1, (x * s.vx + y * s.vy) / (s.l * s.l)));
+      if (Math.hypot(x - s.vx * t, y - s.vy * t) < r) (o[tileKey(tx, ty)] ||= []).push(s);
+    }
+  }
+  return o;
+}
+const RIVER_AT = index(RIVER_SEGS, 4.3), ROAD_AT = index(GRAVEL, 2.1), PATH_AT = index(PATH_SEGS, 1.5), TYRE_AT = index(TYRES, 1.3);
+const feats = [];
 function feat(tx, ty) {
-  const k = (tx + 200) * 1024 + ty + 200;
-  let f = feats.get(k);
+  const k = tileKey(tx, ty);
+  let f = feats[k];
   if (f !== undefined) return f;
-  const x = tx + 0.5, y = ty + 0.5, some = (o) => (o.length ? o : null), pick = (l, r) => some(l.filter((s) => near(s, x, y, r)));
+  const x = tx + 0.5, y = ty + 0.5, some = (o) => (o.length ? o : null);
   const inBox = (r, m) => x > r.x - m && y > r.y - m && x < r.x + r.w + m && y < r.y + r.h + m;
   f = {
-    river: pick(RIVER_SEGS, 4.6), road: pick(GRAVEL, 2.1), path: pick(PATH_SEGS, 1.5), tyre: pick(TYRES, 1.3),
+    river: RIVER_AT[k] || null, road: ROAD_AT[k] || null, path: PATH_AT[k] || null, tyre: TYRE_AT[k] || null,
     asphalt: Math.abs(y - ASPHALT.y) < 3.2, pond: Math.hypot((x - POND.cx) / POND.rx, (y - POND.cy) / POND.ry) < 1.75,
     yard: some(YARDS.filter((r) => inBox(r, 1.3))), rect: RECTS.find((r) => inBox(r, 1.4)) || null,
     pad: some(PADS.filter((p) => Math.hypot(p.x - x, p.y - y) < p.r + 1.3)), house: some(BUILDINGS.filter((b) => inBox(b, 1.4))), parcel: parcel(tx, ty),
   };
   if (!Object.values(f).some(Boolean)) f = null;
-  feats.set(k, f);
-  return f;
+  return (feats[k] = f);
 }
 const boxDist = (x, y, r, round) => {
   const hx = r.w / 2, hy = r.h / 2, dx = Math.abs(x - r.x - hx) - hx + round, dy = Math.abs(y - r.y - hy) - hy + round;
   return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - round;
 };
 
-// Ground classes. classify() answers in K (class), U, V (class specific), Q (how moist, 0..1) and PARC.
+// Ground classes. classify() answers in K (class), R[U], R[V] (class specific), R[Q] (how moist, 0..1) and PARC.
+// The numbers sit in a typed array because plain module variables would allocate on every write.
 const GR = 0, RO = 1, AS = 2, YA = 3, HE = 4, FI = 5, RI = 6, SH = 7, PO = 8, PA = 9, PC = 10, FO = 11;
-let K = 0, U = 0, V = 0, Q = 0, PARC = null;
+const U = 0, V = 1, Q = 2, R = new Float64Array(3);
+let K = 0, PARC = null;
 /** What is at tile point (x, y). wob is a slow noise -.5 .. .5 that makes edges wander. */
 function classify(x, y, wob) {
-  K = GR; U = 0; V = 9; Q = 0; PARC = null;
+  K = GR; R[U] = 0; R[V] = 9; R[Q] = 0; PARC = null;
   const f = feat(Math.floor(x), Math.floor(y));
   if (!f) return;
   if (f.river) {
@@ -211,19 +239,19 @@ function classify(x, y, wob) {
     }
     bd = Math.sqrt(bd);
     const hw = RIVER.width - 0.04 + 0.16 * Math.sin(s * 0.9) + 0.1 * Math.sin(s * 2.3 + 1) + wob * 0.3;
-    if (bd < hw) { K = RI; U = s; V = (n < 0 ? -bd : bd) / hw; Q = 1; return; }
-    Q = Math.max(0, 1 - (bd - hw) / 1.9);
+    if (bd < hw) { K = RI; R[U] = s; R[V] = (n < 0 ? -bd : bd) / hw; R[Q] = 1; return; }
+    R[Q] = Math.max(0, 1 - (bd - hw) / 1.9);
   }
   if (f.pond) {
     const b = pondBed(x, y);
-    if (b > 0) { K = PO; U = b; Q = 1; return; }
-    if (b > -0.075 + wob * 0.07) { K = SH; U = b; Q = 1; return; }
-    Q = Math.max(Q, 1 + (b + 0.08) / 0.3);
+    if (b > 0) { K = PO; R[U] = b; R[Q] = 1; return; }
+    if (b > -0.075 + wob * 0.07) { K = SH; R[U] = b; R[Q] = 1; return; }
+    R[Q] = Math.max(R[Q], 1 + (b + 0.08) / 0.3);
   }
   if (f.asphalt) {
     const lat = y - ASPHALT.y, d = Math.abs(lat);
-    if (d < ASPHALT.hw + wob * 0.07) { K = AS; U = x; V = lat; return; }
-    if (d < ASPHALT.hw + 0.24 + wob * 0.34) { K = RO; U = x; V = 2; return; }
+    if (d < ASPHALT.hw + wob * 0.07) { K = AS; R[U] = x; R[V] = lat; return; }
+    if (d < ASPHALT.hw + 0.24 + wob * 0.34) { K = RO; R[U] = x; R[V] = 2; return; }
   }
   if (f.road) {
     // Two nearest different roads: where both are close it is a crossing, without ruts or grass strip.
@@ -234,41 +262,48 @@ function classify(x, y, wob) {
       if (d < d1) { if (g.id !== id) d2 = d1; d1 = d; id = g.id; s = g.s + g.l * t; side = g.vx * py - g.vy * px; } else if (g.id !== id && d < d2) d2 = d;
     }
     if (d1 < ROAD_HW + wob * 0.16) {
-      K = RO; U = s + id * 7; V = d2 < 0.95 || (f.asphalt && Math.abs(y - ASPHALT.y) < 1.5) ? 3 : (side < 0 ? -d1 : d1) / ROAD_HW;
+      K = RO; R[U] = s + id * 7; R[V] = d2 < 0.95 || (f.asphalt && Math.abs(y - ASPHALT.y) < 1.5) ? 3 : (side < 0 ? -d1 : d1) / ROAD_HW;
       return;
     }
   }
   if (f.yard) for (const r of f.yard) {
     const d = boxDist(x, y, r, r.r);
     if (d < wob * 0.7) {
-      K = YA; U = d; V = 9; PARC = r;
-      if (f.tyre) for (const g of f.tyre) {
-        const px = x - g.ax, py = y - g.ay, t = Math.max(0, Math.min(1, (px * g.vx + py * g.vy) / (g.l * g.l)));
-        const d3 = Math.abs(Math.hypot(px - g.vx * t, py - g.vy * t) - 0.24);
-        if (d3 < V) { V = d3; Q = g.s + g.l * t; }
+      K = YA; R[U] = d; R[V] = 9; PARC = r;
+      if (f.tyre) for (let i = 0; i < f.tyre.length;) {
+        const id = f.tyre[i].id;
+        let d = 9;
+        for (; i < f.tyre.length && f.tyre[i].id === id; i++) {
+          const g = f.tyre[i], px = x - g.ax, py = y - g.ay, t = Math.max(0, Math.min(1, (px * g.vx + py * g.vy) / (g.l * g.l)));
+          d = Math.min(d, Math.hypot(px - g.vx * t, py - g.vy * t));
+        }
+        R[V] = Math.min(R[V], Math.abs(d - 0.25));
       }
       return;
     }
   }
   if (f.rect) {
     const d = boxDist(x, y, f.rect, 0.3);
-    if (d < 0.02) { K = FI; U = d; return; }
-    if (d < 0.4 + wob * 0.55) { K = HE; U = d; }
+    if (d < 0.02) { K = FI; R[U] = d; return; }
+    if (d < 0.4 + wob * 0.55) { K = HE; R[U] = d; }
   }
   if (f.path) for (const g of f.path) {
     const px = x - g.ax, py = y - g.ay, t = Math.max(0, Math.min(1, (px * g.vx + py * g.vy) / (g.l * g.l)));
     const d = Math.hypot(px - g.vx * t, py - g.vy * t);
-    if (d < g.hw + wob * 0.18) { K = PA; U = d / g.hw; V = g.gate ? 1 : 0; return; }
+    if (d < g.hw + wob * 0.18) { K = PA; R[U] = d / g.hw; R[V] = g.gate ? 1 : 0; return; }
   }
-  if (f.pad) for (const p of f.pad) if (Math.hypot(x - p.x, y - p.y) < p.r + wob * 0.6) { K = PA; U = 0.6; V = 0; return; }
+  if (f.pad) for (const p of f.pad) if (Math.hypot(x - p.x, y - p.y) < p.r + wob * 0.6) { K = PA; R[U] = 0.6; R[V] = 0; return; }
   if (K === HE) return;
-  if (f.house) for (const b of f.house) if (boxDist(x, y, b, 0.2) < 0.3 + wob * 0.4) { K = PA; U = 0.5; V = 0; return; }
-  if (f.parcel && Q < 0.02) {
+  if (f.house) for (const b of f.house) if (boxDist(x, y, b, 0.2) < 0.3 + wob * 0.4) { K = PA; R[U] = 0.5; R[V] = 0; return; }
+  if (f.parcel && R[Q] < 0.02) {
     const p = f.parcel, e = Math.min(x - p.x0, p.x1 - x, y - p.y0, p.y1 - y) + wob * 0.5;
-    if (p.kind === 'skog') { if (e > 0.25) { K = FO; U = e; PARC = p; } } else if (p.kind !== 'ang' && e > 0.62) { K = PC; U = e; PARC = p; }
+    if (p.kind === 'skog') { const d = e < 3 ? e + (vn(x / 2.4, y / 2.4, 78) - 0.62) * 3.4 : e; if (d > 0.1) { K = FO; R[U] = d; PARC = p; } } else if (p.kind !== 'ang' && e > 0.62) { K = PC; R[U] = e; PARC = p; }
   }
 }
 export function forestAt(x, y) { classify(x, y, 0); return K === FO; }
+
+// Winter: a hare that goes from the wood to the pond, and someone who keeps an eye on the fields.
+const TRACKS = [[[2, 20], [4, 27], [3, 33], [5, 39]], [[40, 1], [37, 7], [33.5, 9], [34.5, 13.5], [36, 16]], [[21, 36], [23, 38], [22, 41]], [[29, 35], [31, 38], [30, 41]], [[47, 17.8], [50, 17.6], [53, 15.5]], [[12, 17.6], [20, 7.5], [17, 1]]].flatMap((p) => segments(smooth(p, 4)));
 
 // ---- stamps -------------------------------------------------------------------------
 // Little hand-set pixel clusters. Every stamp has three faces: summer, drought, winter.
@@ -276,7 +311,7 @@ const INK = C(PAL.ink);
 const T = (a, b = a, c = 0) => [a, b, c];
 const LEG = {
   d: T(G[4], D[4]), m: T(G[5], D[5]), n: T(G[6], D[6]), l: T(G[7], D[7]), L: T(G[8], D[8]), H: T(G[9], D[9]), k: T(G[3], D[3]), K: T(G[2], D[2]),
-  t: T(L[3], D[3]), T: T(L[4], D[4]), u: T(L[6], D[5]), U: T(L[8], D[7]),                             // cooler leaves: clover, dock
+  t: T(L[3], D[3]), T: T(L[4], D[4]), u: T(L[7], D[5]), U: T(L[8], D[7]),                             // cooler leaves: clover, dock
   w: T(C(white[5]), C(white[4])), W: T(C(white[4]), D[9]), v: T(C(white[3]), D[8]),
   y: T(Y[3], Y[2]), Y: T(Y[4], Y[3]), o: T(Y[2], D[4]),
   r: T(C(PAL.red[3]), D[5]), R: T(C(PAL.red[2]), D[4]), q: T(C(PAL.red[4]), D[6]),
@@ -285,14 +320,14 @@ const LEG = {
   a: T(P[3], P[3], SN[2]), A: T(P[5], P[5], SN[3]), c: T(P[7], P[8], SN[5]), z: T(P[2], P[2], SN[1]),   // gravel
   s: T(S[4], S[4], S[4]), S: T(S[6], S[6], S[6]), x: T(S[2], S[2], S[2]), X: T(S[8], S[8], SN[6]), g: T(S[5], S[5], S[5]), h: T(S[7], S[7], SN[5]),
   f: T(ST[6], ST[6], ST[4]), F: T(ST[7], ST[7], ST[5]), E: T(ST[4], ST[4], ST[3]), O: T(ST[2], ST[2], ST[2]),
-  '#': T(INK, INK, INK),
+  Z: T(0, 0, SN[2]), '#': T(INK, INK, INK),
 };
 function stamp(rows, { leg = LEG, winter = false } = {}) {
   const h = rows.length, w = Math.max(...rows.map((r) => r.length));
   const s = { w, h, ox: w >> 1, oy: h - 1, d: [0, 1, 2].map(() => new Uint8Array(w * h)) };
   rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const t = leg[r[i]]; if (t) for (let k = 0; k < 3; k++) s.d[k][j * w + i] = t[k]; } });
   // Most greenery is buried by snow. Those that poke through say so.
-  if (winter) for (let i = 0; i < w * h; i++) if (s.d[0][i]) s.d[2][i] = s.d[2][i] || ST[(i * 7) % 3 + 1];
+  if (winter) for (let i = 0; i < w * h; i++) if (s.d[0][i]) s.d[2][i] = s.d[2][i] || STALK[(i * 7) % 3];
   return s;
 }
 const art = (...l) => l.map((x) => stamp(x)), hardy = (...l) => l.map((x) => stamp(x, { winter: true }));
@@ -303,14 +338,15 @@ const ART = {
   tall: hardy(['..L.....', 'L.l..L..', 'l.l.L..l', 'ml.ml.l.', '.mdmdlm.', '.dmdmd..', '..kdk...'], ['...L..', '.L.l.L', '.l.l.l', 'mlmlm.', '.dmdm.', '.kdkd.'], ['.L....L', '.l.L.l.', 'ml.l.m.', '.mlmlm.', '.dkdmd.', '..dkd..']),
   clover: art(['.u.u..', 'uUuUu.', '.tu.tu'], ['..u...u', '.uUu.uU', '..t.u.t', '...uUu.'], ['u.u', 'Uuu', '.t.'], ['.w.u..', 'uUuUw.', '.tu.u.']),
   // flowers
-  daisy: art(['.w.', 'wyw', '.w.', '.d.'], ['w..', 'd.w', '..d'], ['.w..', 'wyw.', '.w.w', '.d.d'], ['w', 'd']),
-  butter: art(['y..', 'd.y', '..d'], ['Y', 'y', 'd'], ['.y.', 'yoy', '.d.'], ['y.y', 'd.d']),
-  poppy: art(['qr', 'rR', '.d'], ['.r..', 'rRr.', '.d.r', '.d.d'], ['r', 'd'], ['qr.', 'rRr', '.d.', '.d.']),
+  daisy: art(['ww.', 'wyw', '.ww', '.d.'], ['ww..', 'vw.w', '.d.v'], ['.ww.', '.wyw', 'w.wv', 'v.d.'], ['ww', 'dv'], ['w.', 'v.', '.w']),
+  butter: art(['Yy..', 'oyYy', '.doy', '...d'], ['Yy', 'yo', '.d'], ['.Y..', 'yoYy', '.d.o'], ['y.Y', 'd.o']),
+  poppy: art(['qr.', 'rRr', '.R.', '.d.'], ['.r..', 'rRr.', '.d.r', '.d.d'], ['r', 'd'], ['qr.', 'rRr', '.d.', '.d.']),
   corn: art(['b.b', '.B.', '.d.'], ['eb', '.d'], ['b..', '.b.', 'd..', '.d.'], ['b', 'd']),
   parsley: art(['..ww.w.', '.wWwwww', 'wwdwwd.', '.dd.d..', '..dd...', '..d....'], ['.ww..', 'wWww.', '.ddww', '..dd.', '..d..'], ['ww.', '.dw', '.d.']),
   lupin: art(['.2.', '.p.', 'pp.', 'p1.', 'pp.', 'u1u', '.tu', 'u.t'], ['.j.', '.I.', 'iI.', 'Ii.', 'iI.', 'tuu', '.t.', 'u.u'], ['.2...', '.p.j.', 'pp.I.', 'p1.Ii', 'ppuiI', '.tuut', 'u.tu.']),
   thistle: hardy(['..2....', '.ppp...', '..1..2.', 'u.t.ppp', '.ut..1.', '..tut..', 'u.t.t.u', '.utttu.', '..kt...'], ['.pp..', '.p1..', '..t.u', 'u.tu.', '.ut..', '..tu.', 'u.t..', '.kt..']),
   dock: hardy(['..R..', '.rR..', '.Rr.R', '..R.r', 'u.RR.', '.uR..', '..tu.', 'u.t..'], ['.R.', 'rR.', '.R.', '.Ru', 'ut.', '.t.']),
+  seed: hardy(['.f...F.', 'fE..FE.', '.E.f.E.', '.m.E.l.', 'l.mLml.', '.mlmd..', '..kd...'], ['..F.f', '.fE.E', '..E.m', 'l.lm.', '.mdm.', '..k..']),
   fern: art(['l.....l', '.u.l.u.', 'u.ulu.u', '.tututu', '..ktk..']),
   // loose things on roads and in the yard
   pebble: art(['cA', 'za'], ['c'], ['z'], ['Ac', 'az'], ['.cA', 'aaz'], ['a']),
@@ -319,6 +355,7 @@ const ART = {
   straw: art(['f..F', '.Ff.', 'E..f'], ['Ff.', '..E'], ['.f', 'F.'], ['fF.f.', '.EfFE', 'f..E.']),
   chaff: art(['F.', '.f'], ['f'], ['E.F']),
   dead: hardy(['E..E', '.E.O', '.OO.'], ['.E.', 'E.O', '.O.']),
+  paw: art(['Z.', '.Z'], ['ZZ']),
   leafy: art(['tT.', '.t'], ['T.t'], ['.k', 'k.']),
 };
 const reedLeg = { ...LEG, q: T(L[3], L[3], ST[2]), r: T(L[4], L[4], ST[3]), p: T(L[6], L[6], ST[4]), P: T(L[8], L[7], ST[5]), o: T(C(PAL.wood[2]), C(PAL.wood[2]), C(PAL.wood[2])) };
@@ -330,6 +367,8 @@ ART.reed = [
 ART.bale = [stamp([
   '...EFFFF...', '..EFfffFF..', '.EFfEEfFfE.', '.FfEffEffEE', '.FfEfOEfEEO', '.FfEEEffEEO', '.EFffffEEO.', '..EEEEEOO..',
 ], { leg: { ...LEG, E: T(ST[4], ST[4], ST[3]), F: T(ST[7], ST[7], SN[5]), f: T(ST[6], ST[6], ST[5]), O: T(ST[2], ST[2], ST[1]) } })];
+
+const FLOWERS = new Set(['daisy', 'butter', 'poppy', 'corn', 'parsley', 'lupin', 'clover'].flatMap((k) => ART[k]));
 
 function outlineStamp(s, ...c) {
   const { w, h } = s, src = s.d[0].slice();
@@ -392,6 +431,7 @@ const raw = new Uint8Array(RW * RH), cls = new Uint8Array(RW * RH), u1 = new Flo
 const nBig = new Float32Array(RW * RH), nMid = new Float32Array(RW * RH), par = new Array(RW * RH).fill(null);
 const DARKER = new Uint8Array(256);                                       // one step into the shade, for grass under trees
 for (const r of [G, D, SN]) for (let i = 1; i < r.length; i++) DARKER[r[i]] = r[i - 1];
+for (const [q, r] of [[Gq, G], [Dq, D]]) for (let i = 1; i < r.length; i++) DARKER[q[i]] = r[i - 1];
 const isGreen = (k) => k === GR || k === FO || k === HE;
 
 /** Bilinear blow-up of a coarse noise grid: smooth, cheap and seamless across chunks. */
@@ -399,11 +439,13 @@ function fillNoise(out, x0, y0, step, fn) {
   const gw = Math.ceil(RW / step) + 2, gh = Math.ceil(RH / step) + 2, g = new Float32Array(gw * gh);
   const ax = Math.floor(x0 / step), ay = Math.floor(y0 / step);
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) g[j * gw + i] = fn((ax + i) * step, (ay + j) * step);
+  const ox = x0 - ax * step;
   for (let y = 0; y < RH; y++) {
     const fy = (y0 + y) / step - ay, iy = Math.floor(fy), ty = fy - iy;
-    for (let x = 0; x < RW; x++) {
-      const fx = (x0 + x) / step - ax, ix = Math.floor(fx), tx = fx - ix, p = iy * gw + ix;
-      out[y * RW + x] = (g[p] + (g[p + 1] - g[p]) * tx) * (1 - ty) + (g[p + gw] + (g[p + gw + 1] - g[p + gw]) * tx) * ty;
+    let p = iy * gw, i = ox, l = g[p] + (g[p + gw] - g[p]) * ty, r = g[p + 1] + (g[p + gw + 1] - g[p + 1]) * ty, d = (r - l) / step, v = l + d * ox;
+    for (let x = 0, o = y * RW; x < RW; x++) {
+      out[o++] = v; v += d;
+      if (++i === step) { i = 0; p++; l = r; r = g[p + 1] + (g[p + gw + 1] - g[p + 1]) * ty; d = (r - l) / step; v = l; }
     }
   }
 }
@@ -419,7 +461,7 @@ function upload(canvas, w, h, fill) {
 const THRESH = [0, 42, 84, 126, 168, 210, 250];                              // drought step -> which pixels have turned
 
 /** Put a stamp into index buffers. (x, y) is its foot in buffer coordinates. */
-function put(buf, s, x, y, winter) {
+function put(buf, s, x, y, winter, wilt = false) {
   const { a, b, m, w, h } = buf, x0 = x - s.ox, y0 = y - s.oy;
   if (x0 >= w || y0 >= h || x0 + s.w <= 0 || y0 + s.h <= 0) return;
   const mv = m[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))];
@@ -428,41 +470,28 @@ function put(buf, s, x, y, winter) {
     const v = da[j * s.w + i];
     if (!v) continue;
     const p = (y0 + j) * w + x0 + i;
-    a[p] = v; b[p] = db[j * s.w + i]; m[p] = mv;
+    a[p] = v; m[p] = mv;
+    if (!wilt) b[p] = db[j * s.w + i];                                    // wilted away: leave the dry grass as it was
     if (buf.over) buf.over[p] = 1;
   }
 }
 
-/** Paint one chunk. A generator, so a slow phone can spread one over several frames. */
-function* paint(c, winter, trees) {
-  buildTrees();
-  const X = c.x - PAD, Y0 = c.y - UP, a = new Uint8Array(CH * CH), b = winter ? a : new Uint8Array(CH * CH), m = new Uint8Array(CH * CH), over = new Uint8Array(CH * CH);
-  const buf = { a, b, m, over, w: CH, h: CH };
-  fillNoise(nBig, X, Y0, 8, bigN);
-  fillNoise(nMid, X, Y0, 4, midN);
-  // 1. what is where
-  for (let y = 0; y < RH; y++) {
-    for (let x = 0; x < RW; x++) {
-      const sx = X + x + 0.5, sy = Y0 + y + 0.5, p = y * RW + x;
-      classify(sx / 32 + sy / 16, sy / 16 - sx / 32, nMid[p] - 0.5);
-      raw[p] = K; u1[p] = U; v1[p] = V; wet[p] = Q; par[p] = PARC;
-    }
-    if (y % 24 === 23) yield;
+/** Classify rows y0..y1 of the working area. */
+function survey(X, Y, y0, y1) {
+  let lx = 1e9, ly = 1e9, open = false;                                     // open = nothing but grass in this tile
+  for (let y = y0; y < y1; y++) for (let x = 0; x < RW; x++) {
+    const sx = X + x + 0.5, sy = Y + y + 0.5, p = y * RW + x, tx = sx / 32 + sy / 16, ty = sy / 16 - sx / 32, ix = Math.floor(tx), iy = Math.floor(ty);
+    if (ix !== lx || iy !== ly) { lx = ix; ly = iy; open = !feat(ix, iy); }
+    if (open) { raw[p] = GR; u1[p] = 0; v1[p] = 9; wet[p] = 0; par[p] = null; continue; }
+    classify(tx, ty, nMid[p] - 0.5);
+    raw[p] = K; u1[p] = R[U]; v1[p] = R[V]; wet[p] = R[Q]; par[p] = PARC;
   }
-  // 2. let the grass grow over the edges
-  for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
-    const p = y * RW + x, k = raw[p];
-    cls[p] = k;
-    if (k === GR || k === FO || k === FI || k === HE) continue;
-    const q = Math.min(RH - 1, y + (blade(X + x, Y0 + y) >> (k === PC ? 1 : 0))) * RW + x;
-    if (raw[q] === GR || (raw[q] === HE && k !== PC)) { cls[p] = GR; wet[p] = wet[q]; }
-  }
-  yield;
-  // 3. colour
-  const river = [];
-  for (let y = 0; y < CH; y++) {
-    if (y % 32 === 31) yield;
-    for (let x = 0; x < CH; x++) {
+}
+
+/** Colour rows y0..y1 of a chunk from what the survey found. */
+function colour(c, buf, river, winter, y0, y1) {
+  const { a, b, m, over } = buf;
+  for (let y = y0; y < y1; y++) for (let x = 0; x < CH; x++) {
     const p = (y + UP) * RW + x + PAD, o = y * CH + x, sx = c.x + x, sy = c.y + y, k = cls[p];
     const up = cls[p - RW], dn = cls[p + RW], n1 = nBig[p], n2 = nMid[p], bb = blade(sx, sy), q = p + bb * RW;
     const ty = (sy + 0.5) / 16 - (sx + 0.5) / 32, tx = (sx + 0.5) / 32 + (sy + 0.5) / 16;
@@ -473,14 +502,15 @@ function* paint(c, winter, trees) {
         const v = nBig[q] * 0.68 + nMid[q] * 0.32, wq = wet[p];
         let t = v < 0.36 ? 5 : v < 0.55 ? 6 : v < 0.67 ? 7 : 8;
         if (wq > 0.25 + n2 * 0.5) t = Math.max(4, t - 1);
-        if (k === HE && u1[p] < 0.16 + (n2 - 0.5) * 0.2) { const e = n2 > 0.55 ? 4 : 3; ca = SD[e]; cb = SD[e + 1]; cw = SN[3]; break; }
         if (k === HE) t = Math.max(5, t - 1);
         const lip = !isGreen(dn) && dn !== PC && dn !== FI;
         if (lip) t = Math.min(t, 4) - (dn === RI || dn === SH ? 1 : 0);
         else if (!isGreen(up) && up !== PC && up !== FI) t = Math.min(9, t + 1);
-        ca = G[t];
-        cb = v < 0.31 && n2 < 0.42 && wq < 0.1 ? SD[n2 < 0.36 ? 6 : 5] : D[t];
-        cw = lip ? SN[2] : v < 0.38 ? SN[4] : v < 0.62 ? SN[5] : SN[6];
+        // Combed blades: short upright strokes, thick in some places and missing in others.
+        const comb = H(sx, (sy + ((sx * 5) & 3)) >> 2, 47) < 0.1 + n2 * 0.34;
+        ca = comb ? Gq[t] : G[t];
+        cb = v < 0.31 && n2 < 0.42 && wq < 0.1 ? P[n2 < 0.36 ? 5 : 4] : comb ? Dq[t] : D[t];
+        cw = lip ? SN[2] : v < 0.33 ? SN[3] : v < 0.42 ? SN[4] : v < 0.6 ? SN[5] : SN[6];
         mask += wq * 130;
         break;
       }
@@ -492,22 +522,22 @@ function* paint(c, winter, trees) {
       }
       case RO: {
         const v = v1[p], ad = Math.abs(v);
-        let t = 5 + (n1 > 0.56 ? 1 : 0) + (n2 > 0.66 ? 1 : n2 < 0.3 ? -1 : 0), snow = 4 + (n2 > 0.5 ? 1 : 0);
+        let t = 5 + (n1 > 0.55 ? 1 : 0) + (n2 > 0.64 ? 1 : 0), snow = 4 + (n2 > 0.5 ? 1 : 0);
         if (ad < 1.3) {
-          const wavy = (n2 - 0.5) * 0.24;
-          if (ad < 0.15 + wavy && n1 + n2 > 0.72) {
-            // the grass that lives between the wheels
-            const g = bb > 2 ? 7 : bb > 0 ? 6 : 5;
+          // the grass that lives between the wheels: a broken ribbon, bushier here and there
+          const lush = n1 * 0.8 + n2 - 0.72, half = 0.06 + lush * 0.75 + bb * 0.035;
+          if (lush > 0 && ad < Math.min(0.32, half)) {
+            const g = v < 0 && ad > half - 0.13 ? 8 : v > 0 && ad > half - 0.1 ? 5 : bb > 1 ? 7 : 6;
             ca = G[g]; cb = D[g]; cw = SN[6]; mask -= 20;
             break;
           }
-          const r = Math.abs(ad - 0.53 - wavy * 0.4), inner = v < 0 === ad < 0.55;
-          if (r < 0.17) { t = 3 + (inner ? 1 : 0) + (n2 > 0.62 ? 1 : 0); snow = -1; } else if (r < 0.24) { t += inner ? 0 : 1; snow = 3; }
-        } else if (v === 3) { t = 4 + (n2 > 0.44 ? 1 : 0) + (n1 > 0.52 ? 1 : 0); snow = n2 > 0.52 ? 3 : 2; }
+          const e = ad - 0.56 + (n2 - 0.5) * 0.16;
+          if (Math.abs(e) < 0.19) { t = 4 + (n2 > 0.6 ? 1 : 0) - ((v < 0 ? e > 0.09 : e < -0.09) ? 1 : 0); snow = -1; }                  // rut, darkest under its upper rim
+        } else if (v === 3) { t = 5 + (n2 > 0.56 ? 1 : 0) - (n1 < 0.42 ? 1 : 0); snow = n2 > 0.5 ? 4 : 3; }
         if (isGreen(up)) t = Math.min(t, 3) - 1;
         else if (isGreen(cls[p - 2 * RW])) t = Math.min(t, 4);
         ca = P[t]; cb = P[Math.min(8, t + 1)];
-        cw = snow < 0 ? (n2 > 0.5 ? SN[2] : SN[1]) : isGreen(up) ? SN[2] : SN[snow];
+        cw = snow < 0 ? (n2 > 0.44 ? SN[2] : SN[1]) : isGreen(up) ? SN[2] : SN[snow];
         break;
       }
       case AS: {
@@ -516,9 +546,9 @@ function* paint(c, winter, trees) {
         if (al > 10.6 - (n2 - 0.4) * 7) t -= 1;                                  // crumbling edges
         const crack = vn(sx / 9, sy / 7, 41), slab = ((tx % 2.7) + 2.7) % 2.7;
         if (crack > 0.492 && crack < 0.508 && n1 < 0.52) t = 2;
-        if (slab > 0.9 && al > 2.5 && al < 9.5 && H(Math.floor(tx / 2.7), lat > 0 ? 1 : 0, 9) < 0.2) t = 3;   // tar patches
+        if (slab > 0.9 && al > 2.5 && al < 9.5 && H(Math.floor(tx / 2.7), lat > 0 ? 1 : 0, 9) < 0.07) t = 3;   // tar patches
         ca = A[t]; cb = A[Math.min(8, t + 1)];
-        cw = track < 2 ? A[3] : al > 10.6 ? SN[4] : n2 > 0.56 ? SN[3] : A[4];
+        cw = track < 1.8 ? A[4] : al > 10 + n2 ? SN[4] : n2 > 0.46 ? SN[2] : SN[1];
         const dash = ((tx % 2.4) + 2.4) % 2.4, ed = ((tx % 1.2) + 1.2) % 1.2;
         if (al < 0.95 && dash < 1.25 && n2 < 0.72) { ca = cb = lat < 0 ? PAINT : PAINTLOW; cw = SN[4]; } else if (Math.abs(al - 11.2) < 0.5 && ed < 0.55 && n2 < 0.6) { ca = cb = A[8]; }
         break;
@@ -527,16 +557,16 @@ function* paint(c, winter, trees) {
         const d = -u1[p], home = par[p] && par[p].home;
         let t = 5 + (n1 > 0.5 ? 1 : 0) + (n2 > 0.62 ? 1 : n2 < 0.34 ? -1 : 0);
         cw = n2 > 0.55 ? SN[5] : n2 > 0.36 ? SN[4] : SN[3];
-        if (v1[p] < 0.055 && ((wet[p] * 9) & 1 || v1[p] < 0.02)) { t = 4; cw = SN[2]; } else if (v1[p] < 0.1) t = Math.min(t, 5);
+        if (v1[p] < 0.07 && n2 > 0.33) { t = v1[p] < 0.035 ? 3 : 4; cw = SN[3]; }
         if (d < 0.25) t -= 1;
         // a worn apron of cobbles in front of the house and the barn door
         const cob = home ? Math.min(Math.hypot((tx - 23.8) / 2.7, (ty - 29.3) / 0.95), Math.hypot((tx - 30) / 1.5, (ty - 30.9) / 0.85)) + (n2 - 0.5) * 0.7 : 9;
         if (cob < 1) {
-          const cv = ty * 4.6, row = Math.floor(cv), cu = tx * 4.6 + (row & 1) * 0.5, iu = Math.floor(cu), fu = cu - iu - 0.5, fv = cv - row - 0.5, h = H(iu, row, 13);
-          if (h > cob * 0.9 - 0.25) {
-            if (Math.max(Math.abs(fu), Math.abs(fv)) > 0.36) { ca = P[2]; cb = P[3]; cw = SN[2]; } else {
-              const s = 5 + Math.round(h * 2) + (fu + fv < -0.18 ? 1 : fu + fv > 0.3 ? -1 : 0);
-              ca = cb = h > 0.55 ? S[Math.min(8, s)] : COBBLE[Math.max(0, Math.min(2, (s >> 1) - 2))]; cw = h > 0.6 ? SN[5] : SN[4];
+          const cv = ty * 3.2, row = Math.floor(cv), cu = tx * 2.7 + (row & 1) * 0.5, iu = Math.floor(cu), fu = cu - iu - 0.5, fv = cv - row - 0.5, h = H(iu, row, 13);
+          if (h > cob - 0.45) {
+            // flat field stones: joint on the shaded sides, a light lip towards the sun
+            if (fu > 0.36 || fv > 0.34) { ca = P[2]; cb = P[3]; cw = SN[2]; } else {
+              ca = cb = COBBLE[Math.min(3, (h > 0.7 ? 2 : 1) + (fu < -0.3 || fv < -0.28 ? 1 : 0))]; cw = SN[h > 0.6 ? 5 : 4];
             }
             if (isGreen(up)) ca = cb = P[2];
             break;
@@ -556,7 +586,7 @@ function* paint(c, winter, trees) {
         ca = P[t]; cb = P[Math.min(8, t + 1)]; cw = u1[p] < 0.5 ? SN[3] : SN[4];
         break;
       }
-      case FI: ca = SD[4]; cb = SD[5]; cw = SN[4]; break;
+      case FI: ca = EARTH[0]; cb = EARTH[1]; cw = SN[4]; break;
       case SH: {
         const e = u1[p] + (n2 - 0.5) * 0.05, t = e > -0.022 ? 3 : 5;
         ca = e > -0.05 ? M[t] : SAND; cb = e > -0.05 ? M[t + 1] : P[6]; cw = e > -0.03 ? SN[3] : SN[5];
@@ -584,9 +614,8 @@ function* paint(c, winter, trees) {
         const pc = par[p], kind = pc ? pc.kind : 'vall', rows = !pc || pc.rows, r = rows ? sy - (sx >> 1) : sy + (sx >> 1), ph = r & 7, ac = rows ? ty : tx;
         const lump = H((sx + (r >> 3) * 5) >> 1, r >> 2, 17);
         if (kind === 'raps') {
-          let t = (ph & 3) === 0 ? 0 : lump > 0.7 ? 3 : lump < 0.22 ? 1 : 2;
-          if (n1 > 0.6 && t === 2) t = 3;
-          ca = t === 0 ? G[6] : t === 1 ? RAPSGREEN : t === 2 ? Y[3] : Y[4]; cb = t === 0 ? D[4] : D[t + 4 + (t > 1 ? 1 : 0)];
+          const tuft = H((sx + (r >> 2) * 3) >> 2, r >> 2, 19), t = ph === 0 ? 0 : (ph & 3) === 0 ? 1 : n1 + (tuft - 0.5) * 0.3 > 0.54 ? 3 : 2;
+          ca = t === 0 ? (tuft < 0.55 ? G[6] : RAPSGREEN) : t === 1 ? Y[2] : t === 2 ? Y[3] : tuft > 0.3 ? RAPSLIGHT : Y[3]; cb = D[t + 4];
         } else if (kind === 'vete') {
           const tram = Math.abs(((ac % 5) + 5) % 5 - 2.5), t = 5 + (n1 > 0.52 ? 1 : 0) + ((ph & 3) === 0 ? -1 : 0) + (lump > 0.78 ? 1 : 0) - (tram > 0.2 && tram < 0.34 ? 2 : 0);
           ca = ST[t]; cb = ST[Math.min(8, t + 1)];
@@ -610,9 +639,30 @@ function* paint(c, winter, trees) {
     if (!winter) b[o] = cb;
     // Banks and shores keep their green even in the worst year.
     m[o] = mask < 0 ? 0 : (k === GR || k === HE) && wet[p] > 0.55 && mask > 215 ? 255 : Math.min(248, mask);
-    }
+  }
+}
+
+/** Paint one chunk. A generator, so a slow phone can spread one over several frames. */
+function* paint(c, winter, trees) {
+  buildTrees();
+  const X = c.x - PAD, Y0 = c.y - UP, a = new Uint8Array(CH * CH), b = winter ? a : new Uint8Array(CH * CH), m = new Uint8Array(CH * CH), over = new Uint8Array(CH * CH);
+  const buf = { a, b, m, over, w: CH, h: CH };
+  fillNoise(nBig, X, Y0, 8, bigN);
+  fillNoise(nMid, X, Y0, 4, midN);
+  // 1. what is where
+  for (let y = 0; y < RH; y += 24) { survey(X, Y0, y, Math.min(RH, y + 24)); yield; }
+  // 2. let the grass grow over the edges
+  for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
+    const p = y * RW + x, k = raw[p];
+    cls[p] = k;
+    if (k === GR || k === FO || k === FI || k === HE) continue;
+    const q = Math.min(RH - 1, y + (blade(X + x, Y0 + y) >> (k === PC ? 1 : 0))) * RW + x;
+    if (raw[q] === GR || (raw[q] === HE && k !== PC)) { cls[p] = GR; wet[p] = wet[q]; }
   }
   yield;
+  // 3. colour
+  const river = [];
+  for (let y = 0; y < CH; y += 32) { colour(c, buf, river, winter, y, y + 32); yield; }
   // 4. shade under the trees that stand here
   if (trees) for (const t of trees) {
     const q = iso(t.x, t.y), rx = t.r * 16, ry = t.r * 8;
@@ -631,23 +681,28 @@ function* paint(c, winter, trees) {
       const h = H(cx, cy, 51), sx = cx * CW + Math.floor(H(cx, cy, 52) * CW), sy = cy * CV + Math.floor(H(cx, cy, 53) * CV);
       const x = (sx + 0.5) / 32 + (sy + 0.5) / 16, y = (sy + 0.5) / 16 - (sx + 0.5) / 32;
       at0(sx, sy);
-      const pick = (l) => l[Math.floor(H(cx, cy, 54) * l.length)], at = (s) => put(buf, s, sx - c.x, sy - c.y, winter);
-      if (K === GR || K === HE) detailGrass(sx, sy, x, y, h, K === HE, Q, pick, at, winter);
-      else if (K === RO) { if (h < (V === 3 ? 0.2 : Math.abs(Math.abs(V) - 0.53) < 0.2 ? 0.08 : 0.3)) at(pick(ART.pebble)); } else if (K === YA) {
+      const pick = (l) => l[Math.floor(H(cx, cy, 54) * l.length)], at = (s) => put(buf, s, sx - c.x, sy - c.y, winter, FLOWERS.has(s) && H(cx, cy, 57) > 0.35);
+      if (K === GR || K === HE) detailGrass(sx, sy, x, y, h, K === HE, R[Q], pick, at, winter);
+      else if (K === RO) { if (h < (R[V] === 3 ? 0.2 : Math.abs(Math.abs(R[V]) - 0.53) < 0.2 ? 0.08 : 0.3)) at(pick(ART.pebble)); } else if (K === YA) {
         const barn = PARC.home ? Math.hypot((x - 30.2) / 1.9, (y - 31.2) / 1.1) : 9;
         if (barn < 1 && h < 0.75 - barn * 0.5) at(pick(ART.straw)); else if (h < 0.2) at(pick(ART.pebble)); else if (h > 0.965) at(pick(ART.chaff));
-        else if (h > 0.93 && U > -0.7) at(pick(ART.tick));
+        else if (h > 0.93 && R[U] > -0.7) at(pick(ART.tick));
       } else if (K === PA) { if (h < 0.16) at(pick(ART.pebble)); } else if (K === SH) {
         if (h < 0.34) at(pick(ART.stones)); else if (h < 0.4) at(pick(ART.pebble)); else if (h > 0.93) at(ART.reed[h > 0.965 ? 2 : 1]);
-      } else if (K === RI) { if (Math.abs(V) < 0.93 && h < 0.34) { const s = pick(ART.stones); buf.over = null; at(s); buf.over = over; } } else if (K === FO && h < 0.2) at(pick(h < 0.05 ? ART.fern : ART.leafy));
+      } else if (K === RI) { if (Math.abs(R[V]) < 0.93 && h < 0.34) { const s = pick(ART.stones); buf.over = null; at(s); buf.over = over; } } else if (K === FO && h < 0.2) at(pick(h < 0.05 ? ART.fern : ART.leafy));
     }
+  }
+  if (winter) for (const g of TRACKS) for (let t = 0; t < g.l; t += 0.42) {
+    const x = g.ax + (g.vx * t) / g.l, y = g.ay + (g.vy * t) / g.l, q = iso(x, y), side = Math.floor(t / 0.42) & 1;
+    classify(x, y, 0);
+    if (K === GR) put(buf, ART.paw[side], Math.round(q.x) - c.x, Math.round(q.y) - c.y, true);
   }
   // boulders that always stand up out of the river, and reeds rising from the near bank
   for (let cy = Math.floor((c.y - 4) / 22); cy * 22 < c.y + CH + 14; cy++) for (let cx = Math.floor((c.x - 10) / 34); cx * 34 < c.x + CH + 10; cx++) {
     const h = H(cx, cy, 61), sx = cx * 34 + Math.floor(H(cx, cy, 62) * 34), sy = cy * 22 + Math.floor(H(cx, cy, 63) * 22);
     if (h > 0.4) continue;
     at0(sx, sy);
-    if (K === RI && Math.abs(V) > 0.2 && Math.abs(V) < 0.7) put(buf, ART.rock[h < 0.1 ? 0 : h < 0.25 ? 1 : 2], sx - c.x, sy - c.y, winter);
+    if (K === RI && Math.abs(R[V]) > 0.2 && Math.abs(R[V]) < 0.7) put(buf, ART.rock[h < 0.1 ? 0 : h < 0.25 ? 1 : 2], sx - c.x, sy - c.y, winter);
   }
   for (let sx = Math.floor((c.x - 6) / 5) * 5; sx < c.x + CH + 6; sx += 5) {
     if (vn(sx / 70, 3, 64) < 0.46) continue;
@@ -669,21 +724,21 @@ function* paint(c, winter, trees) {
     if (!f || !f.parcel) continue;
     classify(x, y, 0);
     const p = f.parcel, k97 = Math.floor(h * 97);
-    if (K === FO && U > 0.7) {
+    if (K === FO && R[U] > 0.7) {
       if (h < 0.1) continue;
       put(buf, vn(x / 5, y / 5, 74) > 0.52 ? spruces[k97 % 3] : crowns[k97 % 5], sx - c.x, sy - c.y, winter);
-    } else if (K === GR && p.kind !== 'skog' && Q < 0.02) {
+    } else if (K === GR && p.kind !== 'skog' && R[Q] < 0.02) {
       const ex = Math.min(x - p.x0, p.x1 - x), ey = Math.min(y - p.y0, p.y1 - y), hedge = H(p.id, ex < ey ? 1 : 2, 75);
       if (Math.min(ex, ey) < 0.4 && hedge < 0.6 && h < 0.62) put(buf, h < 0.06 ? crowns[2] : bushes[k97 % 4], sx - c.x, sy - c.y, winter);
-    } else if (K === PC && p.kind === 'vall' && h < 0.05 && U > 1.4) put(buf, ART.bale[0], sx - c.x, sy - c.y, winter);
+    } else if (K === PC && p.kind === 'vall' && h < 0.05 && R[U] > 1.4) put(buf, ART.bale[0], sx - c.x, sy - c.y, winter);
   }
   // 7. mist at the rim of the world
   const ex0 = Math.min(c.x - BOUNDS.x, BOUNDS.x + BOUNDS.w - c.x - CH), ey0 = Math.min(c.y - BOUNDS.y, BOUNDS.y + BOUNDS.h - c.y - CH);
   if (ex0 < CH || ey0 < CH) for (let y = 0; y < CH; y++) for (let x = 0; x < CH; x++) {
     const sx = c.x + x, sy = c.y + y, e = Math.min(sx - BOUNDS.x, BOUNDS.x + BOUNDS.w - 1 - sx, (sy - BOUNDS.y) * 1.5, (BOUNDS.y + BOUNDS.h - 1 - sy) * 1.5);
     if (e > 150) continue;
-    const p = (y + UP) * RW + x + PAD, t = e - (nBig[p] - 0.5) * 120 - (nMid[p] - 0.5) * 34, o = y * CH + x;
-    const z = t < 34 ? 2 : t < 52 ? 1 : t < 70 ? (t - 52) / 18 < bayer(sx, sy) ? 1 : 0 : t < 100 ? (t - 70) / 30 < bayer(sx, sy) ? 0 : -1 : -1;
+    const p = (y + UP) * RW + x + PAD, t = e - 8 - (nBig[p] - 0.5) * 64 - (nMid[p] - 0.5) * 22, o = y * CH + x, k = bayer(sx, sy);
+    const z = t < 4 ? 2 : t < 22 ? ((t - 4) / 18 < k ? 2 : 1) : t < 42 ? ((t - 22) / 20 < k ? 1 : 0) : t < 80 ? ((t - 42) / 38 < k ? 0 : -1) : -1;
     if (z < 0) continue;
     a[o] = winter ? HAZE.vinter[z] : HAZE.sommar[z];
     if (!winter) b[o] = HAZE.torka[z];
@@ -701,7 +756,8 @@ function* paint(c, winter, trees) {
 
 /** What grows on a patch of grass. Every flower keeps to its own drift. */
 function detailGrass(sx, sy, x, y, h, head, moist, pick, at, winter) {
-  if (winter) { if (h < 0.035 || (head && h < 0.1)) at(pick(ART.tall)); else if (h > 0.985) at(pick(ART.dead)); return; }
+  if (winter) { const c = vn(sx / 40, sy / 20, 40); if (h < (c > 0.6 ? 0.2 : 0.012) || (head && h < 0.07)) at(pick(h < 0.1 ? ART.dead : ART.tall)); return; }
+  if (h > 0.997) return at(ART.rock[2]);
   const drift = (s, sc = 46) => vn(sx / sc, sy / (sc / 2), s);
   const f = feat(Math.floor(x), Math.floor(y));
   const verge = f && (f.road || f.asphalt) && !f.pond && !f.yard;
@@ -709,21 +765,21 @@ function detailGrass(sx, sy, x, y, h, head, moist, pick, at, winter) {
   if (verge && h < 0.2 && drift(31, 60) > 0.6) return at(pick(ART.lupin));
   if (verge && h < 0.3 && drift(32, 52) > 0.55) return at(pick(ART.parsley));
   const g = H(sx, sy, 55);
-  if (g < 0.36 && drift(33) > 0.7 - more) return at(pick(ART.daisy));
-  if (g < 0.36 && drift(34) > 0.71 - more) return at(pick(ART.butter));
-  if (g < 0.32 && drift(35) > 0.77 - more * 0.6) return at(pick(ART.poppy));
-  if (g < 0.32 && drift(36) > 0.76 - more * 0.6) return at(pick(ART.corn));
-  if (g < 0.5 && drift(37, 34) > 0.69) return at(pick(ART.clover));
-  const thick = drift(38, 30);
-  if (moist > 0.3 && h < 0.3) return at(pick(ART.tall));
-  if (thick > 0.62 && h < 0.34) return at(pick(h < 0.08 ? ART.tall : ART.tuft));
-  if (thick > 0.4 && h < 0.2) return at(pick(ART.tick));
+  if (g < 0.62 && drift(33) > 0.76 - more) return at(pick(ART.daisy));
+  if (g < 0.6 && drift(34) > 0.78 - more) return at(pick(ART.butter));
+  if (g < 0.5 && drift(35, 40) > 0.83 - more) return at(pick(ART.poppy));
+  if (g < 0.5 && drift(36, 40) > 0.83 - more) return at(pick(ART.corn));
+  if (g < 0.6 && drift(37, 34) > 0.74) return at(pick(ART.clover));
+  const thick = drift(38, 34) * 0.75 + drift(39, 15) * 0.25;
+  if (moist > 0.3 && h < 0.34) return at(pick(h < 0.2 ? ART.tall : ART.tuft));
+  if (thick > 0.56) { if (h < 0.62) at(pick(h < 0.12 ? ART.tall : h < 0.4 ? ART.tuft : ART.tick)); return; }
+  if (thick > 0.42 ? h < 0.22 : h < 0.05) return at(pick(ART.tick));
   if (h > 0.985) at(pick(ART.stones));
 }
 
 // ---- water textures ----------------------------------------------------------------------
 const TWX = 256, TWY = 64;
-let waves = null, cracks = null, plates = null;
+let waves = null, cracks = null;
 /** Add tileable noise with cw x ch px features. */
 function tileNoise(w, h, cw, ch, seed, out, amp) {
   const nx = w / cw, ny = h / ch;
@@ -740,17 +796,17 @@ function buildTextures() {
   tileNoise(TWX, TWY, 32, 8, 201, f, 1.2); tileNoise(TWX, TWY, 16, 4, 202, f, 0.7);
   waves = Int8Array.from(f, (v) => Math.max(-64, Math.min(63, Math.round(v * 80))));
   // Cracked mud: distance between the two nearest cell centres, in the ground plane.
-  cracks = new Uint8Array(TWX * 128); plates = new Uint8Array(TWX * 128);
-  const cw = 12.8, ch = 6.4, nx = 20, ny = 20;
+  cracks = new Uint8Array(TWX * 128);
+  const nx = 12, ny = 12, cw = TWX / nx, ch = 128 / ny;
   for (let y = 0; y < 128; y++) for (let x = 0; x < TWX; x++) {
     const cx = Math.floor(x / cw), cy = Math.floor(y / ch);
-    let d1 = 9, d2 = 9, id = 0;
+    let d1 = 9, d2 = 9;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
       const ix = (cx + i + nx) % nx, iy = (cy + j + ny) % ny;
       const d = Math.hypot(x / cw - (cx + i + 0.15 + 0.7 * H(ix, iy, 211)), y / ch - (cy + j + 0.15 + 0.7 * H(ix, iy, 212)));
-      if (d < d1) { d2 = d1; d1 = d; id = iy * nx + ix; } else if (d < d2) d2 = d;
+      if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
     }
-    cracks[y * TWX + x] = Math.min(255, (d2 - d1) * 255); plates[y * TWX + x] = Math.floor(H(id, 1, 213) * 255);
+    cracks[y * TWX + x] = Math.min(255, (d2 - d1) * 255);
   }
 }
 
@@ -769,41 +825,46 @@ class Pond {
     const { w, h } = this, n = w * h;
     this.bed = new Float32Array(n).fill(-9); this.lit = new Float32Array(n); this.n1 = new Float32Array(n); this.n2 = new Float32Array(n); this.alg = new Float32Array(n);
     this.ground = new Uint32Array(n); this.tone = new Uint8Array(n); this.greens = new Uint8Array(n);
+    this.old = new Uint8Array(n); this.px = new Int32Array(n); this.edge = new Int32Array(n); this.nPx = this.nEdge = 0;
+    const list = [];
     this.img = new ImageData(w, h); this.out = new Uint32Array(this.img.data.buffer);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const sx = this.x + x + 0.5, sy = this.y + y + 0.5, tx = sx / 32 + sy / 16, ty = sy / 16 - sx / 32, b = pondBed(tx, ty), i = y * w + x;
       if (b <= 0) continue;
-      this.bed[i] = b;
+      this.bed[i] = b; list.push(i);
       this.lit[i] = Math.max(-1, Math.min(1, (pondBed(tx - 0.35, ty) - b) * 5));                  // the slope that faces the light
       this.n1[i] = vn(sx / 44, sy / 18, 221) * 0.65 + vn(sx / 18, sy / 8, 222) * 0.35;
       this.n2[i] = vn(sx / 14, sy / 6, 223) * 0.6 + vn(sx / 6, sy / 4, 224) * 0.4;
       // Algae pile up along the shore the summer wind blows towards, then creep out.
       this.alg[i] = 0.5 * (1 - (tx - ty - 9.5) / 13.4) + 0.42 * b + (this.n1[i] - 0.5) * 0.9 + (this.n2[i] - 0.5) * 0.3;
+      // Old shorelines: a pale line of silt where the water once paused.
+      if (this.n2[i] > 0.36 && SHORES.some((s) => Math.abs(b - s - (this.n1[i] - 0.5) * 0.02) < 0.006 + s * 0.006)) this.old[i] = 1;
     }
+    this.list = Int32Array.from(list);
   }
   /** Water mask, mud rings and base tones for one level. */
   shape(level, algae, winter) {
-    const { w, h, bed, lit, n1, n2, tone, ground, greens } = this, rim = 1 - level, edge = [], px = [];
+    const { w, h, bed, lit, n1, n2, tone, ground, greens, list, px, edge, old } = this, rim = 1 - level;
+    let nPx = 0, nEdge = 0;
     tone.fill(0); ground.fill(0); greens.fill(0);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = y * w + x, b = bed[i];
-      if (b <= 0) continue;
-      const gx = (this.x + x) & 255, gy = (this.y + y) & 127, cr = cracks[gy * TWX + gx], pl = plates[gy * TWX + gx];
+    for (let k = 0; k < list.length; k++) {
+      const i = list[k], b = bed[i], x = i % w, y = (i / w) | 0;
+      const gx = (this.x + x) & 255, gy = (this.y + y) & 127, cr = cracks[gy * TWX + gx];
       if (b > rim) {
-        px.push(i);
+        px[nPx++] = i;
         const depth = b - rim, wob = (n2[i] - 0.5) * 0.12;
-        let t = depth < 0.05 ? 7.2 : 6.3 - Math.min(1, (depth + wob) / 0.8) * 3.4;
+        let t = depth < 0.05 ? 7.4 : 6.9 - Math.min(1, (depth + wob) / 0.85) * 3.5;
         // the sky lies on the water in a broad soft band
         const band = 1 - Math.abs((y - h * 0.36 + (x - w / 2) * 0.12) / 17 + (n1[i] - 0.5) * 3.2);
-        if (band > 0) t += Math.min(1, band * 1.5) * 1.5;
+        if (band > 0) t += Math.min(1, band * 1.4) * 1.9;
         tone[i] = Math.max(16, Math.round(t * 16));
         if (algae > 0.02) {
-          const g = this.alg[i] - (1 - algae * 1.12);
+          const g = this.alg[i] - (1.06 - algae * 1.16);
           if (g > -0.02) greens[i] = g > 0.2 ? 4 : g > 0.1 ? 3 : g > 0.03 ? 2 : 1;
         }
         if (winter) {
           const line = Math.abs(vn(gx / 40, gy / 26, 231) - 0.5) < 0.006 || Math.abs(vn(gx / 34, gy / 30, 232) - 0.42) < 0.006;
-          ground[i] = LUT[n1[i] > 0.6 ? SN[6] : n1[i] > 0.55 ? SN[5] : n1[i - w] >= 0.55 ? ICE[1] : ICE[line || depth < 0.05 ? 4 : n1[i] > 0.42 ? 3 : 2]];
+          ground[i] = LUT[n1[i] > 0.66 ? SN[6] : n1[i] > 0.6 ? SN[5] : n1[i - w] >= 0.6 ? ICE[1] : ICE[line || depth < 0.05 ? 4 : n1[i] > 0.4 ? 3 : 2]];
         }
         continue;
       }
@@ -812,13 +873,13 @@ class Pond {
       let t = up < 0.02 ? 1 : up < 0.06 ? 2 : up < 0.13 ? 3 : up < 0.22 ? 4 : up < 0.36 ? 5 : 6;
       t += lit[i] > 0.24 ? 1 : lit[i] < -0.24 ? -1 : 0;
       if (dry) {
-        const wide = up > 0.3 ? 34 : up > 0.2 ? 24 : 13;
-        if (cr < wide) t -= up > 0.2 ? 3 : 1;
-        else if (up > 0.16) t += pl > 200 ? 1 : pl < 45 ? -1 : 0;
-        if (cr >= wide && cr < wide + 30 && up > 0.24 && cracks[((gy + 1) & 127) * TWX + gx] > cr) t += 1;   // lit rim of a plate
+        // Wide cracks first, a finer net where it has been dry the longest. They fade in, never paving.
+        const deep = up + (n1[i] - 0.5) * 0.3;
+        if (cr < Math.min(27, deep * 90) && n2[i] > 0.34) t -= deep > 0.3 ? 2 + (cr < 14 ? 1 : 0) : deep > 0.17 ? 2 : 1;
+        else if (deep > 0.45 && cracks[((gy * 2) & 127) * TWX + ((gx * 2 + 40) & 255)] < 26) t -= 1;
+        else if (deep > 0.24 && cr < 62 && cracks[((gy + 1) & 127) * TWX + gx] > cr + 9) t += 1;                     // lit lip of a plate
       }
-      // Old shorelines: a pale line of silt where the water once paused.
-      for (const s of SHORES) if (up > 0.04 && Math.abs(b - s - (n1[i] - 0.5) * 0.02) < 0.006 + s * 0.006 && n2[i] > 0.36) { t = dry ? 7 : 5; break; }
+      if (old[i] && up > 0.04) t = dry ? 7 : 5;
       ground[i] = winter ? LUT[t < 3 ? SN[2] : t < 5 ? SN[3] : t < 7 ? SN[4] : SN[5]] : LUT[M[Math.max(0, Math.min(8, t))]];
     }
     // Pebbles and green sprouts on the bare bed.
@@ -833,19 +894,19 @@ class Pond {
       }
     }
     // One pixel of foam where water meets land.
-    for (const i of px) if (bed[i - 1] <= rim || bed[i + 1] <= rim || bed[i - w] <= rim || bed[i + w] <= rim) edge.push(i);
-    this.px = Int32Array.from(px); this.edge = Int32Array.from(edge); this.rim = rim;
+    for (let k = 0; k < nPx; k++) { const i = px[k]; if (bed[i - 1] <= rim || bed[i + 1] <= rim || bed[i - w] <= rim || bed[i + w] <= rim) edge[nEdge++] = i; }
+    this.nPx = nPx; this.nEdge = nEdge; this.rim = rim;
   }
   animate(tick, still, world) {
     const { w, out, tone, px, edge, greens, ground } = this;
     out.set(ground);
     if (!still) {
       const o1 = tick, o2 = tick >> 1, y1 = tick >> 3;
-      for (let k = 0; k < px.length; k++) {
+      for (let k = 0; k < this.nPx; k++) {
         const i = px[k], x = i % w, y = (i / w) | 0, g = greens[i];
         const s = waves[(((y + y1) & 63) << 8) | ((x + o1) & 255)] + waves[(((y * 2 + 31) & 63) << 8) | ((x - o2 + 97) & 255)];
         if (g > 1 || (g && s > 5)) {
-          const t = (g === 4 ? 5 : g === 3 ? 4 : g === 2 ? 3 : 5) + (s > 34 ? 1 : s < -30 ? -1 : 0);
+          const t = (g === 4 ? 5 : g === 3 ? 4 : g === 2 ? 3 : 5) + (s > 46 ? 2 : s > 18 && s < 24 ? 1 : s < -26 ? -1 : 0);
           out[i] = LUT[ALG[t]];
           continue;
         }
@@ -853,7 +914,7 @@ class Pond {
         if (s > 30 && s < 35) t += 2; else if (s > 62) t += 1;                  // light caught on the ripples
         out[i] = LUT[W[t < 1 ? 1 : t > 10 ? 10 : t]];
       }
-      for (let k = 0; k < edge.length; k++) {
+      for (let k = 0; k < this.nEdge; k++) {
         const i = edge[k], ph = (H((i % w) >> 2, (i / w) | 0, 9) * 16 + tick * 0.5) & 15;
         out[i] = greens[i] > 1 ? LUT[ALG[ph < 8 ? 7 : 6]] : LUT[W[ph < 11 ? 9 : 7]];
       }
@@ -902,7 +963,7 @@ function flow(c, lim, tick, winter) {
     // two layers of streaks sliding downstream at different speed
     const v = waves[((n * 2 & 63) << 8) | (((s >> 1) - o2) & 255)] + waves[((n + 17 & 63) << 8) | ((s - o1) & 255)];
     if (d < 9) { out[r[i]] = LUT[winter ? SN[5] : W[v > -8 ? 9 : 7]]; continue; }
-    let t = 6.4 - Math.min(1, d / 170) * 2.6 - (r[i + 4] ? 1.1 : 0) + v / 40;
+    let t = 6.8 - Math.min(1, d / 170) * 2.5 - (r[i + 4] ? 1.1 : 0) + v / 40;
     if (v > 26 && v < 33) t += 2; else if (v > 58) t += 1.5;
     if (winter) t -= 0.7;
     out[r[i]] = LUT[W[Math.max(1, Math.min(10, Math.round(t)))]];
@@ -937,7 +998,7 @@ const soilTones = (kind) => {
   const d = PAL.soilDry, w = PAL.soilWet, half = (r, i) => mix(r[i], r[i + 1], 0.5);
   const dry = [d[1], half(d, 1), d[2], half(d, 2), d[3], half(d, 3), d[4]].map((c) => mix(c, tint[0], tint[1]));
   const soaked = [w[0], half(w, 0), w[1], half(w, 1), w[2], w[3], w[4]].map((c) => mix(mix(c, tint[0], tint[1] * 0.35), PAL.water[0], 0.1));
-  return Array.from({ length: STEPS }, (_, k) => Uint32Array.from(dry, (c, i) => pack(mix(c, soaked[i], Math.pow(k / (STEPS - 1), 0.9)))));
+  return Array.from({ length: STEPS }, (_, k) => Uint32Array.from(dry, (c, i) => pack(mix(c, soaked[i], Math.pow(k / (STEPS - 1), 1.25)))));
 };
 const SOIL_OF = { hem: 'lera', stor: 'mo', backe: 'sand', pil: 'mo', norr: 'lera', sand: 'sand', soder: 'lera', mosse: 'mull', granne: 'lera' };
 // Rows follow the crops: ridge tops at y = .25 and .75 of every tile, light from above left.
@@ -956,12 +1017,16 @@ class Field {
     this.canvas = makeCanvas(w, h);
     this.edge = new Uint8Array(n); this.ph = new Uint8Array(n); this.off = new Int8Array(n); this.run = new Float32Array(n);
     this.glints = [];
-    const inside = (sx, sy) => boxDist((sx + 0.5) / 32 + (sy + 0.5) / 16, (sy + 0.5) / 16 - (sx + 0.5) / 32, r, 0.3) < 0.1 + (vn(sx / 13, sy / 8, 301) - 0.5) * 0.24;
+    const inside = (sx, sy, out) => boxDist((sx + 0.5) / 32 + (sy + 0.5) / 16, (sy + 0.5) / 16 - (sx + 0.5) / 32, r, 0.3) < 0.1 + out + (vn(sx / 13, sy / 8, 301) - 0.5) * 0.24;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const sx = this.x + x, sy = this.y + y, i = y * w + x;
-      if (!inside(sx, sy) || !inside(sx, sy + (blade(sx, sy) >> 1))) continue;
+      const b = blade(sx, sy) >> 1;
+      if (!inside(sx, sy, 0) || !inside(sx, sy + b, 0)) {
+        if (inside(sx, sy, 0.07) && inside(sx, sy + b, 0.07)) this.edge[i] = 4;                    // crumbs of bare earth against the grass
+        continue;
+      }
       const tx = (sx + 0.5) / 32 + (sy + 0.5) / 16, ty = (sy + 0.5) / 16 - (sx + 0.5) / 32;
-      this.edge[i] = !inside(sx, sy - 1) ? 2 : !inside(sx, sy - 3) ? 3 : 1;
+      this.edge[i] = !inside(sx, sy - 1, 0) ? 2 : !inside(sx, sy - 3, 0) ? 3 : 1;
       const row = sy - (sx >> 1), ph = row & 7, line = row >> 3;
       this.ph[i] = ph;
       const lump = H((sx + line * 7) >> 2, line, 303), patch = vn(sx / 40, sy / 20, 304), clod = H((sx + line * 3) >> 1, row, 305);
@@ -981,17 +1046,18 @@ class Field {
         const e = edge[i];
         if (!e) { out[i] = 0; continue; }
         const x = i % w, y = (i / w) | 0, sx = this.x + x, sy = this.y + y;
+        if (e === 4) { out[i] = LUT[winter ? SN[3] : EARTH[H(sx >> 1, sy, 311) > 0.5 ? 1 : 0]]; continue; }
         let t = RIDGE[ph[i]] + off[i], k = dryStep;
         if (e === 2) t = 0; else if (e === 3) t = Math.min(t, 2);
-        if (winter) { out[i] = LUT[ph[i] === 0 && off[i] < 0 ? SD[1] : SN[Math.max(2, Math.min(6, 2 + Math.floor(t * 0.8)))]]; continue; }
+        if (winter) { out[i] = LUT[ph[i] === 0 && off[i] < 0 && H(sx >> 3, sy >> 2, 310) > 0.4 ? EARTH[0] : SN[t < 1 ? 3 : t < 3 ? 4 : t < 5 ? 5 : 6]]; continue; }
         if (front >= 0) {
-          const d = run[i] - (1 - front) + (bayer(sx, sy) - 0.5) * 0.1 + (H(sx >> 1, sy, 308) - 0.5) * 0.05;
+          const far = run[i] - 1 + front, d = far > 0.16 || far < -0.18 ? far : far + (bayer(sx, sy) - 0.5) * 0.1 + (H(sx >> 1, sy, 308) - 0.5) * 0.05;
           if (d > 0) k = d < 0.07 ? wetStep - 1 : wetStep;
           else if (d > -0.09 && H(sx >> 1, sy, 309) > 0.8) k = Math.min(wetStep, k + 2);       // first drops ahead of the front
         }
         if (k === 0) {
           const cr = cracks[((sy + 40) & 127) * TWX + ((sx + 90) & 255)];
-          if (cr < 26) t = Math.max(0, t - 4); else if (cr < 48) t += 1;
+          t = (t * 0.7 + 1.4) | 0; if (cr < 24) t = Math.max(0, t - 3); else if (cr < 50) t += 1;             // crusted over: the ridges have slumped
         }
         out[i] = pal[Math.max(0, Math.min(STEPS - 1, k))][t < 0 ? 0 : t > 6 ? 6 : t];
         if (drip && ph[i] === 0 && ((sy - (sx >> 1)) >> 3 & 1) && e === 1) out[i] = (sx & 15) === 3 ? hoseLit : hose;
@@ -1002,7 +1068,7 @@ class Field {
   fallow(step, winter) {
     const { w, h, edge, f } = this, n = w * h, a = new Uint8Array(n), b = new Uint8Array(n), m = new Uint8Array(n), buf = { a, b, m, w, h };
     for (let i = 0; i < n; i++) {
-      if (!edge[i]) continue;
+      if (!edge[i] || edge[i] === 4) continue;
       const x = i % w, y = (i / w) | 0, sx = this.x + x, sy = this.y + y, by = sy + blade(sx, sy);
       const v = vn(sx / 46, by / 22, 321) * 0.6 + vn(sx / 17, by / 9, 322) * 0.4, old = ((sy - (sx >> 1)) & 7) < 2;            // last year's furrows still show
       const t = (v < 0.36 ? 3 : v < 0.54 ? 4 : v < 0.68 ? 5 : 6) - (old && v > 0.4 ? 1 : 0);
@@ -1017,7 +1083,7 @@ class Field {
       else if (dr(336) > 0.62 && r < 0.3) pick(ART.dock);
       else if (winter) { if (r < 0.12) pick(ART.tall); } else if (dr(337) > 0.68 && r < 0.35) pick(ART.poppy);
       else if (dr(338) > 0.66 && r < 0.35) pick(ART.daisy);
-      else if (r < 0.62) pick(r < 0.4 ? ART.tall : ART.tuft);
+      else if (r < 0.8) pick(r < 0.34 ? ART.seed : r < 0.62 ? ART.tall : ART.tuft);
     }
     const lim = winter ? -1 : THRESH[step];
     upload(this.canvas, w, h, (out) => { for (let i = 0; i < n; i++) out[i] = LUT[m[i] < lim ? b[i] : a[i]]; });
@@ -1103,14 +1169,17 @@ export function createTerrain({ reduced = false, trees = null } = {}) {
     sync(world);
     const winter = season === 'vinter', tick = reduced ? 0 : Math.floor(tSec * 9), lim = riverLim(world);
     const shown = chunks.filter((c) => hits(c, CH, CH, view));
-    // Never show a hole: what is missing is painted now. What is only out of date waits its turn.
-    for (const c of shown) if (!c.canvas) work(c, Infinity);
+    // What is missing is painted now, up to a limit so a slow phone stays responsive while it
+    // starts up. What is only out of date waits its turn.
+    const box = now() + 60;
+    for (const c of shown) if (!c.canvas && (now() > box || !work(c, box))) break;
     if (dirty) {
       const until = now() + 3;
       for (const c of shown) if (stale(c) && (now() > until || !work(c, until))) break;
       warm(Math.max(0, until - now()));
     }
-    for (const c of shown) g.drawImage(c.canvas, c.x, c.y);
+    g.fillStyle = winter ? SNOWY : step > 3 ? PAL.dry[3] : PAL.grass[3];
+    for (const c of shown) if (c.canvas) g.drawImage(c.canvas, c.x, c.y); else g.fillRect(c.x, c.y, CH, CH);
     for (const c of shown) if (c.river?.length) {
       const key = `${tick}|${lim}|${c.season}|${c.trees}`;
       if (c.wkey !== key) { flow(c, lim, tick, winter); c.wkey = key; }
@@ -1167,6 +1236,7 @@ export function createTerrain({ reduced = false, trees = null } = {}) {
 
   return {
     bounds: { ...BOUNDS }, draw, drawFields, warm, forestAt,
+    ready: (view) => chunks.every((c) => c.canvas || !hits(c, CH, CH, view)),
     setTrees(list) { trees = list; treeVer++; dirty = true; },
     haze(world) { return HAZE_HEX[world?.season === 'vinter' ? 2 : (world?.dryness || 0) > 0.5 ? 1 : 0]; },
     get pending() { return dirty ? pending : 0; },

@@ -31,7 +31,7 @@ g.imageSmoothingEnabled = false;
 g.translate(-view.x, -view.y);
 const frame = (t) => { terrain.draw(g, view, world, t); terrain.drawFields(g, view, world, t); };
 const t1 = performance.now();
-frame(num('t', 3));
+do frame(num('t', 3)); while (terrain.pending > 0 && performance.now() - t1 < num('first', 0));
 const t2 = performance.now();
 while (terrain.warm(1000) < 1);
 const t3 = performance.now();

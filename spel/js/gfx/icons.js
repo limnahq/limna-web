@@ -19,11 +19,11 @@
 //   FRAME_SLICE holds the slice per name. Text: PAL.ink on papper, knapp, knapp-ned,
 //   chip and ruta; cream on tra and knapp-gron.
 
-import { Px, makeCanvas, noise2 } from './px.js';
-import { PAL } from './palette.js';
+import { Px, makeCanvas } from './px.js';
+import { PAL, mix } from './palette.js';
 import { producePx, CROPS } from './crops.js';
 
-const { water, wood, leaf, yellow, orange, red, metal, limna, cream, purple, algae, white, straw, stone, blue, path, thatch, falu, gold } = PAL;
+const { water, wood, leaf, yellow, orange, red, metal, limna, cream, purple, algae, white, straw, stone, blue, path } = PAL;
 
 /** Letters used by the drawings below. Space and '.' are see-through. */
 const L = {
@@ -65,17 +65,19 @@ const ART = {
   regn: { rows: ['.....xxxx.....', '...xxVVVxx....', '..xVVVVVxxx...', '.xVVVVVxVVxx..', 'xVVVVVVVVVxxs.', 'xxVVxxVVxxxss.', '.sxxxxxxxsss..'],
     after: { rows: ['', '', '', '', '', '', '', '', '', '...3....3....', '..23...23...3', '..2....2...23', '.....3.....2.', '....23...3...', '....2...23...', '........2....'], map: {} } },
   aska: { rows: ['.....llll.....', '...llmmmll....', '..lmmmmmlll...', '.lmmmmmlmmll..', 'lmmmmmmmmmlll.', 'llmmllmmlllll.', '.llllllllll...', '.....oii......', '....oii.......', '...oiiiu......', '.....iu.......', '....iu........', '....u.........'] },
-  vind: { rows: ['', '.......444....', '......4..34...', '.........33...', '4444444443....', '..............', '.555555555555.', '..........5.45', '...........443', '3333333...33..', '......33......', '...3..33......', '....333.......'] },
+  vind: { rows: ['.....555......', '....5...5.....', '........5.....', '55555555......', '..............', '..........444.', '.........4...4', '.............4', '4444444444444.', '..............', '..............', '..3333333.....', '.........3....', '.......33.....'] },
   mane: { rows: ['.....ooo......', '...ooio.......', '..ooii........', '.ooii.........', '.oiii.........', 'ooiiu.........', 'oiiii.........', 'oiiiuu........', 'oiiiiu.....o..', '.iiiiiuu.uoi..', '.uiiiiiiiiiu..', '..uiiiiiiiu...', '...uuiiiuu....', '.....uuu......'] },
-  boj: { rows: ['......z.......', '......m.......', '...mmmmmmm....', '..m9809809m...', '..mmmmmmmmm...', '...GGGGFFE....', '..GGGGGFFEE...', '..GDDCCCBBE...', '..GGGGFFFEE...', '.CDDCCCCBBBA..', 'CDDCCCCCBBBAA.', '.33CCBBBAA33..', '334433333343..', '..3322222333..'], map: { 9: blue[3], 8: blue[2], 0: blue[1] } },
+  boj: { rows: ['......v.......', '......T.......', '......v.......', '...lmmmmml....', '..l9808980l...', '...GGGGGFE....', '..GGGGGGFFE...', '..GGGGGFFFE...', '.CDDDCCCCBBB..', '.CDCCCCCBBBA..', '.BCCCCBBBBAA..', '34.BBBBBAA.43.', '.334444444433.', '..2233333322..'], map: { 9: blue[3], 8: blue[2], 0: blue[1] } },
   pegel: { rows: ['....GGGGGF....', '....GTTTFE....', '....GFFFFE....', '....GTTFFE....', '....GFFFFE....', '....GTTTFE....', '....GFFFFE....', '....GTTFFE....', '....GFFFFE....', '.34.GTTTFE.43.', '3443455443334.', '23333333333332', '.222332222222.', '...22222222...'] },
   sensor: { rows: ['......kj......', '.....kjjh.....', '....GGGGGE....', '....GDCCBE....', '....GGGGFE....', '....EEEEEH....', '......wv......', 'dddcccwvcccbbb', 'bbcbbbwvbbbbab', '.bbabbwvbbaab.', '..bbbawvabbb..', '...abbwvbbb...', '....aawmaa....', '......m.......'] },
   kr: { rows: ['....iiiiii....', '..iioooooiuu..', '.iooiiiiiiuuy.', '.ioinuiunniuy.', 'ioiinuinuiiuuy', 'ioiinunuiiiuuy', 'ioiinnniiiiuuy', 'ioiinunuiiiuuy', 'ioiinuinuiiuuy', 'iiiinuiinuiuuy', '.iiinuiinuuuy.', '.uiiiiiiiuuyy.', '..uuuuuuuyyy..', '....yyyyyy....'] },
   stjarna: { rows: ['......oi......', '......oi......', '.....ooii.....', '.....oiiu.....', 'ooooooiiiiiiuu', '.oooiiiiiiiuu.', '..oiiiiiiiuu..', '...iiiiiiuu...', '...oiiiiiuu...', '..ooiiiiiuuy..', '..oiiiuuuuuy..', '.oiiuu..yuuuy.', '.iuu......yyy.'] },
   lie: { rows: ['..zzwww....d..', '.zwwvvvww.dc..', 'zwv....vwwdc..', 'wv.......vdc..', 'v........dcb..', '.........dc...', '........dc....', '.....cb.dc....', '......cddb....', '.......dc.....', '......dcb.....', '......dc......', '.....dcb......', '.....cb.......'] },
   traktor: { rows: ['', '...hhhhhh.....', '...h55h4h..m..', '...h54h4h..m..', '...h44h4h..m..', '..jjjhhhjjjjj.', '..jhhhhhhhhhg.', '.llllhhhhhigg.', 'lmmmmlhhhhhgg.', 'lmiimllgglllg.', 'lmiimllgllmll.', 'lmmmml..lmiml.', '.llll...lmmml.', '.........lll..'], map: { h: PAL.green[3], j: PAL.green[4], g: PAL.green[2] } },
-  kanon: { rows: ['..........55..', '......5.44..5.', '....4...5.4...', '..5.54.4...4..', '......44......', '.4..zv........', '...zwv........', '..Tzvm........', '..TTvm........', '...SRm........', '..hhhhhhg.....', '.lll..h.lll...', '.lml.hg.lml...', '.lll....lll...'] },
-  ramp: { rows: ['', '......ll......', '.....lwvl.....', '...ll.wv.ll...', '.ll...wv...ll.', 'wwwwwwwvvvvvvv', '.m..m.wv.m..m.', '......wv......', '4..4..wv..4..4', '3..3.lwvl.3..3', '....lml.ml....', '.4..lll.ll..4.', '.3..3.....3.3.'] },
+  kanon: { rows: ['..............', '..............', '.......ww.....', '......wwv.....', '.....wwvm.....', '....TTvm......', '...TTSm.......', '...lTSl.......', '...lmml.......', '.hhhhhhhhh....', '.hhhhhhhhhgg..', 'lll.gg.lll....', 'lml....lml....', 'lll....lll....'],
+    after: { rows: ['...........33...', '.........33..33.', '...............3', '...........33..3', '.............3..', '..............3.', '..............3.'], map: {} } },
+  ramp: { rows: ['..............', '......wv......', '......wv......', 'zzzzzzzwwwwwww', 'vvvvvvvmmmmmmm', '.l..l.wv.l..l.', '......wv......', '......wv......', '......wv......', '....hhhhhg....', '...lllhglll...', '...lml..lml...', '...lll..lll...'],
+    after: { rows: ['', '', '', '', '', '', '', '..3..3....3..3..', '..3..3....3..3..', '................', '..3..........3..', '..3..........3..'], map: {} } },
   dropp: { rows: ['.....kj..jh...', '.....jjkjhh...', '......jjh.....', '.......g......', 'llllllllllllll', 'mvvmvvmvvmvvml', 'mmmmmmmmmmmmml', '..ll....ll....', '..............', '..4.....4.....', '.454...454....', '.443...443....', '.332...332....'] },
   damm: { rows: ['..........b...', '..j......cb...', '..jh..j..cb...', '...h.jh..h....', '...hhh...h....', '..33333333h...', '.3444433333h..', '344554443333..', '3455444433332.', '33444433343322', '.3333343333322', '..222333333222', '....22222222..'] },
   alg: { rows: ['', '......PP......', '....PPOON.....', '...POOONNN....', '..PPOONNOPP...', '.POONNNPOONN..', '.OONNPPOONNNM.', 'OONNPOOONNNMM.', '3NMNOONNNMMM33', '33MMMNNMMMM334', '433334433344..', '.3344433333...', '...3333333....'] },
@@ -90,10 +92,11 @@ const ART = {
   fart2: { rows: ['', '', '.GG....GG.....', '.GGGG..GGGG...', '.GFFFG.GFFFG..', '.GFFFFGGFFFFG.', '.GFFFFFGFFFFFE', '.GFFFFEGFFFFE.', '.GFFFE.GFFFE..', '.GFEE..GFEE...', '.EE....EE.....'] },
   fart4: { rows: ['', '', 'GG...GG...GG..', 'GFG..GFG..GFG.', 'GFFG.GFFG.GFFG', 'GFFFGGFFFGGFFF', 'GFFFEGFFFEGFFE', 'GFFE.GFFE.GFFE', 'GFE..GFE..GFE.', 'EE...EE...EE..'] },
   meny: { rows: ['', '.GGGGGGGGGGGG.', '.GFFFFFFFFFFE.', '.EEEEEEEEEEEH.', '..............', '.GGGGGGGGGGGG.', '.GFFFFFFFFFFE.', '.EEEEEEEEEEEH.', '..............', '.GGGGGGGGGGGG.', '.GFFFFFFFFFFE.', '.EEEEEEEEEEEH.'] },
-  ljud: { rows: ['', '.....GF....C..', '....GFF.....C.', '...GFFF..C..C.', 'GGGFFFF...C..C', 'GFFFFFF...C..C', 'GFFFFFE...C..C', 'GFFFFFE...C..C', 'EEEFFFE...C..C', '...EFFE..C..C.', '....EFE.....C.', '.....EE....C..'] },
+  ljud: { rows: ['..............', '.....GF.......', '....GFF.......', '...GFFF.......', 'GGGFFFF.......', 'GFFFFFF.......', 'GFFFFFE.......', 'GFFFFFE.......', 'EEEFFFE.......', '...EFFE.......', '....EFE.......', '.....EE.......'],
+    after: { rows: ['', '............X...', '.............X..', '..........X...X.', '...........X..X.', '...........X...X', '...........X...X', '...........X...X', '...........X...X', '...........X...X', '...........X..X.', '..........X...X.', '.............X..', '............X...'], map: {} } },
   'ljud-av': { rows: ['', '.....GF.......', '....GFF.......', '...GFFF.......', 'GGGFFFF.TT..TT', 'GFFFFFF..TTTT.', 'GFFFFFE...TT..', 'GFFFFFE..STTS.', 'EEEFFFE.SS..SS', '...EFFE.......', '....EFE.......', '.....EE.......'] },
   musik: { rows: ['.....CCCCCCCC.', '.....DDCCCCBB.', '.....CCCCBBBB.', '.....CB....CB.', '.....CB....CB.', '.....CB....CB.', '.....CB....CB.', '.....CB....CB.', '..DCCCB.DCCCB.', '.DCCCBB.CCCBB.', '.CCCBB..CBBB..', '..BBB.........'] },
-  kryss: { rows: ['', '.UU......UT...'.slice(0, 14), '.UTT....UTTS..', '..TTT..TTTS...', '...TTTTTTS....', '....TTTTS.....', '....TTTTS.....', '...TTTTTTS....', '..TTTS.TTTS...', '.TTTS...TTTS..', '.TTS.....TSS..', '..S.......S...'] },
+  kryss: { rows: ['', '.UU......UT..', '.UTT....UTTS..', '..TTT..TTTS...', '...TTTTTTS....', '....TTTTS.....', '....TTTTS.....', '...TTTTTTS....', '..TTTS.TTTS...', '.TTTS...TTTS..', '.TTS.....TSS..', '..S.......S...'] },
   bock: { rows: ['', '............kj', '...........kjj', '..........kjjh', '.........kjjh.', '.kk.....kjjh..', 'kjjj...kjjh...', '.jjjj.kjjh....', '..hjjkjjh.....', '...hjjjh......', '....hhg.......', '.....g........'] },
   ner: { rows: ['', '.....GGFE.....', '.....GFFE.....', '.....GFFE.....', '.....GFFE.....', '.....GFFE.....', '.GGGGGFFEEEEE.', '..GFFFFFFFFE..', '...GFFFFFFE...', '....GFFFFE....', '.....GFFE.....', '......EE......'] },
   upp: { rows: ['', '......GG......', '.....GFFE.....', '....GFFFFE....', '...GFFFFFFE...', '..GFFFFFFFFE..', '.EEEEGFFEEEEE.', '.....GFFE.....', '.....GFFE.....', '.....GFFE.....', '.....GFFE.....', '.....EEEE.....'] },
@@ -101,7 +104,7 @@ const ART = {
   hoger: { rows: ['', '......GG......', '......GFG.....', '......GFFG....', '......GFFFG...', '.GGGGGGFFFFG..', '.GFFFFFFFFFFE.', '.GFFFFFFFFFFE.', '.EEEEEEFFFFE..', '......GFFFE...', '......GFFE....', '......GFE.....', '......EE......'] },
   flytt: { rows: ['......TT......', '....TTUTTS....', '...TTGGGTSS...', '...TTGGFTSS...', '...STTTTSSR...', '....STTSSR....', '.....STSR.....', '......SR......', '..............', '.ii......ii...', 'iu........uii.', '.uy.ii.ii..uy.', '..uiuuyuuiiy..'] },
   las: { rows: ['....wwwwv.....', '...wv...vm....', '..wv.....vm...', '..wv.....vm...', '..wv.....vm...', '.ooiiiiiiiuu..', '.oiiiiiiiiuy..', '.oiiiXXiiiuy..', '.oiiiXXiiiuy..', '.oiiiiXiiiuy..', '.oiiiXXiiiuy..', '.iiiiiiiiuuy..', '.uuuuuuuyyyy..'] },
-  fro: { rows: ['..GGGGGGGGGE..', '..EGEGEGEGEH..', '..CCCCCCCCCB..', '..CGGGGGGGFB..', '..CGkj.jkGFB..'.replace('.j', 'Gj'), '..CGjjhjjGFB..', '..CGGjhjGGFB..', '..CGGGhGGGFB..', '..CGbbhbbGFB..', '..CGGbbbGGFB..', '..CCCCCCCCBB..', '..BBBBBBBBBA..', '..............', '.Q..Q..Q......'] },
+  fro: { rows: ['..GGGGGGGGGE..', '..EGEGEGEGEH..', '..CCCCCCCCCB..', '..CGGGGGGGFB..', '..CGkjGjkGFB..', '..CGjjhjjGFB..', '..CGGjhjGGFB..', '..CGGGhGGGFB..', '..CGbbhbbGFB..', '..CGGbbbGGFB..', '..CCCCCCCCBB..', '..BBBBBBBBBA..', '..............', '.Q..Q..Q......'] },
   dela: { rows: ['', '.........CCC..', '........CDCCB.', '........CCCBB.', '......FEBBBB..', '..CCCFFE.BB...', '.CDCCBE.......', '.CCCBB........', '..BBBFE.CCC...', '.....FFCDCCB..', '......ECCCBB..', '.......CBBBB..', '........BBB...'] },
   hjarta: { rows: ['', '..TTT....TTT..', '.TUUTT..TTTTS.', 'TUUTTTTTTTTTSS', 'TUTTTTTTTTTTSS', 'TTTTTTTTTTTTSS', 'STTTTTTTTTTSSR', '.STTTTTTTTSSR.', '..STTTTTTSSR..', '...STTTTSSR...', '....STTSSR....', '.....SSSR.....', '......SR......'] },
   hus: { rows: ['...........m..', '......YQ...m..', '.....YYQQ..m..', '....YYQQQQ.m..', '...YYQQQQQQm..', '..YYQQQQQQQQ..', '.YYQQQQQQQQQZ.', 'YYQQQQQQQQQQZZ', '.ZWWWWWWWWWVZ.', '..W44WTSW44V..', '..W43WTSW43V..', '..WWWWTSWWWV..', '..WWWWTSWWWV..', '..ssssRRssss..'] },
@@ -178,11 +181,11 @@ const FRAMES = {
       (x, y, l, t, dx, dy) => ([2, 3].includes(worn(x, y, dx, dy)) ? path[1] : path[2]),
       (x, y, l, t, dx, dy) => ([2, 3, 6].includes(worn(x, y, dx, dy)) ? path[3] : cream[1]),
       (x, y, l, t, dx, dy) => (worn(x, y, dx, dy) === 2 ? cream[1] : path[4]),
-    ], 3, (x, y) => (x % 8 === 5 && y % 8 === 3 ? path[4] : cream[2]));
+    ], 3, () => cream[2]);
     return px;
   },
   tra() {
-    const grain = (x, y) => { const g = noise2((x % 8) >> 2, y % 8, 3); return g > 0.72 ? wood[1] : g < 0.12 ? '#6d3e2f' : wood[2]; };
+    const grain = (x, y) => (y % 8 === 4 ? wood[1] : y % 8 === 5 ? mix(wood[2], wood[3], 0.3) : wood[2]);       // board seams
     const px = slab([
       ink,
       (x, y, l, t, dx, dy) => (dy <= dx ? (t ? wood[5] : wood[1]) : l ? wood[4] : wood[2]),
@@ -197,7 +200,7 @@ const FRAMES = {
     return px;
   },
   knapp: () => button(cream[3], wood[5], wood[4], [wood[3], wood[2]], ink, false),
-  'knapp-ned': () => button(cream[3], '#dfb06a', wood[3], [wood[3], wood[2]], ink, true),
+  'knapp-ned': () => button(cream[3], mix(wood[4], wood[5], 0.6), wood[3], [wood[3], wood[2]], ink, true),
   'knapp-gron': () => button(limna[5], limna[3], limna[2], [limna[2], limna[1]], limna[0], false),
   chip: () => slab([wood[1], (x, y, l, t, dx, dy) => (dy <= dx && !t ? cream[1] : cream[3])], 3, () => cream[2]),
   ruta: () => slab([(x, y, l, t, dx, dy) => (dy <= dx ? (t ? wood[3] : cream[3]) : l ? wood[4] : cream[1]), (x, y, l, t, dx, dy) => (t && dy <= dx ? path[2] : l && dx < dy ? path[3] : path[4])], 1, () => path[4]),

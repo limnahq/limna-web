@@ -33,7 +33,7 @@ export function createCamera(bounds, { reduced = false } = {}) {
     cam.w = w; cam.h = h; cam.dpr = dpr;
     const cssW = w / dpr;
     let lo = 1;
-    while (w / lo > 1040 || h / lo > bounds.h - 16) lo++;
+    while ((w / lo) * (h / lo) > 1.35e6 || h / lo > bounds.h - 16) lo++;    // the farthest view: most of the farm, still quick to draw
     cam.zMin = lo;
     cam.zMax = Math.max(lo + 1, Math.min(lo + 5, Math.floor(Math.min(w, h) / 150)));
     // about 10 tiles across on a phone, just over 20 on a desktop

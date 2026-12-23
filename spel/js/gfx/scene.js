@@ -32,8 +32,8 @@ const PULL = { 'x+': 0, 'y+': 1, 'x-': 2, 'y-': 3 };
 // Things that always stand on the farm: [kind, x, y, hit id]. (x, y) = middle of the footprint.
 const PROPS = [
   ['brygga', JETTY.x, JETTY.y, 'matsticka'],
-  ['skylt', 27.7, 41.7, 'skylt'],
-  ['postlada', 25.4, 42.1, 'postlada'],
+  ['skylt', 23.9, 41.7, 'skylt'],
+  ['postlada', 25.55, 42.15, 'postlada'],
   ['bank', BENCH.x, BENCH.y - 0.12, 'bank'],
   ['vattenpost', 27.35, 30.5, 'vattenpost'],
 ];
@@ -81,13 +81,13 @@ for (const [c, src] of Object.entries(GLYPHS)) {
 }
 const LINE = 12;                                           // two rows of accents, seven of letter, two below, one of air
 const getGlyph = (c) => glyph.get(SAME[c] || c) || (c === ' ' ? null : glyph.get('?'));
-const textWidth = (s) => { let w = 0; for (const c of s) w += c === ' ' ? 3 : getGlyph(c).w + 1; return Math.max(0, w - 1); };
-function putText(px, s, x, y, colour) {
+const textWidth = (s, air = 1) => { let w = 0; for (const c of s) w += c === ' ' ? 3 : getGlyph(c).w + air; return Math.max(0, w - air); };
+function putText(px, s, x, y, colour, air = 1) {
   for (const c of s) {
     if (c === ' ') { x += 3; continue; }
     const q = getGlyph(c);
     q.rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') px.set(x + i, y + q.top + j, typeof colour === 'function' ? colour(q.top + j) : colour); });
-    x += q.w + 1;
+    x += q.w + air;
   }
 }
 const textMemo = new Map();
@@ -97,10 +97,10 @@ function label(s, colour = PAL.cream[3], ink = PAL.ink) {
   let c = textMemo.get(id);
   if (!c) {
     if (textMemo.size > 200) textMemo.clear();
-    const w = textWidth(s), a = new Px(w + 2, LINE + 2);
-    putText(a, s, 1, 1, colour);
+    const w = textWidth(s, 2), a = new Px(w + 2, LINE + 3);
+    putText(a, s, 1, 1, colour, 2);
     a.outline(ink);
-    for (let y = a.h - 1; y > 0; y--) for (let x = a.w - 1; x > 0; x--) if (!a.has(x, y) && a.has(x - 1, y - 1)) a.set(x, y, ink);
+    for (let y = a.h - 1; y > 0; y--) for (let x = 0; x < a.w; x++) if (!a.has(x, y) && a.has(x, y - 1)) a.set(x, y, '#1a183866');
     c = a.toCanvas();
     textMemo.set(id, c);
   }
@@ -418,7 +418,11 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
       c.out += clamp(d, -Math.max(0.35, Math.abs(d) * 6) * dt, Math.max(1.3, d * 5) * dt);   // out goes briskly, back at the pace of the pump
       if (d < -0.0005) c.turn += dt * 7;
       c.on = clamp(c.on + (m.spraying ? dt * 1.4 : -dt * 2.5), 0, 1);
-      if (!m.towed && m.field) placeCart(m, c);
+      if (!m.towed && m.field) {
+        placeCart(m, c);
+        if (c.at !== m.field && !cold && c.rx) for (let i = 0; i < 3; i++) fx.emit('damm', c.rx, c.ry, 0, { n: 3 });   // set down with a thud
+        c.at = m.field;
+      } else c.at = null;
     }
   }
   /** Where the reel stands, where the cart is, and the water. */
@@ -527,10 +531,11 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
   /** Anything on the ground, sorted by depth. x, y in tiles, z in px. */
   function put(s, x, y, z, id, ref, after) {
     const wx = Math.round((x - y) * 16), wy = Math.round((x + y) * 8 - z);
-    if (wx - s.ox > view.x + view.w || wx - s.ox + s.img.width < view.x || wy - s.oy > view.y + view.h || wy - s.oy + s.img.height < view.y) return;
+    if (!seen(s, wx, wy)) return null;
     const e = entry();
     e.k = depth(x, y); e.s = s; e.wx = wx; e.wy = wy; e.z = z; e.id = id; e.ref = ref; e.after = after; e.crop = false; e.house = false;
     list.push(e);
+    return e;
   }
   function air(s, x, y, z, id, ref) {
     const e = entry();
@@ -614,23 +619,22 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     fx.emit('rok', t.x, t.y, -at.y, { small: !cosy });
   }
 
-  function drawHoses(kinds) {
-    for (const m of kinds) {
-      const c = carts.get(m.id);
-      if (!c || c.x === undefined || m.towed || !m.field || c.out < 0.02) continue;
-      const a = iso(c.rx + DX[c.dir] * 0.45, c.ry + DY[c.dir] * 0.45), b = iso(c.x - DX[c.dir] * 0.35, c.y - DY[c.dir] * 0.35), n = Math.abs(b.x - a.x) / 2;
-      for (let i = 0; i <= n; i++) {
-        const sag = Math.round(Math.sin(i * 0.21) * Math.min(1, i / 6, (n - i) / 6));
-        const x = Math.round(near(a.x, b.x, i / n)) - 1, y = Math.round(near(a.y, b.y, i / n)) + sag;
-        g.fillStyle = PAL.ink; g.fillRect(x, y, 2, 2);
-        if (i % 7 !== 3) { g.fillStyle = PAL.limna[3]; g.fillRect(x, y - 1, 2, 1); } else { g.fillStyle = PAL.limna[5]; g.fillRect(x, y - 1, 2, 1); }
-      }
+  // The hose lies between the rows: pieces of a quarter tile, each just in front of its own tile.
+  const hoseArt = [0, 1].map((axis) => [0, 1].map((band) => {
+    const p = new Px(4, 5), c = band ? PAL.limna[5] : PAL.limna[3];
+    for (let i = 0; i < 4; i++) { const y = axis ? 1 - (i >> 1) : i >> 1; p.set(i, y, c).set(i, y + 1, band ? PAL.limna[4] : PAL.limna[2]).set(i, y + 2, PAL.ink); }
+    return p.sprite(2, 2);
+  }));
+  function drawHose(c) {
+    const along = c.dir % 2 === 0, from = 0.5, to = Math.hypot(c.x - c.rx, c.y - c.ry) - 0.3;
+    for (let d = from, i = 0; d < to; d += 0.25, i++) {
+      const x = c.rx + DX[c.dir] * d, y = c.ry + DY[c.dir] * d, e = put(hoseArt[along ? 0 : 1][i % 6 === 3 ? 1 : 0], x, y, 0, null, null);
+      if (e) e.k = Math.floor(x) + Math.floor(y) + 1.02;
     }
   }
   function listMachines() {
     const granne = { id: 'granne', kind: 'kanon', field: 'granne', out: world.neighbour.out, spraying: world.neighbour.spraying };
     const all = [...world.machines, granne];
-    drawHoses(all);
     const taken = new Set();
     for (const m of all) {
       const c = carts.get(m.id), folded = m.kind === 'ramp' ? 'ramp' : 'kanon';
@@ -646,8 +650,10 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
       if (m.towed || !m.field) { const s = veh(folded, m.dir || 0, {}); if (s) put(s, m.x, m.y, 0, 'kanon', m); continue; }
       const reel = veh('vinda', c.dir, { frame: Math.floor(c.turn), variant: c.out > 0.66 ? 0 : c.out > 0.2 ? 1 : 2 });
       if (reel) put(reel, c.rx, c.ry, 0, 'kanon', m);
+      if (c.out > 0.02) drawHose(c);
       const cart = veh(m.kind === 'ramp' ? 'rampvagn' : 'kanonvagn', c.dir, { frame: Math.floor(T * 8) });
-      if (cart) put(cart, c.x, c.y, 0, 'kanon', m);
+      const e = cart && put(cart, c.x, c.y, 0, 'kanon', m);
+      if (e) e.k += 1.05;                                                     // its wheels have flattened the row in front
       if (m.spraying) { const p = iso(c.rx, c.ry); lamp(p.x, p.y - 12, 16, PAL.limna[5], 'lampa', 12); }
     }
     for (const r of rigs.values()) {
@@ -667,7 +673,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
   function listWater() {
     if (world.season === 'vinter') return;
     if (world.buoy && !ambient.buoyHeld) {
-      const blink = T % 3.5 < 0.22, s = veh('boj', 0, { frame: blink ? 4 : Math.floor(T * 1.6) % 4 });
+      const blink = T % 3.5 < 0.22, s = veh('boj', 0, { frame: Math.floor(T * 3), variant: blink ? 1 : 0 });
       if (s) put(s, BUOY_SPOT.x, BUOY_SPOT.y, 0, 'boj', null);
       if (blink) { const p = iso(BUOY_SPOT.x, BUOY_SPOT.y); lamp(p.x, p.y - 14, 26, PAL.limna[5], 'lampa', 14); }
     }
@@ -721,6 +727,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     terrain.drawFields?.(g, view, w, T);
     drawGroundThings(view);
     fx.drawGround(g, view, w);
+    if (selected) { const o = selection(); g.drawImage(o.img, o.x, o.y); }
     const t2 = performance.now();
     listMachines();
     listStill();
@@ -772,13 +779,12 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     const X = (wx) => Math.round((wx - view.x) * z + view.dx), Y = (wy) => Math.round((wy - view.y) * z + view.dy);
     const img = (c, x, y, k) => out.drawImage(c, x, y, c.width * k, c.height * k);
     if (planRoute) drawRoute(X, Y, z, ui, img);
-    if (selected) {
-      const f = fieldById[selected];
-      if (f) {
-        selT += dt;
-        const o = outlineOf(f.rect.w, f.rect.h, reduced ? 1 : [0, 1, 2, 1][Math.floor(selT * 4) % 4]), p = iso(f.rect.x, f.rect.y);
-        img(o.img, X(p.x - o.ox), Y(p.y - o.oy), z);
-      }
+    if (selected) {                                                          // it lies on the ground; at night a copy glows on top
+      const o = selection();
+      selT += dt;
+      out.globalAlpha = 0.18 + night * 0.6;
+      img(o.img, X(o.x), Y(o.y), z);
+      out.globalAlpha = 1;
     }
     for (const m of markers) {
       const f = fieldById[m.field], c = f && plate(m.icon);
@@ -807,7 +813,14 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     drawSays(dt, X, Y, ui, img);
   }
 
+  function selection() {
+    const f = selected === 'granne' ? NEIGHBOUR_FIELD : fieldById[selected], p = iso(f.rect.x, f.rect.y);
+    const o = outlineOf(f.rect.w, f.rect.h, reduced ? 1 : [0, 1, 2, 1][Math.floor(selT * 4) % 4]);
+    return { img: o.img, x: p.x - o.ox, y: p.y - o.oy };
+  }
+
   function drawSays(dt, X, Y, ui, img) {
+    const z0 = view.z;
     tailImg ||= tail();
     const i = cam.insets, d = cam.dpr, L = (i.left + 6) * d, R = cam.w - (i.right + 6) * d, top = (i.top + 6) * d;
     for (const [id, s] of says) {
@@ -821,7 +834,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
       s.box = { x, y, w, h };
       out.globalAlpha = Math.min(grow, s.t > s.life - 0.2 ? (s.life - s.t) / 0.2 : 1);
       img(s.b.img, x, y, ui);
-      const under = Y(p.y) > y + h - 4 * ui, tx = Math.round(clamp(px - 4 * ui, x + 5 * ui, x + w - 14 * ui));
+      const under = Y(p.y) > y + h - 4 * ui && Math.abs(px - clamp(px, L, R)) < 20 * z0, tx = Math.round(clamp(px - 4 * ui, x + 5 * ui, x + w - 14 * ui));
       if (under) img(tailImg, tx, y + h - ui, ui);
       out.globalAlpha = 1;
     }
@@ -832,14 +845,14 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     if (!r.pts) buildRoute(r);
     const shift = reduced ? 0 : Math.floor(T * 7) % 9;
     for (let pass = 0; pass < 2; pass++) for (let i = 0; i < r.dots.length; i++) {
-      if ((i - shift + 900) % 9 > 5) continue;
+      if ((i - shift + 900) % 9 > 4) continue;
       const q = r.dots[i], x = X(q.x), y = Y(q.y);
       if (x < -20 || y < -20 || x > cam.w + 20 || y > cam.h + 20) continue;
       if (!pass) { out.fillStyle = PAL.ink; out.fillRect(x - 2 * z, y - z, 4 * z, 4 * z); } else { out.fillStyle = PAL.cream[3]; out.fillRect(x - z, y, 2 * z, 2 * z); }
     }
     for (const s of r.stops) {
       const c = flag(s.label), p = iso(s.x, s.y);
-      img(c, X(p.x) - 2 * ui + s.shift * ui * 18, Y(p.y) - 25 * ui, ui);
+      img(c, X(p.x) - 2 * ui, Y(p.y) - 25 * ui, ui);
     }
   }
   function buildRoute(r) {
@@ -857,7 +870,8 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
       const old = stops.get(s.field);
       if (old) old.label += '·' + s.n;
       else {
-        const e = { label: String(s.n), x: f.rect.x + f.rect.w / 2, y: f.rect.y + f.rect.h / 2, shift: 0 };
+        // towards the gate, so a marker in the middle of the field stays readable
+        const e = { label: String(s.n), x: near(f.rect.x + f.rect.w / 2, clamp(f.gate.x + 0.5, f.rect.x + 1, f.rect.x + f.rect.w - 1), 0.6), y: near(f.rect.y + f.rect.h / 2, clamp(f.gate.y + 0.5, f.rect.y + 1, f.rect.y + f.rect.h - 1), 0.6) };
         stops.set(s.field, e); r.stops.push(e);
       }
     }
@@ -866,7 +880,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
     for (let i = 1; i < r.pts.length; i++) {
       const a = iso(r.pts[i - 1].x, r.pts[i - 1].y), b = iso(r.pts[i].x, r.pts[i].y), d = Math.hypot(b.x - a.x, b.y - a.y);
       if (d < 0.1) continue;
-      for (; left < d; left += 4.5) r.dots.push({ x: Math.round(near(a.x, b.x, left / d)), y: Math.round(near(a.y, b.y, left / d)) });
+      for (; left < d; left += 2.236) r.dots.push({ x: Math.round(near(a.x, b.x, left / d)), y: Math.round(near(a.y, b.y, left / d)) });
       left -= d;
     }
   }
@@ -1032,7 +1046,7 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
   // ---- API --------------------------------------------------------------------------------------------
   return {
     frame, event, focus, stats, cam, fx, traffic, ambient,
-    select(id) { if (id !== selected) { selected = id || null; selT = 0; } },
+    select(id) { if (id !== selected) { selected = id && (fieldById[id] || id === 'granne') ? id : null; selT = 0; } },
     setPlanRoute(l, machine) { planRoute = l && l.length ? { list: l, machine } : null; },
     setMarkers(l) { markers = (l || []).map((m) => ({ ...m })); },
     setInsets(i) { Object.assign(cam.insets, { top: 0, right: 0, bottom: 0, left: 0 }, i); },

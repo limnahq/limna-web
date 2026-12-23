@@ -9,7 +9,7 @@ import { SR, Tape, ring, rng, hz } from './dsp.js';
 import { RIVER, POND, YARD, FIELDS, NEIGHBOUR_FIELD } from '../data/map.js';
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const ramp = (x, a, b) => clamp((x - a) / (b - a));
+const ramp = (x, a, b) => clamp((x - a) / (b - a));      // also downhill, when b < a
 
 // ---- loops -------------------------------------------------------------------
 
@@ -136,8 +136,13 @@ export class Ambience {
   }
 
   scene(world, view) {
-    const v = view || {}, w = world || {};
+    let v = view || {};
+    const w = world || {};
     if (!world && !view) { this.s = null; this.mix(); return; }
+    if (v.z && v.w) {                       // the scene's own camera: world pixels, device pixels per art pixel
+      const across = v.w / v.z / 32;        // tiles on screen
+      v = { x: v.x / 32 + v.y / 16, y: v.y / 16 - v.x / 32, r: Math.max(7, across * 0.75), zoom: 1 + 3 * ramp(across, 40, 10) };
+    }
     const zoom = v.zoom ?? 2;
     this.view = { x: v.x ?? 27, y: v.y ?? 26, r: v.r ?? clamp(44 / zoom, 9, 40), near: 0.6 + 0.4 * ramp(zoom, 1, 4) };
     const we = w.weather || {}, h = v.hour ?? w.hour ?? 12, winter = w.season === 'vinter';

@@ -190,7 +190,7 @@ export function mount(root, game) {
 
   // left sign: the pond
   const pondArt = makeCanvas(32, 19), pondNum = el('b.pf-siffra'), pondUnit = el('span.hud-enhet', {}, 'givor'), trend = ic('ner', 1, 'hud-trend');
-  const pond = el('button.hud-skylt.hud-damm', { type: 'button', 'data-tips': 'damm', onclick: () => { play(game, 'knapp'); game.scene.focus({ pond: true }); } },
+  const pond = el('button.hud-skylt.hud-damm', { type: 'button', 'data-tips': 'damm', onclick: () => { play(game, 'klick'); game.scene.focus({ pond: true }); } },
     pondArt, el('span.hud-damm-tal', {}, el('span.hud-damm-rad', {}, pondNum, trend), pondUnit));
 
   // middle sign: time, wind, coffee
@@ -198,7 +198,7 @@ export function mount(root, game) {
   const windIc = ic('vind', 1), wind = el('span.pf-siffra'), windBox = el('span.hud-vind', {}, windIc, wind), cups = el('span.hud-kaffe', { role: 'img' });
   const time = el('div.hud-skylt.hud-tid', {}, el('div.hud-rad', {}, day, clock, month), el('div.hud-rad', {}, windBox, cups));
 
-  const menu = el('button.hud-skylt.hud-meny', { type: 'button', 'aria-label': 'Meny', onclick: () => { play(game, 'knapp'); game.emit('visa', 'meny'); } }, ic('meny', 2));
+  const menu = el('button.hud-skylt.hud-meny', { type: 'button', 'aria-label': 'Meny', onclick: () => { play(game, 'klick'); game.emit('visa', 'meny'); } }, ic('meny', 2));
 
   const moneyT = el('span.pf-siffra'), dropsT = el('span.pf-siffra');
   const purse = el('div.hud-smatt', {}, el('span.hud-lapp', { title: 'Pengar' }, ic('kr', 1), moneyT), el('span.hud-lapp', { title: 'Droppar' }, ic('droppe', 1), dropsT));
@@ -212,7 +212,7 @@ export function mount(root, game) {
   // bottom: what is happening, speed, plan
   const now = el('p.hud-nu');
   const speeds = [[0, 'paus', 'Paus'], [1, 'fart1', 'Vanlig fart'], [2, 'fart2', 'Dubbel fart'], [4, 'fart4', 'Fyrdubbel fart']].map(([n, i, label]) => {
-    const b = el('button.pf-knapp.pf-knapp-liten', { type: 'button', 'aria-label': label, 'data-fart': n, onclick: () => { play(game, 'knapp'); game.setSpeed(n === 0 && game.speed === 0 ? last || 1 : n); refresh(); } }, ic(i, 2));
+    const b = el('button.pf-knapp.pf-knapp-liten', { type: 'button', 'aria-label': label, 'data-fart': n, onclick: () => { play(game, 'klick'); game.setSpeed(n === 0 && game.speed === 0 ? last || 1 : n); refresh(); } }, ic(i, 2));
     return b;
   });
   let last = 1;
@@ -272,6 +272,7 @@ export function mount(root, game) {
     const r = time.getBoundingClientRect();
     setInset(game, 'hud', { top: r.bottom + 4 });
   }
+  for (const t of ['change', 'phase', 'fart']) game.on(t, refresh);
   setInterval(() => { beat++; if (!document.hidden && game.state) refresh(); }, 120);
   refresh();
   return { refresh };

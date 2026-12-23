@@ -12,6 +12,7 @@
 //   'ramp'             x, y = middle of the boom, dir = the way it travels, width = tiles (default 5).
 //   'dropp'            x, y, w, h = the field rect in tiles.
 //   Stop calling it (or active: false) and the water already in the air finishes its flight.
+//   fx.drawJet(g, id, view) between the sprites is optional: use it when a house stands in front of the water.
 //   fx.jetAngle(id) -> tile-space angle of the nozzle right now, or null: turn the gun sprite with it.
 //   fx.wetAt(x, y, r = 0.6) -> true when a jet is landing near that tile: cars that drive through get 'stank'.
 //
@@ -23,6 +24,7 @@
 //   Lights only show when it is dark, so it is fine to pass them always.
 import { Px, makeCanvas, noise2, vnoise, bayer } from './px.js';
 import { PAL, mix } from './palette.js';
+import { scatter, prop } from './nature.js';
 import { MAP_W, MAP_H, groundAt, POND, RIVER } from '../data/map.js';
 
 const { sin, cos, floor, round, min, max, abs, PI, hypot, sqrt } = Math;
@@ -87,7 +89,8 @@ function light(hour, world) {
   L.night = lerp(p[3], q[3], t); L.sun = lerp(p[4], q[4], t);
   const storm = w.storm ? 1 : 0;
   const dull = L.dull = clamp((max(0, (w.cloud || 0) - 0.35) / 0.65) * 0.6 + (w.rain || 0) * 0.4 + storm * 0.25);
-  const lum = (L.mr * 0.35 + L.mg * 0.45 + L.mb * 0.2) * (1 - 0.13 * dull * (1 - L.night) - 0.12 * storm), k = dull * 0.75;
+  const winter = keys === WINTER;
+  const lum = (L.mr * 0.35 + L.mg * 0.45 + L.mb * 0.2) * (1 - (winter ? 0.05 : 0.13) * dull * (1 - L.night) - 0.12 * storm), k = dull * (winter ? 0.35 : 0.75);
   const nb = L.night;
   L.mr = lerp(L.mr, lum * (0.88 - 0.1 * nb), k); L.mg = lerp(L.mg, lum * (0.97 + 0.05 * nb), k); L.mb = lerp(L.mb, min(255, lum * (1.1 + 0.42 * nb)), k);
   const a = 1 - dull * 0.8;
@@ -171,6 +174,11 @@ const crowns = () => made('krona', () => {
   return [art(['.w.', 'awa'], l, null), art(['w...w', '.b.b.', '.awa.'], l, null), art(['w.....b', '.......', '.a...a.'], l, null)];
 });
 
+const drops = () => made('droppar', () => {
+  const l = { a: PAL.water[5], b: PAL.blue[4], c: PAL.blue[3], w: PAL.white[5], d: PAL.blue[2] };
+  return [art(['b'], l, null), art(['a', 'c'], l, null), art(['.b.', 'wbc', 'bcd', '.d.'], l, null)];
+});
+
 // lumpy puffs: PUFF_R sizes x 4 levels of dissolving
 const PUFFS = { damm: PAL.path.slice(1, 5), jord: PAL.soilDry.slice(1, 5), rok: PAL.white.slice(1, 5), avgas: PAL.stone.slice(1, 5), sno: PAL.white.slice(2, 6) };
 const PUFF_R = [1.5, 2.2, 3, 4, 5, 6.2, 7.5];
@@ -185,7 +193,7 @@ const puffs = (c) => made('puff' + c, () => {
         const a = k * 1.7 + s * 2.1;
         d = min(d, hypot(dx - cos(a) * r * 0.55, dy - sin(a) * r * 0.45) / (r * 0.58));
       }
-      if (d > 1 || bayer(x, y) < lvl * 0.2 + d * lvl * 0.13) continue;
+      if (d > 1 || (lvl && vnoise(x + s * 9, y, 2.3, 30 + s) * 0.8 + noise2(x, y, 31) * 0.2 < lvl * 0.15 + d * lvl * 0.13)) continue;   // falls apart in lumps, not in a grid
       const s2 = (dx * 0.7 + dy) / r;
       p.set(x, y, s2 < -0.45 ? col[3] : s2 < 0.28 ? col[2] : s2 < 0.75 ? col[1] : col[r < 3 ? 1 : 0]);
     }
@@ -349,7 +357,18 @@ const places = () => made('platser', () => {
   for (let i = 0; i + 1 < RIVER.pts.length; i++) { const [ax, ay] = RIVER.pts[i], [bx, by] = RIVER.pts[i + 1]; bank(ax, ay + 1); bank((ax + bx) / 2, (ay + by) / 2 + 1); }
   bank(POND.cx - 3, POND.cy); bank(POND.cx + 2, POND.cy + 2); bank(POND.cx + 4, POND.cy - 2); bank(POND.cx, POND.cy + 4);
   for (let i = 0; i < 26; i++) bank(hh(i * 3 + 1) * MAP_W, 14 + hh(i * 3 + 2) * (MAP_H - 12));
-  return { pud, worm, fog, low: (RIVER.pts.length - 1) * 2 + 4 };
+  // a glow-worm behind a tree or a house would look like a firefly in the crown, so those are left out
+  const tall = [];
+  for (const t of scatter()) { const s = prop(t.kind, { v: t.v }); if (s.img.height > 26) tall.push((t.x - t.y) * 16, (t.x + t.y) * 8, s.img.width * 0.42, s.oy); }
+  const hidden = (x, y) => {
+    for (let i = 0; i < tall.length; i += 4) if (y < tall[i + 1] && y > tall[i + 1] - tall[i + 3] && abs(x - tall[i]) < tall[i + 2]) return true;
+    const tx = floor(x / 32 + y / 16), ty = floor(y / 16 - x / 32);
+    for (let k = 1; k < 5; k++) if (groundAt(tx + k, ty + k) === 'hus' || groundAt(tx + k - 1, ty + k) === 'hus' || groundAt(tx + k, ty + k - 1) === 'hus') return true;
+    return false;
+  };
+  const free = [];
+  for (let i = 0; i < worm.length; i += 3) if (!hidden(worm[i], worm[i + 1])) free.push(worm[i], worm[i + 1], worm[i + 2]);
+  return { pud, worm: free, fog, low: (RIVER.pts.length - 1) * 2 + 4 };
 });
 
 // ---- particles -------------------------------------------------------------------------
@@ -521,14 +540,14 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
 
   // ---- water jets ------------------------------------------------------------------------
   const jets = new Map();
-  const RANGE = 3.8, FLIGHT = 0.74, ARC = 29, BEAT = 5, PERIOD = 7.2, PUSH = 1.9;
+  const RANGE = 3.8, FLIGHT = 0.74, ARC = 31, BEAT = 5, PERIOD = 7.2, PUSH = 1.9;
   function jet(id, o) {
     let j = jets.get(id);
     if (!j) {
       if (o.active === false) return;
       const s = (jets.size * 0.37) % 1;
       jets.set(id, j = { id, kind: '', on: false, x: 0, y: 0, z: 14, dir: 0, sweep: PI * 0.94, range: RANGE, width: 5, w: 6, h: 6, power: 1, wind: null, pw: 0, clock: s * PERIOD, acc: 0, n: 0, head: 0, land: 0,
-        hist: new Float32Array(HIST * F), ang: 0, mist: 0, bow: 0, bx: 0, by: 0, lx: 0, ly: 0 });
+        hist: new Float32Array(HIST * F), ang: 0, drawn: -1, mist: 0, bow: 0, bx: 0, by: 0, lx: 0, ly: 0 });
     }
     j.kind = o.kind || 'kanon'; j.on = o.active !== false;
     j.x = o.x; j.y = o.y; j.z = o.z ?? (j.kind === 'ramp' ? 11 : 14); j.dir = o.dir || 0;
@@ -581,7 +600,7 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
     if (!j.lx && !j.ly) { j.bx = PX; j.by = PY; }
     j.lx = PX; j.ly = PY;
     if (n % 3 === 0) ring(x, y, r1 > 0.7 ? 0 : 1);
-    if (n % 3 === 1) crown(x, y);
+    if (n % 2) crown(x, y);
     if (n % (reduced ? 12 : 4) === 0) {                                        // and bounces off leaves and soil
       const i = spawn(PIX, x, y, 1, j.hist[q + 2] * (0.6 + r1) + (r2 - 0.5) * 30, j.hist[q + 3] * 0.8, 40 + r2 * 45, 0.5);
       G[i] = 300; A[i] = 1; C[i] = WATER[n % 3];
@@ -600,6 +619,8 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
         j.mist -= 0.022;
         const t = (rnd() - 0.5) * j.width, b = (rnd() - 0.5) * 0.9, x = j.x + px * t + py * b, y = j.y + py * t - px * b;
         ring((x - y) * 16 + wnd * 0.5, (x + y) * 8, 1);
+        if (rnd() < 0.45) crown((x - y) * 16 + wnd * 0.5, (x + y) * 8 - 1);
+        if (rnd() < 0.05) { const i = spawn(MIST, (x - y) * 16, (x + y) * 8, 3, 0, 0, 5, 1.2); A[i] = 1; B[i] = 5; }
       }
     } else while (j.mist > 0.05) {
       j.mist -= 0.05;
@@ -611,7 +632,7 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
   // scratch for one jet: positions are worked out once, then drawn in colour passes
   const QN = HIST * 5, QX = new Int16Array(QN), QY = new Int16Array(QN), QC = new Uint8Array(QN), QW = new Uint8Array(QN), QH = new Uint8Array(QN);
   const GLX = new Int16Array(300), GLY = new Int16Array(300);                  // glints, drawn again on top of the night
-  let gl = 0, m = 0;
+  let gl = 0, glFrame = -1, m = 0;
   const put = (x, y, w, h, c) => { QX[m] = round(x - w / 2); QY[m] = round(y - h / 2); QW[m] = w; QH[m] = h; QC[m++] = c; };
   function drawCannon(g, j, ox, oy) {
     const wnd = j.wind ?? wind, h = j.hist, f = j.acc / STEP, N = min(j.n, HIST - 2);
@@ -628,9 +649,9 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
         if (r3 >= broken * 0.62) {
           const c = pulse > 0.4 || r4 > 0.75 ? 3 : 2;
           if (u < 0.09) put(x, y, 2, 2, c);
-          else if (u < 0.28) put(x, y, 3, 3, c);
-          else if (u < 0.62) put(x + (r1 - 0.5) * spread, y + (r2 - 0.5) * spread * 0.7, broken < 0.35 ? 4 : r1 > 0.4 ? 3 : 2, r2 > 0.4 ? 3 : 2, c);
-          else put(x + (r1 - 0.5) * spread, y + (r2 - 0.5) * spread * 0.8, r1 > 0.45 ? 2 : 1, 2 + (r2 * 2.6 | 0), c);
+          else if (u < 0.2) put(x, y, 3, 3, c);
+          else if (u < 0.62) put(x + (r1 - 0.5) * spread, y + (r2 - 0.5) * spread * 0.7, broken < 0.3 ? (pulse > 0.55 ? 5 : 4) : r1 > 0.35 ? 4 : 3, broken < 0.3 && pulse > 0.55 ? 4 : 3, c);
+          else put(x + (r1 - 0.5) * spread, y + (r2 - 0.5) * spread * 0.8, r1 > 0.35 ? 2 : r1 > 0.12 ? 1 : 3, 2 + (r2 * 2.6 | 0), c);
         }
         if (u > 0.22) {                                                        // loose drops round the core
           put(x + (r2 - 0.5) * (spread * 2.1 + 5), y + (r4 - 0.42) * (spread * 1.5 + 5), 1, u > 0.65 ? 2 : 1, r2 > 0.55 ? 3 : 1);
@@ -673,40 +694,55 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
       g.fillRect(round(PX + ox) - 1, round(PY + oy), u < 0.6 ? 3 : 2, 1);
     }
   }
+  /** A curtain: flickering sheets of fine spray under the boom, drops in front, a row of splashes at the foot. */
   function drawBoom(g, j, ox, oy) {
-    const wnd = j.wind ?? wind, a = j.dir * PI / 2, px = -sin(a), py = cos(a), n = round(j.width / 0.42), per = reduced ? 5 : 9;
-    for (let i = 0; i <= n; i++) {
-      const t = (i / n - 0.5) * j.width, nx = j.x + px * t, ny = j.y + py * t;
-      const sx = (nx - ny) * 16 + ox, sy = (nx + ny) * 8 + oy;
-      for (let k = 0; k < per; k++) {
-        const s = i * 37 + k * 11, c = j.clock * 2.7 + hh(s), ph = c % 1, cy = floor(c);
-        if (hh(s + cy * 5) > j.pw) continue;
-        const along = (hh(s + cy * 3) - 0.5) * 0.85, back = (hh(s + cy * 7 + 1) - 0.5) * 0.8, e = 1 - (1 - ph) * (1 - ph);
-        const tx = px * along + py * back, ty = py * along - px * back;
-        const x = round(sx + (tx - ty) * 16 * e + wnd * 0.7 * ph * ph), y = round(sy + (tx + ty) * 8 * e - j.z * (1 - ph * ph * 0.9 - ph * 0.1));
-        const w = k % 3;
-        g.globalAlpha = w === 0 ? 0.95 : 0.6; g.fillStyle = w === 0 ? PAL.white[5] : w === 1 ? PAL.water[5] : PAL.blue[4];
-        g.fillRect(x, y, 1, ph > 0.35 ? 2 : 1);
-        if (w === 0 && gl < 260 && k < 4) { GLX[gl] = x; GLY[gl++] = y; }
+    const wnd = j.wind ?? wind, a = j.dir * PI / 2, px = -sin(a), py = cos(a), hw = j.width / 2, pw = j.pw;
+    const ax = (j.x - px * hw - j.y + py * hw) * 16 + ox, ay = (j.x - px * hw + j.y - py * hw) * 8 + oy;
+    const lx = (px - py) * j.width * 16, ly = (px + py) * j.width * 8, w = abs(lx), beat = floor(T * 16);
+    for (let layer = 0; layer < 2; layer++) {
+      const back = layer ? 0.32 : -0.22, bx = (cos(a) - sin(a)) * back * 16 + wnd * 0.6, by = (cos(a) + sin(a)) * back * 8;
+      g.fillStyle = layer ? PAL.water[5] : PAL.blue[4];
+      for (let i = 0; i < w; i++) {
+        const n = hh(i * 7 + beat * 13 + layer * 5) * 0.55 + hh(i * 3 + (beat >> 2) * 7) * 0.45, fan = abs(((i / 6.7) % 1) - 0.5) * 2;   // denser under each nozzle
+        const al = (n - 0.28 + (1 - fan) * 0.12) * pw;
+        if (al < 0.12) continue;
+        const t = i / w, h = j.z - 1, top = floor(h * 0.18 * fan);
+        g.globalAlpha = min(0.78, al * 1.15);
+        g.fillRect(round(ax + lx * t + bx * 0.35), round(ay + ly * t - h + top + by * 0.35), 1, floor(h * 0.5));
+        g.globalAlpha = min(0.62, al * 0.95);
+        g.fillRect(round(ax + lx * t + bx), round(ay + ly * t - h * 0.5 + by), 1, floor(h * 0.5) + 1);
       }
-      g.globalAlpha = j.pw; g.fillStyle = PAL.white[5];
-      g.fillRect(round(sx), round(sy - j.z), 1, 1);
+    }
+    const n = round(j.width / 0.21), per = reduced ? 3 : 6;
+    for (let i = 0; i <= n; i++) {
+      const t = (i / n - 0.5) * j.width, nx = j.x + px * t, ny = j.y + py * t, sx = (nx - ny) * 16 + ox, sy = (nx + ny) * 8 + oy;
+      for (let k = 0; k < per; k++) {
+        const s = i * 37 + k * 11, c = j.clock * 2.9 + hh(s), ph = c % 1, cy = floor(c);
+        if (hh(s + cy * 5) > pw) continue;
+        const along = (hh(s + cy * 3) - 0.5) * 0.7, back = (hh(s + cy * 7 + 1) - 0.5) * 1.3, e = 1 - (1 - ph) * (1 - ph);
+        const tx = px * along + py * back, ty = py * along - px * back;
+        const x = round(sx + (tx - ty) * 16 * e + wnd * 0.8 * ph * ph), y = round(sy + (tx + ty) * 8 * e - j.z * (1 - ph * ph * 0.9 - ph * 0.1)), q = k % 3;
+        g.globalAlpha = q === 2 ? 0.7 : 1; g.fillStyle = q === 0 ? PAL.white[5] : q === 1 ? PAL.water[5] : PAL.blue[3];
+        g.fillRect(x, y, 1, ph > 0.3 ? 2 : 1);
+        if (q === 0 && gl < 300) { GLX[gl] = x; GLY[gl++] = y; }
+      }
+      if (i % 2 === 0) { g.globalAlpha = pw; g.fillStyle = PAL.white[5]; g.fillRect(round(sx), round(sy - j.z), 1, 2); }
     }
     g.globalAlpha = 1;
   }
+  /** Drip: along every row a drop swells, lets go and lands. Few and clear beats many and tiny. */
   function drawDrip(g, j, ox, oy) {
-    const rows = round(j.h * 2), per = reduced ? 2 : 4;
+    const rows = round(j.h * 2), per = round(j.w * (reduced ? 0.25 : 0.5)), d = drops();
     for (let r = 0; r < rows; r++) for (let k = 0; k < per; k++) {
-      const s = r * 53 + k * 19, c = j.clock * 1.1 + hh(s), ph = c % 1, cy = floor(c);
-      const x = j.x + hh(s + cy * 9) * j.w, y = j.y + r / 2 + 0.25;
+      const s = r * 53 + k * 19, c = j.clock * 0.95 + hh(s), ph = c % 1, cy = floor(c);
+      if (ph > 0.62 || hh(s + cy * 3) > j.pw) continue;
+      const x = j.x + ((k + hh(s + cy * 9)) / per) * j.w, y = j.y + r / 2 + 0.25;
       const sx = round((x - y) * 16 + ox), sy = round((x + y) * 8 + oy);
-      if (ph > 0.6) continue;
-      const fall = ph < 0.3 ? 0 : round((ph - 0.3) * (ph - 0.3) * 55);
-      g.globalAlpha = j.pw; g.fillStyle = ph < 0.12 ? PAL.water[5] : PAL.blue[3];
-      g.fillRect(sx, sy - 5 + fall, 1, 2);
-      g.fillStyle = PAL.white[5]; g.fillRect(sx, sy - 5 + fall, 1, 1);
+      if (ph > 0.52) { g.drawImage(crowns()[ph > 0.57 ? 1 : 0], sx - 2, sy - 3); continue; }
+      const fall = ph < 0.26 ? 0 : (ph - 0.26) * (ph - 0.26) * 125, m = d[ph < 0.07 ? 0 : ph < 0.15 ? 1 : 2];
+      g.drawImage(m, sx - (m.width >> 1), round(sy - 9 + fall) - (m.height >> 1));
+      if (gl < 300) { GLX[gl] = sx; GLY[gl++] = round(sy - 9 + fall); }
     }
-    g.globalAlpha = 1;
   }
 
   // ---- weather state ---------------------------------------------------------------------
@@ -828,7 +864,7 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
       case PIX: g.fillStyle = C[i]; g.fillRect(x, y, A[i], A[i] > 1 && t < 0.7 ? 2 : 1); break;
       case PUFF: {
         const s = min(PUFF_R.length - 1, round(lerp(A[i], B[i], sqrt(t)))), l = t < 0.35 ? 0 : t < 0.58 ? 1 : t < 0.8 ? 2 : 3, m = S[i][s * 4 + l];
-        g.globalAlpha = 0.9 - t * 0.35; g.drawImage(m, x - (m.width >> 1), y - (m.height >> 1)); g.globalAlpha = 1;
+        g.globalAlpha = 0.9 - t * 0.5; g.drawImage(m, x - (m.width >> 1), y - (m.height >> 1)); g.globalAlpha = 1;
         break;
       }
       case MIST: {
@@ -939,10 +975,19 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
   }
 
   // ---- above the sprites ------------------------------------------------------------------
+  const water = (g, j) => (j.kind === 'ramp' ? drawBoom : j.kind === 'dropp' ? drawDrip : drawCannon)(g, j, OX, OY);
+  /** Optional: draw one jet now, among the sprites, so that a house in front can cover it. drawAir then leaves it out. */
+  function drawJet(g, id, v) {
+    const j = jets.get(id);
+    if (!j || j.drawn === frame) return;
+    if (glFrame !== frame) { gl = 0; glFrame = frame; }
+    begin(g, v); water(g, j); g.restore();
+    j.drawn = frame;
+  }
   function drawAir(g, v, world) {
     begin(g, v);
     const vw = view.w, vh = view.h, hour = world ? world.hour : 12;
-    gl = 0;
+    if (glFrame !== frame) { gl = 0; glFrame = frame; }
     if (cloudsOver) drawClouds(g, vw, vh);
     drawFog(g, vw, vh, hour);
     for (const j of jets.values()) if (j.bow > 0.04 && j.kind === 'kanon') {
@@ -950,7 +995,7 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
       if (f > 0.02) { g.globalAlpha = f; g.drawImage(m, round(j.bx + OX) - 27, round(j.by + OY) - 31); }
     }
     g.globalAlpha = 1;
-    for (const j of jets.values()) (j.kind === 'ramp' ? drawBoom : j.kind === 'dropp' ? drawDrip : drawCannon)(g, j, OX, OY);
+    for (const j of jets.values()) if (j.drawn !== frame) water(g, j);
     const cf = crowns();
     for (let i = 0; i < 64; i++) {
       const a = max(0, T - CNT[i]) / 0.24;           // the clock is a double, the table is not
@@ -1026,14 +1071,16 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
     g.globalAlpha = 1;
   }
   function drawSnow(g, vw, vh) {
-    const n = min(300, vw * vh / 420 * rain) * few | 0, dw = vw + 20, dh = vh + 12;
+    const n = min(420, vw * vh / 260 * sqrt(rain)) * few | 0, dw = vw + 20, dh = vh + 12;
     g.fillStyle = PAL.white[5];
     for (let i = 0; i < n; i++) {
       const l = i % 4, f = T * (13 + l * 7) + hh(i * 3) * dh + OY, cy = floor(f / dh), y = floor(f - cy * dh) - 6;
       const x = floor(mod(hh(i * 7 + cy * 31) * dw + T * wind * 5 + sin(T * (0.8 + hh(i)) + i) * 7 + OX, dw)) - 10;
       g.globalAlpha = l === 0 ? 0.6 : 0.95;
-      if (l === 3) { g.fillRect(x, y, 2, 2); } else g.fillRect(x, y, 1, 1);
-      if (i % 23 === 0) { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); }
+      if (l > 1) {                                                              // big flakes carry their own shade, or they drown in the snow on the ground
+        g.fillStyle = PAL.blue[4]; g.fillRect(x + 1, y + 1, l - 1, l - 1); g.fillStyle = PAL.white[5];
+        g.fillRect(x, y, l - 1, l - 1);
+      } else g.fillRect(x, y, 1, 1);
     }
     g.globalAlpha = 1;
   }
@@ -1089,7 +1136,7 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
       }
     }
 
-    if (L.dull > 0.05) { g.globalAlpha = L.dull * 0.2 * (1 - n * 0.7); g.fillStyle = '#8b9db4'; g.fillRect(0, 0, w, h); g.globalAlpha = 1; }   // greyer, not darker
+    if (L.dull > 0.05 && !snow) { g.globalAlpha = L.dull * 0.2 * (1 - n * 0.7); g.fillStyle = '#8b9db4'; g.fillRect(0, 0, w, h); g.globalAlpha = 1; }   // greyer, not darker
     const mul = hex(L.mr, L.mg, L.mb), dark = n > 0.05 && (lights.length > 0 || jets.size > 0);
     g.globalCompositeOperation = 'multiply';
     if (dark) {                                                                // lamps lift the dark in a light map, so lit things get their own colours back
@@ -1152,7 +1199,7 @@ export function createFx({ reduced = false, cloudsOver = true } = {}) {
   }
 
   return {
-    update, emit, jet, drawGround, drawAir, drawScreen,
+    update, emit, jet, drawJet, drawGround, drawAir, drawScreen,
     jetAngle(id) { const j = jets.get(id); return j && j.kind === 'kanon' ? j.ang : null; },
     wetAt(x, y, r = 0.6) {
       const sx = (x - y) * 16, sy = (x + y) * 8;

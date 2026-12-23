@@ -210,14 +210,16 @@ export function createMockGame(scen, canvas) {
     log: [], audio: { unlock() {}, play(n) { game.log.push('ljud:' + n); }, setScene() {}, setMuted() {}, muted: false, setVolume() {} },
     get paused() { return holds.size > 0 || game.speed === 0; },
     setSpeed(n) { game.speed = n; game.emit('change'); }, hold(r) { holds.add(r); }, release(r) { holds.delete(r); }, holds,
-    do(name, ...a) { const before = game.state.phase, r = cmd[name](game.state, ...a); game.log.push('do:' + name + ':' + JSON.stringify(a)); game.emit('change'); if (game.state.phase !== before) game.emit('phase', game.state.phase); return r; },
+    do(name, ...a) { const before = game.state.phase, r = cmd[name](game.state, ...a); game.log.push('do:' + name + ':' + JSON.stringify(a)); game.emit('change'); if (game.state.phase !== before) game.emit('phase', { from: before, to: game.state.phase }); return r; },
     on(t, fn) { (on[t] ||= []).push(fn); }, emit(t, d) { game.log.push('emit:' + t + (typeof d === 'string' ? ':' + d : '')); (on[t] || []).forEach((f) => f(d)); },
-    start() {}, quit() {}, resume() {}, hasSave: false,
+    harvest(id) { const r = game.do('harvest', id); if (r.ok) game.emit('event', { type: 'skordad', field: id, ...r.result }); },
+    start() {}, quit() { game.state = null; holds.clear(); game.emit('phase', { from: null, to: 'titel' }); }, resume() {}, hasSave: false,
   };
   game.scene = createMockScene(canvas, { onTap: (h) => game.emit('tap', h) });
   let last = performance.now(), prevH = 5;
   (function tick(t) {
     const dt = Math.min(.1, (t - last) / 1000), st = game.state; last = t;
+    if (!st) { requestAnimationFrame(tick); return; }
     if (st.phase === 'spel' && !game.paused) {
       const night = st.hour >= 21 || st.hour < 5;
       st.hour += dt * game.speed * (night ? 1.33 : 5);
@@ -230,7 +232,7 @@ export function createMockGame(scen, canvas) {
         st.pond = Math.max(0, Math.min(st.cap, st.pond + (had ? -Object.values(f.cells).reduce((s, c) => s + c[n].mm, 0) / 20 * 1.12 : 1)));
         st.night++;
         game.emit('event', { type: 'gryning' });
-        if (st.night > 6) { st.night = 0; st.week = Math.min(3, st.week + 1); st.plan = nights(); st.phase = 'plan'; game.emit('event', { type: 'vecka-slut' }); game.emit('phase', 'plan'); }
+        if (st.night > 6) { st.night = 0; st.week = Math.min(3, st.week + 1); st.plan = nights(); st.phase = 'plan'; game.emit('event', { type: 'vecka-slut' }); game.emit('phase', { from: 'spel', to: 'plan' }); }
       }
     }
     prevH = st.hour;

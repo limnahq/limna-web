@@ -6,7 +6,7 @@
 //                                       delay s; skord: step 0..n; tuta: variant 'epa' | 'bil'; sag: who, char | text
 //   audio.music(mood | null)            titel plan vecka-dag vecka-natt torka vinter fest,
 //                                       or 'vecka': follows the clock and the drought of the last scene() by itself
-//   audio.scene(world | null, view?)    ~5 times a second. view = { x, y (tile in the middle), zoom (1..4), r? (tiles to the edge) };
+//   audio.scene(world | null, view?)    ~5 times a second. view = scene.cam, or { x, y (tile in the middle), zoom (1..4), r? (tiles to the edge) };
 //                                       jets, tractors, rain, wind, night in view win over what the world says. null = silence
 //   audio.event(simEvent)               optional: plays what belongs to a sim event
 //   audio.setVolume({ ljud, musik })    0..1 each

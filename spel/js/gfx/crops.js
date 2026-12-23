@@ -35,7 +35,7 @@ const GREEN = {
 };
 const WILT = [wood[0], dryR[0], dryR[1], dryR[2], dryR[3], dryR[4]];
 const greens = (crop, dry) => dry === 2 ? WILT.map((c, i) => mix(c, GREEN[crop][i], 0.12))
-  : dry === 1 ? GREEN[crop].map((c, i) => mix(c, WILT[i], 0.42)) : GREEN[crop];
+  : dry === 1 ? GREEN[crop].map((c, i) => mix(c, WILT[i], 0.5)) : GREEN[crop];
 
 // ---- drawing helpers -------------------------------------------------------
 const T = (A, k) => A[Math.max(0, Math.min(5, Math.round(k)))];
@@ -55,21 +55,6 @@ function stamp(px, rows, x, y, A, B, { bend = 0, tone = 0, split = 0.45, edge = 
       else if (edge && (at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1)) && (px.get(x0 + i + k, y0 + j) >>> 24) === 255) px.set(x0 + i + k, y0 + j, edge);
     }
   }
-}
-/** Pixels along a curve from (x, y), rising h and ending dx to the side. arch > 1 lets the tip hang below the top of the curve. */
-function curve(x, y, dx, h, arch) {
-  const pts = [], n = 40, cx = x + dx * 0.15, cy = y - h * arch;
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t;
-    const X = Math.round(a * x + b * cx + c * (x + dx)), Y = Math.round(a * y + b * cy + c * (y - h));
-    const p = pts[pts.length - 1];
-    if (!p || p[0] !== X || p[1] !== Y) {
-      const q = pts[pts.length - 2];                      // no elbows: a 1 px line, not a staircase
-      if (q && Math.abs(q[0] - X) <= 1 && Math.abs(q[1] - Y) <= 1) pts.pop();
-      pts.push([X, Y]);
-    }
-  }
-  return pts;
 }
 /** Draw one plant on its own layer, line it in its own dark tone, then put it in the tile. */
 function plant(px, line, draw) {
@@ -143,11 +128,6 @@ const FERN = {
 };
 // Big glossy leaves with a pale midrib.
 const BEET = {
-  up: [['..4..', '.453.', '44533', '44533', '44532', '43532', '.352.', '..5..', '..5..'],
-       ['.44..', '4453.', '44533', '44532', '43532', '.3532', '..5..', '..5..'],
-       ['..44.', '.4533', '44533', '44532', '43532', '4352.', '..5..', '..5..']],
-  left: [['.44...', '44533.', '445533', '.44533', '..3453', '...335', '....25', '.....5']],
-  right: [['...443', '.44553', '444533', '44533.', '3533..', '53....', '5.....', '5.....']],
   big: [['.444...443.', '44433144333', '44453144533', '34445345333', '.3444544332', '..34455332.', '...335532..', '....2532...', '....252....'],
         ['....444....', '.3314453133', '33314453332', '33314453322', '.3324553321', '.3332553221', '..33255322.', '...32552...', '....252....'],
         ['.....443...', '.443.44533.', '44433145333', '34453145332', '.3445345322', '.3344553322', '..33455332.', '...335532..', '....252....']],
@@ -205,7 +185,7 @@ function bush(px, x, y, { A, dry, bend, r }, spots, art = LEAFLET) {
   const k = [1, 0.85, 0.6][dry];
   for (const [dx, dy, t] of spots) {
     const hang = dry ? Math.round(Math.abs(dx) * 0.2 * dry) : 0;
-    stamp(px, pick(r, art), x + dx + (dy > 4 ? bend : 0), y - Math.max(0, Math.round(dy * k) - hang), A, null, { tone: t, edge: A[1] });
+    stamp(px, pick(r, art), x + dx + (dy > 2 ? bend : 0), y - Math.max(0, Math.round(dy * k) - hang), A, null, { tone: t, edge: A[1] });
   }
 }
 const GROW = {
@@ -234,8 +214,10 @@ const GROW = {
     4(px, x, y, s) { this.head(px, x, y, s, 4); },
     5(px, x, y, s) { this.head(px, x, y, s, 5); },
     head(px, x, y, { A, dry, r }, n) {
-      const rows = pick(r, dry === 2 && n > 2 ? LETTUCE.slack : LETTUCE[n]);
-      plant(px, A[1], (t) => stamp(t, rows, x, y, A, HEART));
+      plant(px, A[1], (t) => {
+        if (dry && n > 2) stamp(t, pick(r, LETTUCE.slack), x, y, A, null, { tone: dry === 1 ? -1 : 0 });    // outer leaves lie down
+        if (dry < 2 || n === 2) stamp(t, pick(r, LETTUCE[n > 2 ? n - dry : n]), x, y - (dry && n > 2 ? 1 : 0), A, seconds(HEART, dry), { edge: A[1] });
+      });
     },
   },
   beta: {
@@ -262,7 +244,7 @@ const GROW = {
 };
 
 const SECOND = { korn: straw, morot: ROOT_TONES.morot, potatis: ROOT_TONES.potatis, beta: ROOT_TONES.beta, sallad: null, raps: yellow };
-const seconds = (B, dry) => (B && dry ? B.map((c, i) => mix(c, DULL[i], dry * 0.2)) : B);
+const seconds = (B, dry) => (B && dry ? B.map((c, i) => mix(c, DULL[Math.min(i, 4)], dry * 0.2)) : B);
 const DULL = [wood[0], wood[1], wood[2], dryR[2], dryR[3]];
 const FLOWER = [purple[2], purple[3], yellow[3], white[5], purple[4]];
 const GOLDEN = [wood[2], straw[0], straw[1], straw[1], straw[2], straw[3]];
@@ -403,7 +385,7 @@ const produceTones = (crop) => {
 /** One picked item, 16 x 16 with outline: pops out of the ground at harvest and is the crop's icon. */
 export function producePx(crop) {
   const px = new Px(16, 16), rows = PRODUCE[crop], [A, B] = produceTones(crop);
-  stamp(px, rows, 8, rows.length > 13 ? 14 : 14, A, B);
+  stamp(px, rows, 8, 14, A, B);
   return px.outline();
 }
 export function cropIconSprite(crop) {

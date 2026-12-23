@@ -3,7 +3,7 @@
 
 import { PAL } from '../gfx/palette.js';
 import { Px, bayer, makeCanvas, vnoise } from '../gfx/px.js';
-import { el, text, attr, show, ic, setIc, setInset, planArt, kr, lugn, play } from './hud.js';
+import { el, text, attr, show, ic, setIc, setInset, planArt, komma, kr, play } from './hud.js';
 import { planen } from './plan.js';
 
 const stor = (s) => s[0].toUpperCase() + s.slice(1);
@@ -12,7 +12,7 @@ const antal = (n, ett, fler) => `${n} ${n === 1 ? ett : fler}`;
 export function mount(root, game) {
   planArt();
   const see = () => game.sim.see;
-  let id = null, from = null, sown = null, result = null;
+  let id = null, from = null, result = null;
 
   const crop = ic('fro', 2), jord = el('span.fa-jord', {}, crop), name = el('h2', { id: 'fa-namn', tabindex: -1 }), soil = el('p.fa-jordart');
   const close = el('button.pf-knapp.pf-knapp-liten.fa-stang', { type: 'button', 'aria-label': 'Stäng fältet', 'data-tips': 'falt-stang', onclick: () => shut() }, ic('kryss', 1));
@@ -39,7 +39,7 @@ export function mount(root, game) {
   function open(f) {
     if (!see().fields(game.state).some((x) => x.id === f)) return;
     if (panel.hidden) from = root.contains(document.activeElement) ? document.activeElement : null;
-    if (id !== f) { sown = result = null; body.scrollTop = 0; text(msg, ''); }
+    if (id !== f) { result = null; body.scrollTop = 0; text(msg, ''); }
     id = f;
     root.dataset.falt = f;
     if (see().hud(game.state).phase === 'spel') game.hold('falt');
@@ -72,20 +72,22 @@ export function mount(root, game) {
     refresh();
   }
   function harvest() {
-    const f = id, r = game.do('harvest', f);
-    if (!r?.ok) { text(msg, r?.reason || 'Det går inte just nu.'); return; }
-    play(game, 'skorda');
-    result = r.result;
-    text(msg, `${String(result.ton).replace('.', ',')} ton, ${kr(result.kr)}.${result.top ? ' Toppskörd.' : ''}`);
-    refresh();
+    result = null;
+    game.harvest(id);                                              // same path as the sweep, answers with a 'skordad' event
+    if (!result) { text(msg, 'Det går inte att skörda just nu.'); return; }
     seeds.querySelector('button')?.focus({ preventScroll: true });
   }
+  game.on('event', (ev) => {
+    if (ev.type !== 'skordad' || ev.field !== id) return;
+    result = ev;
+    text(msg, `${komma(ev.ton)} ton, ${kr(ev.kr)}.${ev.top ? ' Toppskörd.' : ''}`);
+    refresh();
+  });
   function plant(c) {
-    if (c.disabled) { text(msg, `${c.name}: ${c.disabled.toLowerCase()}.`); play(game, 'nej'); return; }
+    if (c.disabled) { text(msg, `${c.name}: ${c.disabled.toLowerCase()}.`); play(game, 'fel'); return; }
     const r = game.do('sow', id, c.crop);
-    if (r && r.ok === false) { text(msg, r.reason); play(game, 'nej'); return; }
-    play(game, 'sa');
-    sown = c.crop;
+    if (r && r.ok === false) { text(msg, r.reason); play(game, 'fel'); return; }
+    play(game, 'kop');
     text(msg, `${c.name} i jorden.`);
     refresh();
     name.focus({ preventScroll: true });
@@ -189,7 +191,8 @@ export function mount(root, game) {
   game.on('tap', (hit) => { if (!game.state) return; if (hit?.type === 'falt') open(hit.id); else if (id && hit?.type === 'mark') shut(); });
   game.on('falt-oppna', ({ id: f }) => open(f));
   game.on('visa', (what) => { if (what === 'veckoplan') shut(); });
-  game.on('phase', () => refresh());
+  game.on('change', refresh);
+  game.on('phase', refresh);
 
-  return { refresh, open, close: shut, get field() { return id; }, get sown() { return sown; }, lugn: () => lugn(game) };
+  return { refresh, open, close: shut, get field() { return id; } };
 }

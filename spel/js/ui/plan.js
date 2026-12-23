@@ -81,7 +81,7 @@ export function mount(root, game) {
     setMode('hopfalld');
   }
   function run() {
-    play(game, 'kor');
+    play(game, 'traktor-start');
     if (!plays()) game.do('startWeek');
     undo = [];
     close();
@@ -112,7 +112,7 @@ export function mount(root, game) {
   }
   function doSuggest() {
     remember();
-    play(game, 'foresla');
+    play(game, 'papper');
     panel.classList.add('pl-svep');                                 // drops land night by night
     game.do('applyPlan', see().suggest(game.state));
     setTimeout(() => panel.classList.remove('pl-svep'), 900);
@@ -141,7 +141,7 @@ export function mount(root, game) {
   let refused = 0, whyNot = '';
   function refuse(f, i, why) {
     whyNot = why;
-    play(game, 'nej');
+    play(game, 'fel');
     if (mode === 'stangd') return false;
     refresh();
     text(title, why); show(note, false);
@@ -377,7 +377,7 @@ export function mount(root, game) {
 
   // ---- one night ----
   function pickNight(i, toggle, fromFoot) {
-    play(game, 'knapp');
+    play(game, 'klick');
     const same = night === i && view === 'natt';
     night = i;
     cur = { r: cur.r, c: i + 1 };
@@ -433,7 +433,7 @@ export function mount(root, game) {
       const li = items.get(x).li, d = y - li.getBoundingClientRect().top;
       if (d && drag?.it.id !== x) li.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 140, easing: 'steps(5)' });
     }
-    play(game, 'flytta');
+    play(game, 'tra');
     return true;
   }
   function move(id, by) {
@@ -639,8 +639,9 @@ export function mount(root, game) {
   addEventListener('resize', () => { if (mode !== 'stangd') { refresh(); measure(); } });
   wide.addEventListener?.('change', refresh);
 
-  game.on('visa', (what) => { if (what === 'veckoplan') open(); });
-  game.on('phase', () => { undo = []; if (mode !== 'stangd' && !['plan', 'spel'].includes(see().hud(game.state).phase)) close(); });
+  game.on('plan-oppna', open);
+  game.on('change', refresh);
+  game.on('phase', () => { undo = []; refresh(); });
   game.on('tap', (hit) => {
     if (mode !== 'oppen') return;
     if (hit?.type === 'falt' && cells.has(hit.id)) { chooseRow(hit.id, false); refresh(); rows.get(hit.id).r.scrollIntoView({ block: 'nearest' }); } else if (hit?.type === 'mark') { chooseRow(null, false); refresh(); }

@@ -826,7 +826,7 @@ export function prop(kind, { v = 0, season = 'sommar', frame = 0, dry = false } 
 }
 
 // ---- the landscape ---------------------------------------------------------------
-const TALL = { pil: 1.1, ek: 2, bok: 1.2, lind: 1.3, bjork: 0.9, gran: 1, tall: 0.9, appletrad: 1 };   // how close another trunk may stand
+const TALL = new Set(['pil', 'ek', 'bok', 'lind', 'bjork', 'gran', 'tall', 'appletrad']);
 const FLAT = new Set(['naskros', 'vallmo', 'prastkrage', 'blaklint', 'hundkex', 'lupin', 'gras', 'svamp', 'naeckros']);
 const riverY = (x) => {
   const p = RIVER.pts;
@@ -839,6 +839,12 @@ const free = (x, y) => {
 };
 const KEEP = Object.entries(SPOTS).map(([k, s]) => ({ ...s, r: k === 'majstang' ? 2.6 : 1.1 }));     // room for things the player buys
 
+// Trodden paths (drawn by terrain.js): church and footbridge, jetty, pump house, mill, cottage. Nothing stands on them.
+const WALKS = [[7.4, 15], [7.35, 13], [7.35, 11.6], [7.2, 10], [7.1, 8.3], [7, 6], [7, 4], [6.6, 3], [24.8, 17.4], [24.8, 16.2], [24.4, 15], [21.7, 17.4], [21.7, 16.4], [21.4, 15.2],
+  [47.4, 17], [48.8, 16.8], [50, 15.6], [50.7, 14.4], [51.3, 13], [13.4, 44.8], [13.5, 46]];
+// Beyond x -2..58, y -3..47 the ground is other people's fields. Out there trees stand in the hedges, on the parcel borders.
+const VALLEY = { x0: -2, y0: -3, x1: 58, y1: 47 };
+
 let landscape = null;
 export function scatter() {
   if (landscape) return landscape;
@@ -847,7 +853,7 @@ export function scatter() {
   /** Place one thing if the ground is free. gap = distance to other sorted things. */
   const add = (kind, v, x, y, gap = 0.6, force = false) => {
     if (!force) {
-      if (!free(x, y) || KEEP.some((k) => Math.hypot(k.x - x, k.y - y) < k.r)) return false;
+      if (!free(x, y) || KEEP.some((k) => Math.hypot(k.x - x, k.y - y) < k.r) || WALKS.some(([a, b]) => Math.hypot(a - x, b - y) < (TALL.has(kind) ? 1 : 0.7))) return false;
       if (gap && near(x, y, gap)) return false;
     }
     out.push({ kind, v, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, layer: FLAT.has(kind) ? 'ground' : 'sorted' });
@@ -863,32 +869,32 @@ export function scatter() {
   };
   row(5.7, 18.4, 5.7, 23.4, 2.5);                                      // west road, upper part
   row(6.7, 26.2, 6.7, 41.2, 2.5);                                      // west road down to landsvägen
-  row(46.4, 29.4, 46.4, 36.9, 2.5);                                    // boundary toward Bengt-Åke
-  row(-6, 42.3, 4.4, 42.3, 2.6);                                       // landsvägen, on the far verge so the traffic passes in front
-  row(56.4, 42.3, 64.2, 42.3, 2.6);
+  row(44.4, 28.8, 44.4, 36.3, 2.5);                                    // boundary road, meadow side: Bengt-Åke walks along x 46.3
+  row(-8.6, 42.2, 4.4, 42.2, 2.6);                                     // landsvägen, on the far verge so the traffic passes in front
+  row(58.4, 42.2, 66.2, 42.2, 2.6);
 
   // -- Single trees that carry a place
-  add('ek', 0, 40.4, 32.9);                                            // the oak in the meadow
+  add('ek', 0, 39.6, 31.4);                                            // the oak in the meadow
   add('lind', 1, 53.2, 18.4); add('lind', 0, 55.2, 19.8);              // behind Bengt-Åke's house
   add('appletrad', 1, 55, 22.4); add('appletrad', 0, 54.8, 24.9);
   add('lind', 2, 2.4, -0.2); add('lind', 0, 3, 3.2); add('lind', 1, 9.6, -0.6); add('bjork', 0, 9.6, 1.6);   // churchyard
   add('ek', 1, 2.6, 13.8); add('hagtorn', 0, 4.4, 12.2);
-  add('bjork', 1, 10.6, 47.6); add('appletrad', 2, 16, 47.4); add('syren', 0, 11, 46.1); add('syren', 1, 15.4, 45.6);   // the cottage garden
-  for (const [x, y, v] of [[28.2, 35.9], [30.7, 36], [33.1, 35.8], [28.4, 38.6], [30.8, 38.7], [33.2, 38.5]].map((p, i) => [...p, (i * 2) % 3])) add('appletrad', v, x + (rnd() - 0.5) * 0.2, y + (rnd() - 0.5) * 0.2);   // orchard
+  add('bjork', 1, 9.2, 46.8); add('appletrad', 2, 16.4, 46.3); add('syren', 0, 10.9, 45.2); add('syren', 1, 15.3, 45.4);   // the cottage garden
+  for (const [x, y, v] of [[28.5, 37.7], [31, 37.6], [33.4, 37.4], [29.7, 40], [31.9, 40.2], [33.7, 39.9]].map((p, i) => [...p, (i * 2) % 3])) add('appletrad', v, x + (rnd() - 0.5) * 0.2, y + (rnd() - 0.5) * 0.2);   // orchard
   for (const [x, y, v] of [[35, 8.4, 0], [36.4, 9, 1], [37.7, 8.4, 2], [35.7, 10.2, 2], [37.4, 10.3, 0]]) add('bjork', v, x, y, 0.8);     // birch grove behind the pond
 
   // -- Hedges and bushes
   [21.7, 23.1, 24.5, 25.9].forEach((x, i) => add('syren', i % 3, x, 25.45 + (i % 2) * 0.08, 0.6, true));   // lilacs looking over the thatch
-  [21.8, 23.2, 24.6].forEach((x, i) => add('syren', (i + 1) % 3, x, 34.9, 0.6));
+  // The strip below the yard (x 20..33, y 33.5..37) stays low: tractor, cannons, hens and people live right behind it.
   [[46.6, 39.2], [46.5, 40.7], [46.7, 42.2]].forEach(([x, y], i) => add('hagtorn', i, x, y));
   [[48.2, 19], [47.7, 20.4], [47.6, 21.9]].forEach(([x, y], i) => add('buske', i, x, y));
-  [[1.6, 21.5], [2.8, 31], [3.6, 38.6], [43.9, 33.8], [12.4, 8.6], [15.2, 8], [50.2, 16.4], [54.4, 12], [34.6, 41.9], [57, 27], [57.6, 36.4], [21.6, 41.6]].forEach(([x, y], i) => add(i % 3 === 1 ? 'buske' : 'hagtorn', i % 3, x, y));
+  [[1.6, 21.5], [2.8, 31], [3.6, 38.6], [4.2, 9.8], [15.6, 8], [50.2, 16.4], [54.4, 12], [34.6, 41.9], [56.8, 27.6], [57, 33.6], [56.6, 38.4]].forEach(([x, y], i) => add(i % 3 === 1 ? 'buske' : 'hagtorn', i % 3, x, y));
 
   // -- By the barn
-  add('halmbal-rund', 0, 34, 27.9); add('halmbal-rund', 1, 34.1, 29.3); add('halmbal-rund', 0, 35.3, 27.6);
-  add('halmbal-fyrkant', 0, 33.9, 30.9, 0.5); add('halmbal-fyrkant', 1, 34.1, 32, 0.5);
-  add('vedtrave', 0, 30.4, 34.9); add('stubbe', 0, 29.1, 35, 0.5);
-  add('hostack', 0, 43.2, 28.4);
+  add('halmbal-rund', 0, 34, 27.9); add('halmbal-rund', 0, 35.3, 27.8); add('halmbal-rund', 1, 34, 29.4);
+  add('halmbal-fyrkant', 0, 33.9, 31.3, 0.5);
+  add('vedtrave', 0, 54.2, 27.2);
+  add('hostack', 0, 10.8, 8.3); add('hostack', 0, 12.3, 8.8);
 
   // -- Forest. The edge toward the camera is mixed and bushy, spruce and pine stand behind.
   const wood = (x0, y0, x1, y1, depth) => {                            // depth(x, y) = tiles in from the edge, < 0 = outside
@@ -901,40 +907,43 @@ export function scatter() {
       add(kind, d < 2.4 && kind === 'gran' ? 1 + ((rnd() * 2) | 0) : v3(), px, py, 1.3);
     }
   };
-  wood(-12, -10, 68, 6, (x, y) => (x > 1 && x < 13 ? -1.4 : riverY(x) - 3.4 - (x > 52 ? (x - 52) * 0.35 : 0)) - y);
-  wood(-12, 10.5, 1, 58, (x, y) => (y > 41 && y < 47 && x > -7.5 ? -9 : -0.6 + (y > 46 ? 1.5 : 0) - x));
-  wood(-12, 3, -7.4, 10.5, (x) => -7.4 - x + 1);                       // the river comes out of the trees
+  // Two belts, three to five trees deep; the painted woods and fields of terrain.js take over behind them.
+  wood(VALLEY.x0, VALLEY.y0, 58, 6, (x, y) => (x > 1 && x < 12.6 ? -1 : riverY(x) - 2.9 + (x > 50 ? (50 - x) * 0.12 : 0)) - y);
+  wood(VALLEY.x0, 9.6, 5, 41.4, (x, y) => 1.7 - x - (y < 13 ? (13 - y) * 0.6 : 0));
 
-  // -- Beyond the playable map, thinner: groves with air between
-  const grove = (cx, cy, r, n, kinds) => { for (let i = 0; i < n; i++) { const a = i * GOLD, d = Math.sqrt((i + 0.3) / n) * r; add(pick(kinds), v3(), cx + Math.cos(a) * d * 1.25, cy + Math.sin(a) * d, 1.3); } };
-  grove(6, 53, 3, 7, ['bok', 'bok', 'lind', 'hagtorn']); grove(24, 54.6, 3, 7, ['gran', 'gran', 'tall', 'bjork']); grove(40, 52.6, 2.4, 5, ['bjork', 'bjork', 'hagtorn']);
-  grove(53, 54, 3.2, 7, ['bok', 'ek', 'gran', 'buske']); grove(65.6, 43.6, 3, 7, ['gran', 'tall', 'bok']); grove(62, 33, 2.8, 6, ['bok', 'bok', 'gran', 'hagtorn']);
-  grove(62, 20, 3, 6, ['gran', 'gran', 'bjork', 'tall']); grove(65.4, 7.4, 2.6, 6, ['bok', 'gran', 'bjork']); grove(60, 13, 1.8, 3, ['bjork', 'hagtorn']); grove(33, 56.6, 2, 3, ['bok', 'lind']);
-  add('ek', 2, 60.4, 38.2);
+  // -- Hedgerow trees farther out, few and far between, never on the painted fields
+  for (const [kind, v, x, y] of [
+    ['bok', 0, -2, 50.6], ['hagtorn', 1, -2, 52.4], ['lind', 1, 12.9, 51.2], ['hagtorn', 0, 13, 53.4], ['bok', 2, 28, 51], ['bok', 1, 27.9, 53.2], ['buske', 2, 28, 55],
+    ['bjork', 1, 43, 50.8], ['bjork', 0, 43.1, 52.4], ['hagtorn', 2, 43, 54.2], ['ek', 2, 58, 51], ['gran', 1, 58.1, 54.4], ['gran', 0, 57.8, 56.2], ['bok', 1, 5, 57], ['lind', 0, 20, 57], ['ek', 1, 36, 57], ['bok', 0, 50, 57],
+    ['bok', 0, 57.6, 14.6], ['bjork', 1, 57.3, 16.6], ['gran', 0, 57.9, 18.6], ['gran', 2, 57.2, 20], ['bok', 2, 57.8, 22], ['hagtorn', 0, 57.4, 24.4], ['bjork', 2, 57.7, 9.4], ['hagtorn', 1, 56.8, 11],
+    ['bok', 1, 62, 31], ['hagtorn', 1, 64.4, 31], ['lind', 1, 68, 36], ['ek', 0, 68, 24], ['gran', 0, 63, 15], ['bjork', 0, 65, 15.1], ['bok', 2, 68, 47], ['buske', 0, 62, 47], ['bok', 0, 68, 6],
+    ['bok', 1, -10, 20], ['ek', 2, -10, 31], ['gran', 0, -6, 15], ['bjork', 1, -7.6, 15], ['bjork', 2, -10, 37], ['hagtorn', 0, -6, 31], ['bok', 2, -10, 47.2], ['buske', 1, -5, 47], ['gran', 1, -10, 9], ['bok', 0, -4.6, -3],
+  ]) add(kind, v, x, y, 1);
 
   // -- Water's edge. Tall reeds behind the pond, short and few on the near shore so the water stays open.
   for (let i = 0; i < 64; i++) {
     const a = (i / 64) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), back = -(c * POND.rx + s * POND.ry) / 7;
-    if (vnoise(i, 0, 5, 11) < (back > 0.15 ? 0.36 : 0.62)) continue;
+    const n = vnoise(i, 0, 3.4, 11);
+    if (n < (back > 0.15 ? 0.3 : 0.66)) continue;
     let k = 0.9; while (pondBed(POND.cx + c * POND.rx * k, POND.cy + s * POND.ry * k) > -0.05) k += 0.01;
     const x = POND.cx + c * POND.rx * (k + rnd() * 0.06), y = POND.cy + s * POND.ry * (k + rnd() * 0.06);
     if (Math.hypot(x - 24, y - 14.6) < 1.7 || Math.hypot(x - 21.3, y - 14.2) < 1.6) continue;                 // jetty, pump house
-    add(rnd() < 0.42 ? 'kaveldun' : 'vass', back > 0.15 ? (rnd() < 0.6 ? 0 : 1) : 2, x, y, 0.42, pondBed(x, y) < -0.02 && pondBed(x, y) > -0.3);
+    add(rnd() < 0.42 ? 'kaveldun' : 'vass', back > 0.15 ? (n > 0.62 ? 0 : n > 0.5 ? 1 : 2) : 2, x, y, 0.42, pondBed(x, y) < -0.02 && pondBed(x, y) > -0.3);
   }
-  for (let x = -5.6; x < 61.5; x += 0.58) for (const side of [-1, 1]) {
+  for (let x = -1.6; x < 57.6; x += 0.58) for (const side of [-1, 1]) {
     const n = vnoise(x + side * 40, 0, 2.6, 21);                      // short stands with open bank between
     if (n < 0.62 || rnd() < 0.15) continue;
     const y = riverY(x) + side * (1.62 + rnd() * 0.25);
-    if (Math.abs(x - 24) < 1.6 || roadAt(Math.floor(x), Math.floor(y))) continue;
+    if (Math.abs(x - 24) < 1.6 || Math.abs(x - 7) < 1.7 || roadAt(Math.floor(x), Math.floor(y))) continue;
     if (riverAt(x, y) < -0.02) add(rnd() < 0.3 ? 'kaveldun' : 'vass', side > 0 || n < 0.7 ? 1 + v3() % 2 : v3() % 2, x, y, 0.5, true);
   }
   // water lilies: level = lowest pond level where there is water under them
   for (const [x, y, v] of [[23, 10.4, 0], [23.9, 9.2, 1], [22.9, 12, 2], [31.8, 9.6, 1], [32.4, 11, 0], [30.6, 13.8, 2]]) { add('naeckros', v, x, y, 0, true); out[out.length - 1].level = Math.round((1 - pondBed(x, y) + 0.06) * 100) / 100; }
 
   // -- Stones, stumps, mushrooms
-  [[41.6, 33.4, 0], [38, 31.6, 2], [3.6, 24.6, 1], [2.6, 25.2, 2], [4.1, 35.4, 0], [20.4, 16.2, 2], [35.2, 15.8, 2], [19.4, 7.2, 1], [33.6, 6.8, 1], [44.2, 8.4, 0], [44.9, 8.9, 2], [17.4, 9, 2], [48.8, 17.2, 1], [55.6, 41.6, 1], [35.4, 33.4, 2], [23.6, 41.4, 2], [1.2, 40.6, 1], [58, 30.4, 0], [9.5, 49.4, 0], [33.8, 48.2, 1], [47, 49, 2], [10.6, 7.8, 1]].forEach(([x, y, v]) => add('sten', v, x, y, 0.5));
-  add('stubbe', 0, 1.6, 17.4); add('stubbe', 0, 37.6, 11.6); add('vedtrave', 1, 17.2, 48.6);
-  [[2.2, 17.9, 0], [0.9, 28.8, 1], [38.6, 33.4, 2], [36.6, 11, 1], [1, 35.6, 0]].forEach(([x, y, v]) => add('svamp', v, x, y, 0.3));
+  [[42.2, 32.6, 0], [38, 33, 2], [3.6, 24.6, 1], [2.6, 25.2, 2], [4.1, 35.4, 0], [20.4, 16.2, 2], [35.2, 15.8, 2], [19.4, 7.2, 1], [33.6, 6.8, 1], [44.2, 8.4, 0], [44.9, 8.9, 2], [17.4, 9, 2], [48.8, 17.2, 1], [55.6, 41.6, 1], [23.6, 41.4, 2], [3.2, 40.8, 1], [57.2, 30.4, 0], [8.6, 45.2, 0], [37.8, 45.8, 1], [47.4, 46, 2], [9.4, 7.9, 1]].forEach(([x, y, v]) => add('sten', v, x, y, 0.5));
+  add('stubbe', 0, 3.4, 17.4); add('stubbe', 0, 37.4, 11.8); add('vedtrave', 1, 17.4, 45.4);
+  [[4, 18, 0], [3.2, 27.2, 1], [38.4, 31.9, 2], [36.4, 11.2, 1], [3, 35.8, 0]].forEach(([x, y, v]) => add('svamp', v, x, y, 0.3));
 
   // -- Flower drifts: one or two kinds each, dense in the middle, along verges and in the meadows
   const drift = (cx, cy, rx, ry, n, kinds) => {
@@ -943,12 +952,12 @@ export function scatter() {
       add(kinds[rnd() < 0.72 ? 0 : (1 + rnd() * (kinds.length - 1)) | 0] || kinds[0], d < 0.5 ? (rnd() * 2) | 0 : 1 + ((rnd() * 2) | 0), x, y, 0.55);
     }
   };
-  drift(38.4, 28.6, 2, 1.1, 10, ['prastkrage', 'blaklint', 'gras']);   // the meadow
-  drift(36.6, 34, 1.6, 0.5, 5, ['vallmo', 'gras']);
+  drift(41.4, 28.2, 1.6, 0.9, 9, ['prastkrage', 'blaklint', 'gras']);   // the meadow
+  drift(37, 33.8, 2, 0.5, 6, ['vallmo', 'gras']);
   drift(22.6, 41, 2, 0.8, 7, ['prastkrage', 'gras']);
-  drift(29.6, 41.4, 2.2, 0.6, 7, ['lupin', 'gras']);
-  drift(4, 28.6, 1.6, 2.2, 10, ['blaklint', 'prastkrage', 'gras']);
-  drift(3.4, 20.2, 1.6, 1.6, 8, ['vallmo', 'blaklint']);
+  drift(29.6, 41.5, 2.4, 0.5, 7, ['prastkrage', 'naskros', 'gras']);
+  drift(4.4, 28.4, 1, 2.2, 9, ['blaklint', 'prastkrage', 'gras']);
+  drift(4, 21, 0.9, 1.6, 7, ['vallmo', 'blaklint']);
   drift(4, 40, 1.8, 1, 7, ['lupin', 'gras']);
   drift(13, 16.5, 3, 0.35, 7, ['hundkex', 'gras']);
   drift(30, 16.5, 3, 0.35, 7, ['prastkrage', 'gras']);
@@ -965,13 +974,13 @@ export function scatter() {
   drift(43, 44.8, 2.6, 0.5, 8, ['lupin', 'hundkex']);
   drift(52, 14.6, 2, 1, 7, ['prastkrage', 'vallmo']);
   drift(7, 5.4, 2, 0.6, 5, ['naskros', 'prastkrage']);
-  drift(31, 37.2, 2.6, 1.4, 8, ['naskros', 'gras']);                    // in the orchard grass
-  drift(24, 36, 1.8, 0.8, 5, ['naskros', 'prastkrage']);
-  drift(36, 48, 3, 1, 7, ['vallmo', 'gras']);
-  drift(58, 47.6, 3, 1, 7, ['prastkrage', 'gras']);
-  drift(60, 26.4, 1.6, 2, 7, ['blaklint', 'gras']);
+  drift(30.8, 38.8, 2.4, 1.2, 8, ['naskros', 'gras']);                    // in the orchard grass
+  drift(23.6, 35, 2, 0.6, 6, ['naskros', 'prastkrage']);
+  drift(24, 45.8, 3, 0.6, 8, ['vallmo', 'prastkrage', 'gras']);
+  drift(53, 45.6, 3, 0.6, 7, ['prastkrage', 'gras']);
+  drift(4, 45.6, 3, 0.6, 7, ['lupin', 'gras']);
   // a few tufts to break up open grass, never in the middle of a calm meadow
-  for (let i = 0; i < 46; i++) { const x = rnd() * 60 - 1, y = 7 + rnd() * 42; if (vnoise(x, y, 6, 31) > 0.52) add('gras', v3(), x, y, 1.6); }
+  for (let i = 0; i < 46; i++) { const x = rnd() * 57, y = 7 + rnd() * 39; if (vnoise(x, y, 6, 31) > 0.52) add('gras', v3(), x, y, 1.6); }
 
   out.sort((a, b) => a.x + a.y - b.x - b.y);
   return (landscape = out);

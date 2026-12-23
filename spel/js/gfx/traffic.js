@@ -11,8 +11,8 @@ import { iso } from './px.js';
 
 const { x0: X0, x1: X1, y: ROW, busStop: STOP } = COUNTRY_ROAD;
 export const ROAD_Y = ROW + 0.5;
-export const LANE = 0.3;                                  // lane centre, tiles from the middle of the road
-const END0 = X0 - 3, END1 = X1 + 3;
+export const LANE = 0.36;                                 // lane centre, tiles from the middle of the road
+const END0 = X0 - 10, END1 = X1 + 10;                    // out in the mist at the edge of the map
 
 // v = cruising speed in tiles/s, a = how eager. tow = what it pulls.
 const KIND = {
@@ -36,14 +36,20 @@ const pick = (list) => {
 };
 const between = (h, a, b) => (a <= b ? h >= a && h < b : h >= a || h < b);
 
+const missing = new Set();
+function sprite(kind, dir, opt) {
+  if (missing.has(kind)) return null;
+  try { return V.vehicle(kind, dir, opt); } catch { missing.add(kind); return null; }
+}
 const infoMemo = new Map();
 /** Size of a vehicle whatever the art module knows about it. */
 export function carInfo(kind) {
   let i = infoMemo.get(kind);
   if (!i) {
-    const raw = V.vehicleInfo?.(kind) || {};
-    const len = raw.len || 1;
-    i = { len, hitch: raw.hitch ?? len / 2, tow: raw.tow ?? len / 2 + 0.2, frames: raw.frames || 1, variants: raw.variants || 1, lights: raw.lights || null, tails: raw.tail || raw.tails || null, exhaust: raw.exhaust || null };
+    let raw = {};
+    try { raw = V.vehicleInfo?.(kind) || {}; } catch { /* not drawn yet */ }
+    const len = raw.len || 1.2, many = (v) => (Array.isArray(v) ? v.length : v || 1);
+    i = { ...raw, len, hitch: raw.hitch ?? len / 2, tow: raw.tow ?? len / 2 + 0.2, frames: many(raw.frames), variants: many(raw.variants), lights: raw.lights || null, tails: raw.tail || raw.tails || null, exhaust: raw.exhaust || null };
     infoMemo.set(kind, i);
   }
   return i;
@@ -172,7 +178,7 @@ export function createTraffic({ sound = () => {} } = {}) {
         if (Math.abs(d) < spray.r) {
           if (c.wet <= 0) { sound('plask', c.x); ctx.shout?.(c.x, ROAD_Y, 16, c.k.slim ? 'Brr!' : 'Oj!'); c.brake = 0.8; }
           c.wet = 5; c.soak -= dt; v0 *= 0.45;
-          if (c.soak <= 0) { c.soak = 0.22; fx.emit?.('plask', c.x, ROAD_Y + c.lane, 8, { n: 4 }); }
+          if (c.soak <= 0) { c.soak = 0.22; fx.emit?.('stank', c.x, ROAD_Y + (c.lane || 0), 8, { dir: -fwd, n: 16 }); }
         } else if (d > 0 && d < spray.r + 2) v0 *= 0.6;
       }
       c.wet = Math.max(0, c.wet - dt);
@@ -201,7 +207,7 @@ export function createTraffic({ sound = () => {} } = {}) {
         if (c.beat <= 0) { c.beat = 0.62; c.jolt = 0.14; if (Math.random() < 0.7) fx.emit?.('not', c.x - 0.2 * fwd, ROAD_Y + c.lane, 16); }
       }
       c.jolt = Math.max(0, c.jolt - dt);
-      if (rain > 0.3 && c.v > 1.5 && Math.random() < dt * 5) fx.emit?.('plask', c.x - 0.4 * fwd, ROAD_Y + c.lane, 0, { n: 1 });
+      if (rain > 0.3 && c.v > 1.5 && Math.random() < dt * 5) fx.emit?.('stank', c.x - 0.5 * fwd, ROAD_Y + c.lane, 0, { dir: -fwd, n: 2 });
     }
     for (let i = cars.length - 1; i >= 0; i--) { const c = cars[i]; if (c.x < END0 - 2 || c.x > END1 + 2) cars.splice(i, 1); }
   }
@@ -219,18 +225,18 @@ export function createTraffic({ sound = () => {} } = {}) {
       const y = ROAD_Y + (c.lane ?? 0), fwd = c.dir === 0 ? 1 : -1;
       const z = c.jolt > 0.07 ? 1 : 0;
       const wag = c.wet > 0 || rain > 0.25;
-      const sp = V.vehicle(c.kind, c.dir, { frame: Math.floor(c.far * 6) % c.i.frames, variant: c.variant });
+      const sp = sprite(c.kind, c.dir, { frame: Math.floor(c.far * 6) % c.i.frames, variant: c.variant });
+      if (!sp) continue;
       put(sp, c.x, y, z, c.k.id, c, (g, wx, wy) => extras(g, wx, wy, c, lit, wag, t));
       if (c.trail) {
         const tx = c.x - fwd * (c.i.hitch + c.trail.i.tow);
-        const ts = V.vehicle(c.trail.kind, c.dir, { frame: Math.floor(c.far * 6) % c.trail.i.frames, variant: c.trail.variant });
-        put(ts, tx, y, 0, c.k.id, c, c.brake > 0 && c.dir === 2 ? (g, wx, wy) => glow(g, wx, wy, c.trail.i, 2, '#df5548') : null);
+        const ts = sprite(c.trail.kind, c.dir, { frame: Math.floor(c.far * 6) % c.trail.i.frames, variant: c.trail.variant });
+        if (ts) put(ts, tx, y, 0, c.k.id, c, c.brake > 0 && c.dir === 2 ? (g, wx, wy) => glow(g, wx, wy, c.trail.i, 2, '#df5548') : null);
       }
       if (lit && !(c.k.slim && c.kind === 'cyklist' && night < 0.25)) {
         const p = iso(c.x, y), i = c.i, l = i.lights?.[c.dir] || [{ x: 8 * fwd, y: 2 * fwd - 6 }];
-        const reach = c.k.slim ? 14 : 30;
-        for (const q of l.slice(0, 2)) lamp(p.x + q.x, p.y + q.y, 5, '#fdf09a', 'lampa');
-        lamp(p.x + fwd * (l[0].x * fwd + reach * 0.8), p.y + fwd * (reach * 0.4) + 1, reach, '#f9d552', 'stralkastare');
+        const up = c.k.slim ? 8 : 6;                                           // px from lamp to road
+        for (const q of l.slice(0, 2)) lamp(p.x + q.x, p.y + q.y + up, c.k.slim ? 34 : 70, '#fdf09a', 'stralkastare', up, c.dir);
       }
     }
   }
