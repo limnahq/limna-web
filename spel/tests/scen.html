@@ -1,0 +1,88 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>Scenen</title>
+<style>
+  html,body{margin:0;height:100%;background:#1f4c3c;overflow:hidden;font:12px/1.3 system-ui;color:#2a1a2e}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #ui{position:fixed;left:6px;top:6px;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 12px)}
+  #ui>*{background:#fbf8efdd;border:0;border-radius:4px;padding:5px 8px;font:inherit}
+  #log{position:fixed;left:6px;bottom:6px;background:#fbf8efdd;padding:4px 7px;border-radius:4px;white-space:pre;pointer-events:none;font:11px/1.35 ui-monospace,monospace}
+  .off #ui,.off #log{display:none}
+</style></head>
+<body><canvas id="c" aria-hidden="true"></canvas><div id="ui"></div><div id="log"></div>
+<script type="module">
+// The scene on its own. Query: preset, hour, demo=1 (time runs), speed, zoom (multiple of the default), x & y or field or pond=1,
+// ui=0 hides the controls, select=<field>, route=hem,stor, markers=1, say=1, warm=<seconds> (runs the scene ahead before the first picture),
+// cost=1 (frame cost in document.body.dataset.cost), still=1 (stop after the warm-up).
+import { createScene } from '../js/gfx/scene.js';
+import { PRESETS, createDemo } from './mockworld.js';
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d);
+const canvas = document.getElementById('c'), log = document.getElementById('log'), ui = document.getElementById('ui');
+if (q.get('ui') === '0') document.body.classList.add('off');
+let demo = createDemo(q.get('preset') || 'sommar', q.has('hour') ? +q.get('hour') : undefined), running = q.get('demo') === '1', speed = num('speed', 1);
+let last = '', LINES = {};
+const state = () => demo.world;
+const scene = window.scene = createScene(canvas, {
+  reduced: q.get('reduced') === '1',
+  onTap(h) { last = 'tap ' + JSON.stringify(h); if (h.type === 'falt') scene.select(h.id); else if (h.type === 'mark') scene.select(null); else if (h.type === 'sak' && LINES[h.id]) scene.say(h.id, LINES[h.id]); (window.taps ||= []).push(h); },
+  onSweep(id, cut) { last = `sweep ${id} ${cut.toFixed(2)}`; state().fields.find((f) => f.id === id).cut = cut; (window.sweeps ||= []).push([id, cut]); },
+  onSweepEnd(id) {
+    last = 'sweepEnd ' + id; const f = state().fields.find((f) => f.id === id); (window.sweepEnds ||= []).push(id);
+    if (f.cut >= 1) { scene.event({ type: 'skordad', field: id, crop: f.crop, ton: 62, kr: 640, pct: 94, top: true, order: false }); Object.assign(f, { crop: null, stage: 0, ripe: false, cut: 0 }); }
+  },
+  onSound(n) { (window.sounds ||= []).push(n); },
+});
+window.demo = () => demo;
+try { const t = await import('../js/data/texts.js'); LINES = Object.fromEntries(Object.entries(t.PRATBUBBLOR).map(([k, v]) => [k, v[0]])); } catch { /* texts not there yet */ }
+
+const btn = (t, fn) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { fn(b); b.blur(); }; ui.append(b); return b; };
+const sel = document.createElement('select');
+for (const p of Object.keys(PRESETS)) sel.add(new Option(p, p, false, p === (q.get('preset') || 'sommar')));
+sel.onchange = () => { demo = createDemo(sel.value); scene.setPlanRoute(null); sel.blur(); };
+ui.append(sel);
+const hour = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 24, step: 0.1, value: state().hour });
+hour.oninput = () => { state().hour = +hour.value % 24; hour.blur(); };
+ui.append(hour);
+btn(running ? 'Stanna' : 'Kör', (b) => { running = !running; b.textContent = running ? 'Stanna' : 'Kör'; });
+btn('1×', (b) => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; b.textContent = speed + '×'; });
+btn('Boj', () => { state().buoy = !state().buoy; });
+btn('Plan', () => scene.setPlanRoute([{ field: 'hem', n: 1 }, { field: 'stor', n: 2 }, { field: 'backe', n: 3 }]));
+btn('Säg', () => scene.say('bengt', LINES.bengtake || 'Fin plan.'));
+window.sow = () => { const f = state().fields.find((f) => f.owned); f.crop = null; f.ripe = false; setTimeout(() => Object.assign(f, { crop: 'korn', stage: 0, ripe: false, cut: 0 }), 100); };
+window.reap = () => { const f = state().fields.find((f) => f.owned && f.crop); if (f) { f.ripe = true; f.stage = 5; setTimeout(() => { scene.event({ type: 'skordad', field: f.id, crop: f.crop, kr: 640, top: true }); f.crop = null; f.ripe = false; }, 100); } };
+btn('Så', window.sow); btn('Skörda', window.reap);
+btn('Blöt', () => scene.event({ type: 'bil-blot' }));
+
+// options from the address
+const step = (dt) => { if (running) for (const e of demo.step(dt, speed)) scene.event(e); scene.frame(dt, state()); };
+const zoom = q.has('zoom') ? +q.get('zoom') : undefined;
+step(0.001);
+if (q.has('field')) scene.focus({ field: q.get('field') }, { ms: 0, zoom });
+else if (q.has('pond')) scene.focus({ pond: true }, { ms: 0, zoom });
+else if (q.has('x')) scene.focus({ x: num('x', 26), y: num('y', 30) }, { ms: 0, zoom });
+else if (zoom) scene.focus({ x: 27, y: 26 }, { ms: 0, zoom });
+if (q.has('select')) scene.select(q.get('select'));
+if (q.has('route')) scene.setPlanRoute(q.get('route').split(',').map((field, i) => ({ field, n: i + 1 })));
+if (q.has('markers')) scene.setMarkers([{ field: 'hem', icon: 'droppe', bounce: true }, { field: 'stor', icon: 'lie', bounce: true }, { field: 'backe', icon: 'varning' }]);
+if (q.has('buoy')) state().buoy = true;
+const from = performance.now(), prog = [];
+for (let p = 0; p < 1;) { p = scene.warm(16); prog.push(+p.toFixed(2)); await new Promise((ok) => setTimeout(ok)); }
+document.body.dataset.load = JSON.stringify({ ms: Math.round(performance.now() - from), steps: prog.length, prog: prog.filter((_, i) => i % Math.ceil(prog.length / 10) === 0) });
+for (let t = num('warm', 0); t > 0; t -= 1 / 30) step(1 / 30);
+if (q.has('say')) { scene.say('bengt', LINES.bengtake || 'Hej'); scene.say('garda', LINES.garda || 'Hej'); for (let i = 0; i < 9; i++) step(1 / 30); }
+if (q.get('cost') === '1') {
+  const t = [];
+  for (let i = 0; i < 90; i++) { step(1 / 60); t.push(scene.stats.ms); }
+  t.sort((a, b) => a - b);
+  document.body.dataset.cost = JSON.stringify({ median: +t[45].toFixed(2), p95: +t[85].toFixed(2), items: scene.stats.items, parts: scene.stats.parts });
+}
+document.body.dataset.done = '1';
+
+let was = performance.now();
+if (q.get('still') !== '1') requestAnimationFrame(function loop(now) {
+  const dt = Math.min(0.1, (now - was) / 1000); was = now;
+  step(dt);
+  hour.value = state().hour;
+  const s = scene.stats, p = s.parts;
+  log.textContent = `${state().hour.toFixed(1)}h  z${scene.cam.z.toFixed(2)}  ${s.avg.toFixed(1)}ms  max ${s.worst.toFixed(0)}  (liv ${p.life.toFixed(1)} mark ${p.ground.toFixed(1)} saker ${p.things.toFixed(1)} ljus ${p.light.toFixed(1)})  ${s.items} st\n${last}`;
+  requestAnimationFrame(loop);
+});
+</script></body></html>

@@ -331,6 +331,13 @@ section{position:relative}
 
 
 /* dagboken: the latest posts, as lines */
+.play{padding-top:0}
+.play .h2{grid-column:1 / 9}
+.play .text{grid-column:9 / 13;align-self:end;font-size:var(--lead);color:var(--ink-2)}
+.play .text .btn{margin-top:28px}
+.play .shot{grid-column:1 / 13;margin-top:clamp(40px,5vw,72px);display:block;overflow:hidden;aspect-ratio:2/1;background:#4B8A3A}
+.play .shot img{display:block;width:100%;height:100%;object-fit:cover;transition:transform 1.4s var(--ease)}
+.play .shot:hover img{transform:scale(1.03)}
 .log{padding-top:0}
 .log .kicker{grid-column:1 / 13;padding-top:clamp(56px,7vw,96px);border-top:1px solid var(--line)}
 .log .h2{grid-column:1 / 8}
@@ -404,6 +411,9 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
   .phone{width:min(284px,82%)}
   .app .text{grid-column:1 / 13}
   .team .h2,.team .intro,.team ul{grid-column:1 / 13;grid-row:auto}
+  .play .h2,.play .text{grid-column:1 / 13}
+  .play .text{margin-top:28px}
+  .play .shot{aspect-ratio:4/3}
   .log .h2,.log .intro,.log .side{grid-column:1 / 13;grid-row:auto}
   .log .intro{margin-top:28px}
   .log .feat{grid-column:1 / 9;grid-row:auto}
@@ -456,6 +466,7 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
   <a href="#dagbok">Dagbok</a>
   <a href="#var-med">Var med</a>
   <a class="small ul" href="app/" style="align-self:flex-start">Testa demo-appen</a>
+  <a class="small ul" href="spel/" style="align-self:flex-start">Spela Sista droppen</a>
 </div>
 
 <main id="main">
@@ -564,6 +575,17 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
     </div>
   </section>
 
+  <section class="sec play" id="spelet" aria-labelledby="h-spel">
+    <div class="wrap grid">
+      <h2 class="h2" id="h-spel"><span class="ln"><span>Vattnet räcker</span></span><span class="ln soft"><span>inte till allt.</span></span></h2>
+      <div class="text rise">
+        <p>Sista droppen är ett spel om en gård i Skåne, en damm och för lite regn. Du bestämmer vilka fält som får vatten i natt, och vilka som får vänta.</p>
+        <a class="btn" href="spel/">Spela Sista droppen <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+      <a class="shot" href="spel/" tabindex="-1" aria-hidden="true"><img src="spel/bilder/garden.webp" srcset="spel/bilder/garden-800.webp 800w, spel/bilder/garden.webp 1600w" sizes="(min-width: 1400px) 1320px, 94vw" width="1600" height="800" alt="" loading="lazy"></a>
+    </div>
+  </section>
+
   <section class="sec log guides" id="guider" aria-labelledby="h-guider">
     <div class="wrap grid">
       <p class="kicker rise">Guider</p>
@@ -643,6 +665,7 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
       <span>Ett projekt på LTH · <a class="ul" href="mailto:info@limna.se">info@limna.se</a></span>
       <nav aria-label="Sidfot">
         <a class="ul" href="app/">Demo-app</a>
+        <a class="ul" href="spel/">Spelet</a>
         <a class="ul" href="#var-med">Var med</a>
         <a class="ul" href="dagbok/">Dagboken</a>
         <a class="ul" href="guider/">Guider</a>

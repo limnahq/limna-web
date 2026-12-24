@@ -1,0 +1,84 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Ljudlådan</title>
+<style>
+body{margin:0;padding:20px 24px 60px;background:#f3e7cb;color:#3a2a20;font:15px/1.45 system-ui;max-width:1100px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px}p{margin:4px 0 0;max-width:70ch}
+.rad{display:flex;flex-wrap:wrap;gap:8px}button{font:inherit;min-height:44px;padding:6px 14px;border:2px solid #6b4a32;background:#fff8e6;border-radius:4px;cursor:pointer;color:inherit}
+button:active{transform:translateY(1px)}button[aria-pressed=true]{background:#2c7a78;color:#fff;border-color:#174c4b}
+label{display:inline-flex;gap:8px;align-items:center;margin:4px 18px 4px 0}canvas{display:block;background:#241d1a;width:100%;margin-top:8px;image-rendering:pixelated}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:3px 14px 3px 0;border-bottom:1px solid #d5c39c}#nu{min-height:1.5em}
+</style></head><body>
+<h1>Ljudlådan</h1>
+<p>Allt ljud i Sista droppen, gjort i webbläsaren. Tryck på något för att slå på ljudet.</p>
+<p id="nu" role="status"></p>
+<h2>Musik</h2><div class="rad" id="musik"></div>
+<h2>Scen</h2><div id="scen"></div>
+<h2>Effekter</h2><div class="rad" id="sfx"></div>
+<h2>Prata</h2><div class="rad" id="prat"></div>
+<h2>Mät och rita</h2><p>Spelar in i minnet, snabbare än i verkligheten, och ritar noterna. Färg = instrument.</p>
+<div class="rad" id="mat"></div><canvas id="rulle" width="1100" height="360"></canvas><table id="tab"></table>
+<script type="module">
+import { createAudio, createBand } from '../js/audio/audio.js';
+import { ACTS } from '../js/audio/sfx.js';
+
+const $ = (id) => document.getElementById(id), audio = createAudio();
+const knapp = (box, text, fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { audio.unlock(); fn(b); }; $(box).append(b); return b; };
+
+// ---- by hand ----
+let on = null;
+for (const m of [...audio.moods, 'vecka']) knapp('musik', m, (b) => { const same = on === b; on?.setAttribute('aria-pressed', false); on = same ? null : b; b.setAttribute('aria-pressed', !same); audio.music(same ? null : m); });
+const S = { hour: 12, rain: 0, wind: 2, jets: 0, tractors: 0, dryness: 0, zoom: 2 };
+for (const [k, name, min, max, step] of [['hour', 'Klockan', 0, 24, 0.1], ['rain', 'Regn', 0, 1, 0.05], ['wind', 'Vind m/s', 0, 14, 0.5], ['jets', 'Kanoner', 0, 3, 1], ['tractors', 'Traktorer', 0, 2, 1], ['dryness', 'Torka', 0, 1, 0.05], ['zoom', 'Zoom', 1, 4, 1]]) {
+  const l = document.createElement('label'), i = Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: S[k] }), o = document.createElement('output');
+  o.textContent = S[k]; i.oninput = () => { S[k] = +i.value; o.textContent = i.value; }; l.append(name, i, o); $('scen').append(l);
+}
+let live = false, run = false;
+knapp('scen', 'Scen av/på', (b) => { live = !live; b.setAttribute('aria-pressed', live); if (!live) audio.scene(null); });
+knapp('scen', 'Låt dygnen gå', (b) => { run = !run; b.setAttribute('aria-pressed', run); });
+const world = () => ({ hour: S.hour, night: 6, week: 0, year: 1, season: 'sommar', dryness: S.dryness, river: 1 - S.dryness * 0.7, pond: { level: 0.7 }, weather: { rain: S.rain, wind: S.wind, temp: 19 }, fields: [], machines: [], tractors: [], owned: ['hons'] });
+setInterval(() => {
+  if (run) S.hour = (S.hour + 0.2 * (S.hour > 5 && S.hour < 21 ? 16 / 3.4 : 8 / 6.4)) % 24;
+  if (live) audio.scene(world(), { zoom: S.zoom, x: 26, y: 20, jets: run ? +(S.hour > 21 || S.hour < 5) : S.jets, tractors: S.tractors });
+  const d = audio.debug; $('nu').textContent = d ? `${d.piece ?? 'paus'} · ${d.live} röster · ${d.layers.join(' ') || 'ingen bakgrund'} · kl ${S.hour.toFixed(1)}` : '';
+}, 200);
+let step = 0;
+for (const n of audio.names) if (n !== 'sag' && n !== 'tyst') knapp('sfx', n, () => audio.play(n, n === 'skord' ? { step: step++ % 20 } : {}));
+knapp('sfx', 'svep (skörd)', () => { for (let i = 0; i < 16; i++) setTimeout(() => audio.play('skord', { step: i }), i * 85); setTimeout(() => audio.play('skord-klar'), 16 * 85 + 60); });
+for (const [who, text] of [['garda', 'En natt utan pump är ingen slösad natt.'], ['bengtake', 'Blåser det? Det är bara luften som har bråttom.'], ['monika', 'Jag måste tyvärr stänga uttaget, från och med måndag.'], ['yvonne', 'Jag ska inte störa.'], ['studenter', 'Den kopplade upp sig. Tror vi.'], ['valdemar', 'Har ni sallad kvar?'], ['epa', 'Jo.'], ['berattare', 'Dammen är full och himlen är blå.']]) knapp('prat', who, () => audio.play('sag', { who, text }));
+
+// ---- measured ----
+/** Renders seconds of the band offline. set(band) prepares it. Returns { L, R, log, rate }. */
+async function render(sec, set, opts = {}) {
+  const rate = opts.rate || 44100, ctx = new OfflineAudioContext(2, Math.ceil(sec * rate), rate), log = [];
+  const band = createBand(ctx, { log, seed: opts.seed ?? 3 });
+  await set(band);
+  // in slices, so that mood changes and scenes can happen along the way
+  if (opts.at) for (const [t, fn] of opts.at) ctx.suspend(t).then(() => { fn(band, t); band.step(t, opts.until?.(t) ?? sec); ctx.resume(); });
+  band.step(0, opts.at ? opts.until?.(0) ?? sec : sec);
+  const b = await ctx.startRendering();
+  return { L: b.getChannelData(0), R: b.getChannelData(1), log, rate };
+}
+const dB = (x) => 20 * Math.log10(Math.max(1e-9, x));
+function measure({ L, R }) {
+  let peak = 0, sq = 0, dc = 0, bad = 0;
+  for (const c of [L, R]) for (const v of c) { if (!Number.isFinite(v)) bad++; peak = Math.max(peak, Math.abs(v)); sq += v * v; dc += v; }
+  const n = L.length * 2;
+  return { peak: +dB(peak).toFixed(1), rms: +dB(Math.sqrt(sq / n)).toFixed(1), dc: +(dc / n).toExponential(1), bad };
+}
+const moodRun = (m, sec, seed, opts) => render(sec, (b) => b.mus.set(m, 0), { seed, ...opts });
+// half a second in: a limiter that has just been born holds back for a moment
+const sfxRun = (n, o = {}, sec = 6) => render(sec, (b) => ACTS[n](b.E, 0.5, { vel: 1, pan: 0, ...o }));
+Object.assign(window, { render, measure, moodRun, sfxRun, ACTS, createAudio, createBand });
+
+const FARG = { harpa: '#e9a94b', piano: '#8fc7d8', kalimba: '#f4e08a', speldosa: '#d9f0ff', bas: '#b0683f', klarinett: '#d77f8c', dragspel: '#7da06a' };
+function draw(log, sec) {
+  const c = $('rulle'), g = c.getContext('2d'), x = (t) => (t / sec) * c.width, y = (m) => c.height - ((m - 34) / 74) * c.height;
+  g.fillStyle = '#241d1a'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#3a302a'; for (let m = 36; m < 108; m += 12) g.fillRect(0, y(m), c.width, 1);
+  for (const n of log) if (n.midi) { g.globalAlpha = 0.35 + 0.65 * Math.min(1, n.vel); g.fillStyle = FARG[n.ins]; g.fillRect(x(n.t), y(n.midi) - 2, Math.max(2, x(n.dur) - 1), n.tag === 'tune' ? 5 : 3); } else if (n.name) { g.globalAlpha = 1; g.fillStyle = '#fff'; g.font = '12px system-ui'; g.fillText(n.name, x(n.t) + 4, 14); }
+  g.globalAlpha = 1;
+}
+const row = (...cells) => { const r = $('tab').insertRow(); for (const s of cells) r.insertCell().textContent = s; };
+for (const m of audio.moods) knapp('mat', m, async () => { const r = await moodRun(m, 60, Math.floor(Math.random() * 1e4)), k = measure(r); draw(r.log, 60); row(m, `topp ${k.peak} dB`, `medel ${k.rms} dB`, `likström ${k.dc}`, `fel ${k.bad}`, `${r.log.filter((n) => n.midi).length} toner`); });
+knapp('mat', 'alla effekter', async () => { for (const n of audio.names) { if (n === 'tyst') continue; const k = measure(await sfxRun(n, n === 'sag' ? { who: 'garda', text: 'Kaffet står i skåpet.' } : {})); row(n, `topp ${k.peak} dB`, `medel ${k.rms} dB`, `likström ${k.dc}`, `fel ${k.bad}`); } });
+document.body.dataset.done = '1';
+</script></body></html>
