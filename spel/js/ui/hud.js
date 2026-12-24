@@ -262,7 +262,8 @@ export function mount(root, game) {
     text(moneyT, kr(h.kr));
     text(dropsT, h.drops);
 
-    const a = (p.alarms || []).find((x) => !read.has(x.id));
+    let a = (p.alarms || []).find((x) => !read.has(x.id));
+    if (['rapport', 'vinter', 'slut'].includes(p.phase || game.state?.phase)) a = null;   // nothing left to do about it this year
     show(alarmBox, !!a);
     if (a) { alarmId = a.id; text(alarmT, a.text); }
 

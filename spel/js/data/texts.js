@@ -482,7 +482,7 @@ export const BESTALLNINGAR = [
     besviken: 'Buffén förblev brun. Vi är gifta ändå.',
   },
   {
-    id: 'prasten', avsandare: 'Prästen Ingegerd', groda: 'morot',
+    id: 'prasten', avsandare: 'Prästen Ingemar', groda: 'morot',
     begaran: 'Kyrkkaffet behöver morotskaka. Jag har bett om den på annat håll också, men det är du som har jorden.',
     tack: 'Elva stannade efter gudstjänsten. Nio kom för kakan, men vi räknar alla.',
     besviken: 'Det blev kex. Vi tackade för dem också.',
