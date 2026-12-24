@@ -569,7 +569,7 @@ function placeStep() {
     <button type="button" class="btn btn--ghost ob-locate" data-action="ob-locate"${ob.locating ? ' disabled' : ''}>${icon('signal')}${ob.locating ? 'Hämtar din plats…' : 'Använd min plats'}</button>
     ${ob.searchError ? `<p class="hint">${esc(ob.searchError)}</p>` : ''}
     ${ob.results.length ? `<ul class="ob-results">${ob.results.map((r, i) => `<li><button type="button" data-action="ob-result" data-index="${i}">${icon('map')}<span>${esc(r.name)}</span></button></li>`).join('')}</ul>` : ''}
-    <p class="hint">Sökningen görs hos OpenStreetMap. Bara orden du skriver skickas.</p>
+    <p class="hint">Sökningen görs hos OpenStreetMap, som får orden du skriver och din IP-adress. Platsdata: <a class="ul" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMaps bidragsgivare</a>.</p>
   </section>
   ${ob.center ? `<section class="card">
     ${mapBox('plats')}

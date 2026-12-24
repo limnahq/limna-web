@@ -17,6 +17,11 @@ const URL_KEY = 'limna.api.url';
 const KEY_KEY = 'limna.api.key';
 const SESSION_KEY = 'limna.api.session';   // { token, email, farmId, buoys }
 const TIMEOUT_MS = 5000;
+const SLOW_MS = 30000;         // calls where the server sends an e-mail or gathers a lot
+
+// The version of ../villkor.html shown next to the box. Must be the same as TERMS_VERSION
+// in limna-server (api/limna_api/auth.py) and the date on the page.
+export const TERMS_VERSION = '2026-12-24';
 const BUOY_EVERY_MS = 60000;   // the buoy sends about once a minute
 const RETRY_MS = 30000;        // without an answer, try again at most this often
 export const HISTORY_HOURS = 24;
@@ -82,7 +87,7 @@ const bearer = () => (session ? session.token : key);
 
 /** The account this browser is logged in to, or null. */
 export function account() {
-  return session ? { email: session.email, farmId: session.farmId, buoys: session.buoys || [] } : null;
+  return session ? { email: session.email, farmId: session.farmId, buoys: session.buoys || [], needsTerms: session.termsAccepted === false } : null;
 }
 
 /**
@@ -91,7 +96,7 @@ export function account() {
  */
 export async function login(email, password) {
   const r = await call('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }), auth: false });
-  writeSession({ token: r.token, email: r.email, farmId: r.farmId, buoys: r.buoys || [] });
+  writeSession(sessionFrom(r, r.token));
   buoyLocked = false;
   lastError = '';
   return account();
@@ -102,13 +107,51 @@ export async function login(email, password) {
  * once the link is opened (verifyEmail). The server gives it a farm of its own.
  */
 export function register(email, password) {
-  return call('/api/auth/register', { method: 'POST', body: JSON.stringify({ email, password }), auth: false });
+  return call('/api/auth/register', {
+    method: 'POST', body: JSON.stringify({ email, password, acceptTerms: TERMS_VERSION }), auth: false, timeout: SLOW_MS });
+}
+
+const sessionFrom = (r, token) => ({
+  token, email: r.email, farmId: r.farmId, buoys: r.buoys || [], termsAccepted: r.termsAccepted });
+
+/** Ask the server who we are: a login from before may not have accepted the current terms. */
+export async function refreshAccount() {
+  if (!session || !base) return;
+  const token = session.token;
+  const r = await call('/api/auth/me');
+  if (session?.token === token && r.email) writeSession(sessionFrom(r, token));
+}
+
+/** Something only the account itself can do. An older server without it must not look like a yes. */
+async function own(path, body, extra = {}) {
+  const r = await call(path, { ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}), timeout: SLOW_MS, ...extra });
+  if (r?.notFound) throw new Error('Servern kan inte göra det här än. Mejla info@limna.se, så hjälper vi dig.');
+  return r;
+}
+
+export async function acceptTerms() {
+  await own('/api/auth/terms', { version: TERMS_VERSION });
+  if (session) writeSession({ ...session, termsAccepted: true });
+}
+
+export const changePassword = (password, newPassword) => own('/api/auth/password', { password, newPassword });
+export const forgotPassword = (email) => own('/api/auth/forgot', { email }, { auth: false });
+export const resetPassword = (token, password) => own('/api/auth/reset', { token, password }, { auth: false });
+
+/** Everything the server has about the account. */
+export const exportAccount = () => own('/api/auth/export');
+
+/** Remove the account and its farm on the server, for good. */
+export async function deleteAccount(password) {
+  await own('/api/auth/delete', { password });
+  writeSession(null);
+  buoy = null;
 }
 
 /** The link in the e-mail was opened: confirm the account and log in to it. */
 export async function verifyEmail(token) {
   const r = await call('/api/auth/verify', { method: 'POST', body: JSON.stringify({ token }), auth: false });
-  writeSession({ token: r.token, email: r.email, farmId: r.farmId, buoys: r.buoys || [] });
+  writeSession(sessionFrom(r, r.token));
   buoyLocked = false;
   lastError = '';
   return account();
@@ -176,10 +219,10 @@ export function setApiUrl(url, onChange) {
 
 async function call(path, options = {}) {
   if (!base) throw new Error('no api');
-  const { auth = true, ...init } = options;
+  const { auth = true, timeout = TIMEOUT_MS, ...init } = options;
   const token = auth ? bearer() : '';
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeout);
   try {
     const res = await fetch(`${base}${path}`, {
       ...init,

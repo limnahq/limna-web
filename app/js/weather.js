@@ -18,6 +18,9 @@ const CACHE_KEY = 'limna.weather.v1';
 const MAX_AGE_MS = 30 * 60000; // SMHI updates the forecast about once an hour
 const TZ = 'Europe/Stockholm';
 const HOUR = 3600000;
+// Shown inside the phone on limna.se's front page: the visitor has not opened the app,
+// so nothing is kept in their browser (lagen om elektronisk kommunikation 9 kap. 28 §).
+const EMBEDDED = typeof window !== 'undefined' && (() => { try { return window.self !== window.top; } catch { return true; } })();
 
 // SMHI's weather symbols, 1–27.
 export const SYMBOLS = [
@@ -171,6 +174,7 @@ function readCache(loc) {
 }
 
 function writeCache(c) {
+  if (EMBEDDED) return;
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify(c));
   } catch {
@@ -246,12 +250,13 @@ const PLACE_KEY = 'limna.place.v1';
 const placeKey = (loc) => `${loc.lat.toFixed(3)},${loc.lon.toFixed(3)}`;
 let placeInFlight = null;
 let placeFailedFor = null;
+const placeMemory = {}; // when embedded: kept for this visit only
 
 function readPlaces() {
   try {
-    return JSON.parse(localStorage.getItem(PLACE_KEY) || '{}') || {};
+    return { ...(JSON.parse(localStorage.getItem(PLACE_KEY) || '{}') || {}), ...placeMemory };
   } catch {
-    return {};
+    return { ...placeMemory };
   }
 }
 
@@ -284,7 +289,8 @@ export function refreshPlace(loc, onChange) {
       if (!place) throw new Error('no place');
       const all = readPlaces();
       all[key] = place;
-      try {
+      if (EMBEDDED) placeMemory[key] = place;
+      else try {
         localStorage.setItem(PLACE_KEY, JSON.stringify(all));
       } catch {
         // Storage full or blocked: the coordinates still show.
