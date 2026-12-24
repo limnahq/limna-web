@@ -157,7 +157,7 @@ export const PHOTO = {
   // so the browser cache still hits.
   url: (z, x, y) => globalThis.LIMNA_TILES?.(z, x, y)
     ?? `https://${(x + y) & 1 ? 'services' : 'server'}.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,
-  credit: 'Bild: Esri, Maxar, Earthstar Geographics',
+  credit: 'Bild: Esri, Vantor, Earthstar Geographics och GIS User Community',
 };
 
 // Web Mercator, scaled so that a metre is a metre at the farm. The photo tiles are

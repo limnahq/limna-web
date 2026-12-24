@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://limna.se/</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/gard.webp</image:loc></image:image>
     <image:image><image:loc>https://limna.se/img/sjo.webp</image:loc></image:image>
     <image:image><image:loc>https://limna.se/img/majs.webp</image:loc></image:image>
@@ -11,101 +11,101 @@
   </url>
   <url>
     <loc>https://limna.se/guider/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://limna.se/ai-lantbruk/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/vete.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/algblomning-bevattningsdamm/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/sjo.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/anlagga-bevattningsdamm/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/sjo.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/bevattning-gronsaker/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/gard.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/bevattning-potatis/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/droppar.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/bevattningsdamm/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/sjo.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/bevattningskalkylator/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/sjo.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/bevattningsmetoder/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/gard.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/droppbevattning/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/gard.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/egenkontroll-vattenuttag/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/ax.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/iot-lantbruk/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/ax.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/markfuktsensor/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/majs.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/matboj/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/droppar.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/nar-ska-man-bevattna/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/ax.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/sensorstyrd-bevattning/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/droppar.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/smart-bevattning/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/majs.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/torka-lantbruk/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/vete.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/vattenkvalitet-bevattningsvatten/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/img/droppar.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/dagbok/</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <image:image><image:loc>https://limna.se/dagbok/${esc(b.src)}</image:loc></image:image>
     <image:image><image:loc>https://limna.se/dagbok/bilder/filnamn.webp</image:loc></image:image>
     <image:image><image:loc>https://limna.se/dagbok/bilder/teamet-med-prototypen.webp</image:loc></image:image>
@@ -130,10 +130,14 @@
   </url>
   <url>
     <loc>https://limna.se/app/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://limna.se/integritet.html</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://limna.se/villkor.html</loc>
+    <lastmod>2026-12-24</lastmod>
   </url>
 </urlset>

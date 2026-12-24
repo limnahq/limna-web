@@ -13,7 +13,7 @@ import datetime, pathlib, posixpath, re, subprocess
 
 ROT = pathlib.Path(__file__).resolve().parent.parent
 EXTRA = {"dagbok/index.html": ["dagbok/inlagg.js"], "index.html": ["dagbok/inlagg.js"]}
-SIST = ("https://limna.se/dagbok/", "https://limna.se/app/", "https://limna.se/integritet.html")
+SIST = ("https://limna.se/dagbok/", "https://limna.se/app/", "https://limna.se/integritet.html", "https://limna.se/villkor.html")
 
 
 def git(*a):

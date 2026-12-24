@@ -141,6 +141,7 @@ SLUT = """
       <a class="ul" href="../dagbok/">Dagboken</a>
       <a class="ul" href="https://www.linkedin.com/company/limnaa" target="_blank" rel="noopener">LinkedIn</a>
       <a class="ul" href="../integritet.html">Integritetspolicy</a>
+      <a class="ul" href="../villkor.html">Användarvillkor</a>
     </nav>
     <span>© 2026 Limna</span>
   </div>
