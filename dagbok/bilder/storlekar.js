@@ -5,7 +5,7 @@ window.BILDSTORLEKAR = {
   "bilder/esp32-pa-bordet.webp": [1200, 1600, [480, 800]],
   "bilder/jobb-vid-bordet.webp": [1412, 1600, [480, 800, 1200]],
   "bilder/julbord-vilmer.webp": [1198, 1378, [480, 800]],
-  "bilder/lrf-hoor-sean.webp": [282, 312, []],
+  "bilder/lrf-hoor-sean.webp": [228, 312, []],
   "bilder/pizza-x-lab.webp": [1600, 1547, [480, 800, 1200]],
   "bilder/red-bull-burkar.webp": [1200, 1600, [480, 800]],
   "bilder/red-bull-selfie.webp": [1600, 1200, [480, 800, 1200]],
