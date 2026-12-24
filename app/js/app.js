@@ -10,7 +10,8 @@ import { M3_PER_MM_HA } from './calc.js';
 import { clearCharts, mountCharts } from './charts.js';
 import { mountMap } from './map.js';
 import { weatherState, refreshWeather, dailySummary, placeName, refreshPlace } from './weather.js';
-import { apiState, startBuoy, syncLog, pushChanges, setApiUrl, setApiKey, fetchBlocks, login, register, verifyEmail, resendVerify, logout, account, fetchFarm, saveFarm } from './api.js';
+import { apiState, startBuoy, syncLog, pushChanges, setApiUrl, setApiKey, fetchBlocks, login, register, verifyEmail, resendVerify, logout, account, fetchFarm, saveFarm,
+  acceptTerms, changePassword, forgotPassword, resetPassword, exportAccount, deleteAccount, refreshAccount } from './api.js';
 import * as onboard from './onboard.js';
 import { icon } from './icons.js';
 import { patchHtml } from './patch.js';
@@ -41,7 +42,7 @@ const NAV = [
 const demoNow = () => Date.now();
 
 // Pages reached from a button, not from the menu.
-const HIDDEN = { 'ny-gard': 'Lägg in din gård', verifiera: 'Bekräfta e-post' };
+const HIDDEN = { 'ny-gard': 'Lägg in din gård', verifiera: 'Bekräfta e-post', 'nytt-losenord': 'Nytt lösenord' };
 
 // Old addresses that still work.
 const ALIAS = { installningar: 'konto' };
@@ -100,7 +101,8 @@ function render({ keepScroll = true, inPlace = false } = {}) {
   renderShell(snapshot, route, setHtml);
 
   let html;
-  if (route === 'vatten') html = param ? views.waterDetail(snapshot, param, ui) : views.water(snapshot);
+  if (account()?.needsTerms) html = views.termsPage(loginState());
+  else if (route === 'vatten') html = param ? views.waterDetail(snapshot, param, ui) : views.water(snapshot);
   else if (route === 'aker') html = param ? views.fieldDetail(snapshot, param) : views.fields(snapshot, ui);
   else if (route === 'plan') html = views.plan(snapshot, ui);
   else if (route === 'ekonomi') html = views.economy(snapshot, ui);
@@ -108,6 +110,7 @@ function render({ keepScroll = true, inPlace = false } = {}) {
   else if (route === 'larm') html = views.alarms(snapshot);
   else if (route === 'konto') html = views.settings(snapshot, state.demo, apiState(), loginState());
   else if (route === 'ny-gard') html = onboard.view();
+  else if (route === 'nytt-losenord') html = views.resetPage(loginState());
   else if (route === 'verifiera') {
     html = views.verifyPage({ busy: verifying === param && !verifyMsg, message: verifyMsg });
     onVerify(param);
@@ -256,6 +259,11 @@ document.addEventListener('submit', (ev) => {
     onLogin(ev.target, ev.target.dataset.form === 'register');
     return;
   }
+  if (ACCOUNT_FORMS[ev.target.dataset.form]) {
+    ev.preventDefault();
+    ACCOUNT_FORMS[ev.target.dataset.form](ev.target);
+    return;
+  }
   if (ev.target.dataset.form === 'ob-search') {
     ev.preventDefault();
     onboard.onSubmit();
@@ -335,7 +343,10 @@ document.addEventListener('click', (ev) => {
     needsVerify = false;
     resent = false;
     loginMsg = '';
+    accountNote = null;
     render();
+  } else if (action === 'export-account') {
+    onExport();
   } else if (action === 'logout') {
     onLogout();
   } else if (action === 'reset' && state.account) {
@@ -577,7 +588,98 @@ async function enterAccount(acc) {
   connect();
 }
 
+// --- The account's own page: terms, password, a copy, removal ---------------------
+
+let accountNote = null;   // { form, text, ok }: the answer shown by the form it belongs to
+
+/** Run one account form: lock it, call the server, show what happened next to it. */
+async function accountForm(form, work, fallback) {
+  if (loggingIn) return;
+  loggingIn = true;
+  accountNote = null;
+  render();
+  try {
+    accountNote = { form, ok: true, text: (await work()) || '' };
+  } catch (err) {
+    accountNote = { form, ok: false, text: accountError(err, fallback) };
+  } finally {
+    loggingIn = false;
+    render();
+  }
+}
+
+const field = (form, name) => form.querySelector(`[name=${name}]`).value;
+
+const ACCOUNT_FORMS = {
+  terms: () => accountForm('terms', acceptTerms, 'Det gick inte att spara.'),
+
+  password: (form) => {
+    const [old, next, again] = ['password', 'password1', 'password2'].map((n) => field(form, n));
+    accountForm('password', async () => {
+      if (next !== again) throw new Error('Lösenorden är inte lika.');
+      await changePassword(old, next);
+      form.reset();
+      return 'Lösenordet är ändrat. Andra enheter har loggats ut.';
+    }, 'Lösenordet gick inte att ändra.');
+  },
+
+  forgot: (form) => {
+    loginEmail = field(form, 'email').trim();
+    accountForm('forgot', async () => {
+      await forgotPassword(loginEmail);
+      return 'Finns det ett konto med den adressen har vi skickat en länk dit. Den gäller i en timme.';
+    }, 'Mejlet gick inte att skicka.');
+  },
+
+  reset: (form) => {
+    const token = currentRoute().param;
+    const [next, again] = ['password1', 'password2'].map((n) => field(form, n));
+    accountForm('reset', async () => {
+      if (next !== again) throw new Error('Lösenorden är inte lika.');
+      await resetPassword(token, next);
+      form.reset();
+      ui.accountMode = 'login';
+      return 'Klart. Logga in med ditt nya lösenord.';
+    }, 'Lösenordet gick inte att ändra.');
+  },
+
+  delete: (form) => {
+    const password = field(form, 'password');
+    accountForm('delete', async () => {
+      await deleteAccount(password);
+      forgetBrowser();
+      return 'Kontot och gårdens uppgifter är raderade från servern och från den här webbläsaren.';
+    }, 'Kontot gick inte att radera.');
+  },
+};
+
+/** After removal nothing about the farm may stay here either. */
+function forgetBrowser() {
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (k.startsWith('limna.') && !k.startsWith('limna.api.url') && !k.startsWith('limna.api.key')) localStorage.removeItem(k);
+    }
+  } catch {
+    // Blocked storage: nothing was kept.
+  }
+  ui.accountMode = 'login';
+  loginEmail = '';
+  leaveAccount();
+}
+
+function onExport() {
+  accountForm('export', async () => {
+    const data = await exportAccount();
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: `limna-mina-uppgifter-${realToday()}.json` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    return 'Filen är nedladdad.';
+  }, 'Uppgifterna gick inte att hämta.');
+}
+
 async function onLogout() {
+  accountNote = null;
   justJoined = false;
   ui.accountMode = 'login';   // back here, it is to log in again
   await logout();
@@ -602,7 +704,7 @@ function leaveAccount() {
 
 export const loginState = () => ({
   busy: loggingIn, message: loginMsg, mode: ui.accountMode, joined: justJoined, email: loginEmail,
-  pending: pendingEmail, needsVerify, resent,
+  pending: pendingEmail, needsVerify, resent, note: accountNote,
 });
 
 async function connect() {
@@ -614,6 +716,8 @@ async function connect() {
 
 render({ keepScroll: false });
 connect();
+// A login from before the terms, or from before they changed, is asked to accept them.
+if (account()) refreshAccount().then(() => render()).catch(() => {});
 
 // Fetch the forecast in the background, so it is there when the weather page is opened.
 refreshWeather(state.config.farm.location, onWeather);

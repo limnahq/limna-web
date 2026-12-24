@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Only the app's own scripts may run. The login is kept in the browser, so injected code must not get in. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://server.arcgisonline.com https://services.arcgisonline.com; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Demo-app för bevattningsdamm och bevattning · Limna</title>
   <meta name="description" content="Testa Limnas demo-app med en påhittad damm: vattennivå, syre och temperatur i bevattningsdammen, markfukt på fälten och råd om när du ska bevattna.">
   <link rel="canonical" href="https://limna.se/app/">

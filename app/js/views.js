@@ -1005,6 +1005,69 @@ function apiPill(api) {
   return pill('warn', 'Ingen kontakt');
 }
 
+const TERMS_BOX = `<label class="check"><input type="checkbox" name="terms" required><span>Jag godkänner <a class="ul" href="../villkor.html" target="_blank" rel="noopener">användarvillkoren</a> och har läst <a class="ul" href="../integritet.html#konto" target="_blank" rel="noopener">hur Limna hanterar mina uppgifter</a>.</span></label>`;
+
+/** What the last try with one of the account's forms led to. */
+const formNote = (login, form) => (login.note?.form === form && login.note.text
+  ? `<p class="card__line" role="${login.note.ok ? 'status' : 'alert'}"><b>${esc(login.note.text)}</b></p>` : '');
+
+const password = (label, name, autocomplete, isNew = false) => `<label class="fld"><span class="fld__label">${label}</span>
+  <span class="fld__in"><input type="password" name="${name}" autocomplete="${autocomplete}"${isNew ? ' minlength="10"' : ''} required></span>
+  ${name === 'password1' ? '<span class="fld__hint">Minst 10 tecken.</span>' : ''}</label>`;
+
+/** The person's own rights over the account, on the page itself instead of by e-mail. */
+function accountTools(login) {
+  const off = login.busy ? ' disabled' : '';
+  return `${fold('Byt lösenord', `<form class="form" data-form="password">
+      ${password('Nuvarande lösenord', 'password', 'current-password')}
+      ${password('Nytt lösenord', 'password1', 'new-password', true)}
+      ${password('Nytt lösenord igen', 'password2', 'new-password', true)}
+      ${formNote(login, 'password')}
+      <button type="submit" class="btn btn--ghost"${off}>Byt lösenord</button>
+    </form>`)}
+    ${fold('Dina uppgifter', `
+      <p class="card__line">Ladda ner allt vi har sparat om dig och gården, som en fil: konto, fält, inställningar, bevattningslogg och bojens mätvärden från det senaste året.</p>
+      ${formNote(login, 'export')}
+      <button type="button" class="btn btn--ghost" data-action="export-account"${off}>Ladda ner mina uppgifter</button>
+      <p class="hint"><a class="ul" href="../villkor.html" target="_blank" rel="noopener">Användarvillkor</a> · <a class="ul" href="../integritet.html" target="_blank" rel="noopener">Integritetspolicy</a></p>`)}
+    ${fold('Radera kontot', `<form class="form" data-form="delete">
+      <p class="card__line">Kontot, gården, fälten och bevattningsloggen tas bort direkt och går inte att få tillbaka. Säkerhetskopiorna är borta inom 14 dagar. Använder någon annan samma gård blir gården kvar för dem.</p>
+      ${password('Skriv ditt lösenord för att radera', 'password', 'current-password')}
+      ${formNote(login, 'delete')}
+      <button type="submit" class="btn btn--ghost btn--danger"${off}>${icon('trash')}Radera kontot för alltid</button>
+    </form>`)}`;
+}
+
+/** Shown instead of the app until a logged-in account has accepted the terms that apply now. */
+export function termsPage(login) {
+  return `<div class="pagehead"><h1>Användarvillkor</h1></div>
+  <div class="stack"><section class="card">
+    <p class="card__line">Vi har nya användarvillkor. Läs och godkänn dem för att fortsätta använda ditt konto.</p>
+    <form class="form" data-form="terms">
+      ${TERMS_BOX}
+      ${formNote(login, 'terms')}
+      <button type="submit" class="btn btn--primary"${login.busy ? ' disabled' : ''}>Godkänn och fortsätt</button>
+    </form>
+    <button type="button" class="linkbtn" data-action="logout">Logga ut i stället</button>
+  </section>
+  ${accountTools(login)}</div>`;
+}
+
+/** The page the link for a forgotten password opens. */
+export function resetPage(login) {
+  const done = login.note?.form === 'reset' && login.note.ok;
+  return `<div class="pagehead"><h1>Nytt lösenord</h1></div>
+  <div class="stack"><section class="card">
+    ${done ? `${formNote(login, 'reset')}<a class="btn btn--primary" href="#/konto">Logga in${icon('chevron')}</a>`
+      : `<form class="form" data-form="reset">
+      ${password('Nytt lösenord', 'password1', 'new-password', true)}
+      ${password('Nytt lösenord igen', 'password2', 'new-password', true)}
+      ${formNote(login, 'reset')}
+      <button type="submit" class="btn btn--primary"${login.busy ? ' disabled' : ''}>Spara lösenordet</button>
+    </form>`}
+  </section></div>`;
+}
+
 function accountCard(api, login) {
   const acc = api.account;
   if (acc) {
@@ -1014,7 +1077,8 @@ function accountCard(api, login) {
       <p class="card__line">Inloggad som <b>${esc(acc.email)}</b>. Gården sparas på servern, så du ser samma sak på alla dina enheter.
         ${acc.buoys.length ? `Boj: <b>${acc.buoys.map(esc).join(', ')}</b>.` : 'Ingen boj är kopplad till kontot än. Vi kopplar den när den är på plats.'}</p>
       <button type="button" class="btn btn--ghost" data-action="logout">Logga ut</button>
-    </section>`;
+    </section>
+    ${accountTools(login)}`;
   }
   if (login.pending) {
     return `<section class="card" id="konto">
@@ -1030,8 +1094,22 @@ function accountCard(api, login) {
       <button type="button" class="linkbtn" data-action="account-mode" data-value="login">Redan bekräftat? Logga in</button>
     </section>`;
   }
+  if (login.mode === 'forgot') {
+    const sent = login.note?.form === 'forgot' && login.note.ok;
+    return `<section class="card" id="konto">
+      <header class="card__head"><h2>Glömt lösenordet?</h2></header>
+      ${sent ? formNote(login, 'forgot') : `<p class="card__line">Skriv din e-post, så skickar vi en länk där du väljer ett nytt.</p>
+      <form class="form" data-form="forgot">
+        <label class="fld"><span class="fld__label">E-post</span>
+          <span class="fld__in"><input type="email" name="email" autocomplete="username" inputmode="email" value="${esc(login.email || '')}" required></span></label>
+        ${formNote(login, 'forgot')}
+        <button type="submit" class="btn btn--primary"${login.busy ? ' disabled' : ''}>Skicka länk</button>
+      </form>`}
+      <button type="button" class="linkbtn" data-action="account-mode" data-value="login">Tillbaka till inloggningen</button>
+    </section>`;
+  }
   const isNew = login.mode === 'register';
-  return `<section class="card" id="konto">
+  return `${login.note?.form === 'delete' && login.note.ok ? `<section class="card">${formNote(login, 'delete')}</section>` : ''}<section class="card" id="konto">
     <div class="seg acct__seg" role="group" aria-label="Logga in eller skapa konto">
       <button type="button" class="seg__btn" data-action="account-mode" data-value="login" aria-pressed="${!isNew}">Logga in</button>
       <button type="button" class="seg__btn" data-action="account-mode" data-value="register" aria-pressed="${isNew}">Skapa konto</button>
@@ -1047,7 +1125,7 @@ function accountCard(api, login) {
         ${isNew ? '<span class="fld__hint">Minst 10 tecken.</span>' : ''}</label>
       ${isNew ? `<label class="fld"><span class="fld__label">Lösenordet igen</span>
         <span class="fld__in"><input type="password" name="password2" autocomplete="new-password" minlength="10" required></span></label>
-      <label class="check"><input type="checkbox" name="terms" required><span>Jag har läst <a class="ul" href="../integritet.html#konto" target="_blank" rel="noopener">hur Limna hanterar mina uppgifter</a>.</span></label>` : ''}
+      ${TERMS_BOX}` : ''}
       ${login.message ? `<p class="card__line" role="alert"><b>${esc(login.message)}</b></p>` : ''}
       ${login.needsVerify ? (login.resent
         ? '<p class="card__line" role="status"><b>Nytt mejl skickat.</b> Klicka på länken i det.</p>'
@@ -1056,6 +1134,7 @@ function accountCard(api, login) {
         ? (isNew ? 'Skapar kontot…' : 'Loggar in…')
         : (isNew ? 'Skapa konto' : 'Logga in')}</button>
     </form>
+    ${isNew ? '' : '<button type="button" class="linkbtn" data-action="account-mode" data-value="forgot">Glömt lösenordet?</button>'}
   </section>`;
 }
 
@@ -1328,7 +1407,7 @@ export function weather(s, ui, wx, now, days, place = null) {
     <section class="card"><header class="card__head"><h2>Kommande dygnet</h2></header>${hourStrip(f.points, now)}</section>
     <section class="card"><header class="card__head"><h2>${days.length} dygn</h2></header>${dayList(days, today, { probability: true })}
       <p class="hint">Procenten är risken för regn. Mängden är ett medelvärde, så det kan bli mer eller mindre.</p></section>
-    <p class="wxsource">Källa: SMHI, öppna data (CC BY 4.0). Dygnssummor och avdunstning är beräknade av LIMNA.
+    <p class="wxsource">Källa: SMHI, öppna data (CC BY 4.0). Ortnamn: <a class="ul" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMaps bidragsgivare</a>. Dygnssummor och avdunstning är beräknade av LIMNA.
       Råden i demon bygger fortfarande på simulerat sommarväder, se <button type="button" class="linkbtn" data-action="ui" data-key="wxSource" data-value="demo">Demons väder</button>.</p>
   </div>`;
 }

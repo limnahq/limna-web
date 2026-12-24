@@ -64,7 +64,7 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
 <main class="wrap">
   <h1>Så hanterar vi dina uppgifter</h1>
   <p class="lead">Limna är ett studentprojekt på LTH. Här står vilka uppgifter vi får när du fyller i formuläret, när du har ett konto i appen och när du bara besöker limna.se, och vad vi gör med dem.</p>
-  <p class="date">Senast uppdaterad 23 december 2026</p>
+  <p class="date">Senast uppdaterad 24 december 2026</p>
 
   <div class="body">
     <section>
@@ -98,10 +98,12 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
         <li>de bevattningar du loggar</li>
         <li>mätvärdena från bojen i din damm, om vi har kopplat en boj till din gård</li>
         <li>när kontot skapades och när du senast använde det</li>
+        <li>vilken version av <a class="ul" href="villkor.html">användarvillkoren</a> du har godkänt, och när</li>
       </ul>
-      <p>Vi använder uppgifterna för att appen ska fungera: visa din gård, din damm och dina bevattningar, räkna fram bevattningsråd och spara din gård så att den följer med till alla dina enheter. Den rättsliga grunden är att vi behöver uppgifterna för att ge dig den tjänst du bett om när du skapade kontot (artikel 6.1 b i dataskyddsförordningen).</p>
+      <p>Vi använder uppgifterna för att appen ska fungera: visa din gård, din damm och dina bevattningar, räkna fram bevattningsråd och spara din gård så att den följer med till alla dina enheter. Den rättsliga grunden är avtalet med dig, alltså användarvillkoren du godkänner när du skapar kontot (artikel 6.1 b i dataskyddsförordningen). Du måste inte lämna några uppgifter, men utan e-post och lösenord går det inte att skapa ett konto.</p>
       <p>Vi tittar också på hur appen och bojarna fungerar, för att hitta fel och förbättra systemet. Det gör vi med stöd av vårt berättigade intresse av att utveckla Limna (artikel 6.1 f), och du kan invända mot det.</p>
-      <p>När du skapar ett konto skickar vi ett mejl med en länk som bekräftar adressen. En inloggning gäller i 90 dagar, eller tills du loggar ut. Du loggar in igen med e-post och lösenord.</p>
+      <p>När du skapar ett konto skickar vi ett mejl med en länk som bekräftar adressen. En inloggning gäller i 90 dagar, eller tills du loggar ut. Du loggar in igen med e-post och lösenord. Vi mejlar dig också när du ber om ett nytt lösenord, när lösenordet har ändrats och innan ett oanvänt konto tas bort.</p>
+      <p>Appen räknar fram råd om bevattning automatiskt, men den fattar inga beslut om dig som person.</p>
       <p>Servern som kör appen (api.limna.se) hyr vi av Hetzner (Hetzner Online GmbH, Tyskland), och den står i Helsingfors i Finland. Trafiken till servern går via Cloudflare, som skyddar den mot attacker. Din IP-adress hålls i serverns minne högst en timme för att stoppa för många inloggningsförsök, men den sparas inte.</p>
     </section>
 
@@ -134,10 +136,15 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
     </section>
 
     <section>
+      <h2>Så skyddar vi uppgifterna</h2>
+      <p>Trafiken mellan dig och servern är krypterad (https). Lösenord sparas bara som hash, och inloggningar och länkar i mejl sparas också bara som hash. Varje konto kommer bara åt sin egen gård. Databasen går inte att nå från internet. Skulle uppgifter ändå läcka och det innebär en hög risk för dig, berättar vi det för dig.</p>
+    </section>
+
+    <section>
       <h2>Hur länge</h2>
       <ul>
         <li><b>Formulärsvar:</b> vi raderar dem när du ber om det, eller senast två år efter vår senaste kontakt med dig. Det gäller både kalkylarket och mejlen.</li>
-        <li><b>Konto och gårdens uppgifter:</b> så länge du har kontot. Vi raderar kontot och gårdens uppgifter när du ber om det. Har du inte använt kontot på två år tar vi bort det. Du får ett mejl 30 dagar innan, och loggar du in blir kontot kvar.</li>
+        <li><b>Konto och gårdens uppgifter:</b> så länge du har kontot. Du raderar det själv under Mitt konto i appen, eller ber oss göra det. Har du inte använt kontot på två år tar vi bort det. Du får ett mejl 30 dagar innan, och loggar du in blir kontot kvar.</li>
         <li><b>Konton som aldrig bekräftas</b> tar vi bort efter en vecka.</li>
         <li><b>Säkerhetskopior:</b> servern gör en säkerhetskopia om dagen och sparar de senaste 14. Det du har raderat försvinner därför helt ur säkerhetskopiorna inom 14 dagar.</li>
         <li><b>Bojens mätvärden</b> (vattennivå, temperatur och liknande från dammen) kan vi spara längre för att utveckla systemet. Då kopplar vi dem inte till dig eller gården.</li>
@@ -156,7 +163,7 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
         <li>få dem i ett format du kan ta med dig</li>
         <li>ta tillbaka ditt samtycke</li>
       </ul>
-      <p>Mejla <a class="ul" href="mailto:info@limna.se">info@limna.se</a>, så svarar vi inom en månad. Om du tycker att vi hanterar dina uppgifter fel kan du klaga hos <a class="ul" href="https://www.imy.se/" target="_blank" rel="noopener">Integritetsskyddsmyndigheten (IMY)</a>.</p>
+      <p>Har du ett konto kan du själv ladda ner dina uppgifter, ändra dem och radera kontot under Mitt konto i appen. Annars mejlar du <a class="ul" href="mailto:info@limna.se">info@limna.se</a>, så svarar vi inom en månad. Om du tycker att vi hanterar dina uppgifter fel kan du klaga hos <a class="ul" href="https://www.imy.se/" target="_blank" rel="noopener">Integritetsskyddsmyndigheten (IMY)</a>.</p>
     </section>
 
     <section>
@@ -166,7 +173,7 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
       <ul>
         <li>demons inställningar och ett utkast när du lägger in din gård</li>
         <li>den senaste väderprognosen och namnet på orten, så att de inte hämtas om vid varje besök</li>
-        <li>appens filer och kartbilder, så att appen öppnas snabbt och fungerar utan uppkoppling</li>
+        <li>appens filer, så att appen öppnas snabbt och fungerar utan uppkoppling</li>
         <li>din inloggning, om du har ett konto, tills du loggar ut eller den gått ut</li>
       </ul>
       <p>Demon på startsidan sparar ingenting i din webbläsare. Det som ligger i din webbläsare skickas inte till oss, förutom din inloggning, som bara visar servern vem du är. Du tar bort det genom att logga ut och rensa webbplatsdata för limna.se i webbläsarens inställningar.</p>
@@ -178,6 +185,7 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
 <footer>
   <div class="wrap foot">
     <span>Ett projekt på LTH · <a class="ul" href="mailto:info@limna.se">info@limna.se</a></span>
+    <a class="ul" href="villkor.html">Användarvillkor</a>
     <span>© 2026 Limna</span>
   </div>
 </footer>
