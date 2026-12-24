@@ -74,6 +74,7 @@ const best = (o) => (s, r) => {
 export const BOTS = {
   stark: { crop: cropWise, water: best({}), every: 2 },
   forslag: { crop: cropPlain, water: best({ iter: 6000 }), every: 7 },
+  knappen: { crop: cropPlain, water: (s) => cmd.applyPlan(s, see.suggest(s)), every: 7 },   // what the shop's button gives
   girig: { crop: cropPlain, water: greedy, every: 1 },
   torrast: { crop: cropPlain, water: driest, every: 1 },
   nyborjare: { crop: cropPlain, water: careful, every: 3 },

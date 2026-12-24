@@ -148,12 +148,13 @@ export function step(p, R, env, plan, out) {
     if (s.type === 'vatten' && s.start < to && s.end > H) {
       const hours = Math.min(s.end, to) - Math.max(s.start, H), f = p.fields.find((x) => x.id === s.field), soil = FIELD[f.id].soil;
       let mm = hours * s.rate;
-      if (mm * M3_PER_MM > p.pond) { mm = p.pond / M3_PER_MM; if (!p.empty) { p.empty = true; out?.('damm-tom', { field: s.field }); } }
+      if (mm * M3_PER_MM > p.pond) { mm = Math.max(0, p.pond / M3_PER_MM); if (!p.empty) { p.empty = true; out?.('damm-tom', { field: s.field }); } }
       const e = EFFICIENCY[s.kind], dark = night;
       let eff = (dark ? e[0] : e[1]) - ((dark ? W.windN : W.windD) > WINDY ? e[2] : 0);
       if (s.kind === 'dropp' && p.bloom) eff *= ALGAE.drip;
       const got = s.kind === 'dropp' ? mm * eff : (roots(soil, s.done + mm) - roots(soil, s.done)) / 0.88 * eff;
-      s.done += mm; p.pond -= mm * M3_PER_MM; p.flow -= mm * M3_PER_MM / DT; L.pumped += mm * M3_PER_MM;
+      s.done += mm; p.pond = Math.max(0, p.pond - mm * M3_PER_MM);     // two machines emptying it at once must not leave -1e-16
+      p.flow -= mm * M3_PER_MM / DT; L.pumped += mm * M3_PER_MM;
       const room = HOLD[f.id] - f.m, in_ = Math.min(room, got);
       f.m += in_; L.toFields += in_ * M3_PER_MM; L.lost += (mm - in_) * M3_PER_MM; s.over += got - in_;
       if (mm > 0 && p.bloom && f.crop && CROP[f.crop].raw && !s.green) { s.green = true; f.q *= 1 - ALGAE.rawLoss; }

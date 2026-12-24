@@ -176,6 +176,8 @@ export function keepValue(s, R) {
   const later = [1, 1, 0.8, 0][s.week], open = R.streamDay > s.week * 7 + 7;
   return later * (open ? 290 : 560);
 }
+/** The button plans whole givor from the forecast. It knows nothing about promises and saves little for later: that is the player's part. */
+const BLUNT = (s) => ({ doses: [20], orders: [], keep: keepValue(s, rulesFor(s)) * 0.35 });
 export function suggest(s, more = {}) {
   const R = rulesFor(s), p = copy(s.p), exact = exactPond(s, R), span = pondSpan(s, R);
   if (!exact) p.pond = (span.lo + span.hi) / 2 * GIVA;
@@ -184,5 +186,5 @@ export function suggest(s, more = {}) {
 
 export const see = {
   world: seeWorld, hud: seeHud, fields: seeFields, plan: seePlan, paper: (s) => seePaper(s, seePlan(s).nights), orders: seeOrders, event: seeEvent, report: seeReport, shop: seeShop, ending: seeEnding,
-  daily: (s) => seeDaily(s, rulesFor(s)), suggest: (s) => suggest(s),
+  daily: (s) => seeDaily(s, rulesFor(s)), suggest: (s) => suggest(s, s.mode === 'dagens' ? {} : BLUNT(s)),
 };

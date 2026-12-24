@@ -36,14 +36,14 @@ export const CROP = {
   morot:   { name: 'Morot',      weeks: 2, thirst: 5.0, dry: 0.40, sens: 8,  window: [1, 5],   sensName: 'groning',       kr: 2200, seed: 250, ton: 88,   level: 2, note: 'Känslig de första dagarna' },
   potatis: { name: 'Potatis',    weeks: 3, thirst: 6.5, dry: 0.50, sens: 7,  window: [8, 14],  sensName: 'knölsättning',  kr: 4000, seed: 450, ton: 62,   level: 3, note: 'Vill ha det jämnt' },
   sallad:  { name: 'Sallad',     weeks: 1, thirst: 6.0, dry: 0.45, sens: 12, window: [2, 6],   sensName: 'huvudbildning', kr: 900,  seed: 150, ton: 24,   level: 3, note: 'Snabb och törstig. Äts rå', raw: true },
-  beta:    { name: 'Sockerbeta', weeks: 4, thirst: 4.5, dry: 0.32, sens: 4,  window: [12, 19], sensName: 'bladtillväxt',  kr: 4000, seed: 300, ton: 108,  level: 2, note: 'Lång väg till skörd' },
+  beta:    { name: 'Sockerbeta', weeks: 4, thirst: 4.5, dry: 0.32, sens: 5,  window: [12, 19], sensName: 'bladtillväxt',  kr: 3200, seed: 300, ton: 108,  level: 2, note: 'Lång väg till skörd' },
 };
 export const CROP_IDS = Object.keys(CROP);
 export const CROP_RULES = {
   window: 3, mild: 0.2,                  // mild = share of the damage that comes as soon as it is dry at all
   floor: 40, top: 1.15,                  // never below 40 %; never dry = top harvest
   fine: 85, poor: 0.35,                  // from 85 % it sells at full price; at the floor a kilo fetches 35 % of that
-  again: [1, 0.85, 0.7, 0.6, 0.5],       // price for the 1st, 2nd, ... harvest of the same crop in a season
+  again: [1, 0.78, 0.6, 0.48, 0.4],       // price for the 1st, 2nd, ... harvest of the same crop in a season
   bare: 1.5,                             // mm/day from bare soil
   start: 0.7,                            // share of hold in spring
 };
@@ -124,7 +124,7 @@ export const SHOP = {
     name: 'Veta mer', items: {
       pegel:    { name: 'Pegel', kr: 400, desc: 'En lång linjal i vattnet. Man måste gå dit och läsa av den.', effect: 'Snävare gissning', noBuoy: true },
       prognos:  { name: 'Bättre prognos', kr: 600, desc: 'Säkrare siffror för slutet av veckan.', effect: 'Säker till ons → säker till fre' },
-      foresla:  { name: 'Limna-planen', kr: 900, desc: 'En knapp som föreslår en vecka. Du bestämmer om den har rätt.', effect: 'Knappen Föreslå' },
+      foresla:  { name: 'Limna-planen', kr: 900, desc: 'En knapp som föreslår en vecka. Den vet inget om vad du har lovat bort.', effect: 'Knappen Föreslå' },
       sensorer: { name: 'Markfuktsensorer', kr: 1200, desc: 'Sitter i jorden och säger som det är.', effect: '"Känns torr" → 41 %' },
     },
   },
