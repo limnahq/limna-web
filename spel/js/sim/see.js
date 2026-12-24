@@ -17,6 +17,8 @@ import { dryness, seeWorld, stageOf } from './world.js';
 
 const DAY = ['mån', 'tis', 'ons', 'tor', 'fre', 'lör', 'sön'], MONTH = ['maj', 'juni', 'juli', 'augusti'];
 const FIRST = [11, 15, 13, 10];                                          // the date of each Monday; midsummer Friday lands on 19 June
+// The clock stands still between seasons, but the calendar in the corner should not say August.
+const OFF_SEASON = { rapport: { month: 'september', dayName: 'höst', clock: '' }, vinter: { month: 'januari', dayName: 'vinter', clock: '' }, slut: { month: 'september', dayName: 'lör', hour: 18, clock: '18:00' } };
 const r1 = (v) => Math.round(v * 10) / 10, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const FEEL = { torr: 'Känns torr', grans: 'Känns lite torr', bra: 'Känns lagom', blot: 'Känns blöt' };
 const FEEL_EXACT = { torr: 'Torr', grans: 'Snart torr', bra: 'Lagom', blot: 'Blöt' };
@@ -47,7 +49,7 @@ function seeHud(s) {
   if (exact && g < 1.5) alarms.push({ id: `tom-${s.year}`, text: 'Dammen är nästan tom.' });
   const S2 = s.phase === 'spel' ? seenForecast(s) : null;
   return {
-    year: s.year, yearName: s.mode === 'dagens' ? 'Dagens torka' : YEAR[s.year].name, week: s.week, month: MONTH[s.week], dayName: DAY[day - s.week * 7], hour: clock, clock: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`,
+    year: s.year, yearName: s.mode === 'dagens' ? 'Dagens torka' : YEAR[s.year].name, week: s.week, month: MONTH[s.week], dayName: DAY[day - s.week * 7], hour: clock, clock: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, ...OFF_SEASON[s.phase],
     phase: s.phase, kr: s.kr, drops: dropsOf(s),
     pond: { exact, givor: exact ? r1(g) : null, lo, hi, cap, word: wordOf(exact ? g / cap : mid / cap), m3Text: exact ? `${Math.round(p.pond / 10) * 10} m³`.replace(/(\d)(\d{3}) /, '$1 $2 ') : `${lo * GIVA} till ${hi * GIVA} m³`,
       trend: Math.abs(p.flow || 0) < 9 ? 0 : p.flow > 0 ? 1 : -1, level01: exact ? g / cap : mid / cap, lo01: lo / cap, hi01: hi / cap, alarms },
@@ -158,6 +160,12 @@ function makePlan(s) {
   if (ahead > left && !s.p.free) warnings.unshift({ id: 'kaffe', text: left > 0 ? `Kaffet räcker till ${left} ${left === 1 ? 'flytt' : 'flyttar'} till. Planen har ${ahead}.` : 'Kaffet är slut. Flyttar på natten får vänta till gryningen.' });
   const dryNight = nights.find((n) => n.pondAfter.short);
   if (dryNight) warnings.unshift({ id: 'kort', night: dryNight.i, text: exact ? `Dammen tar slut natten mot ${['tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag', 'söndag', 'måndag'][dryNight.i]}.` : 'Dammen räcker kanske inte hela veckan.' });
+  if ((playing || s.phase === 'plan') && s.mode !== 'dagens') {
+    const list = (ids) => { const n = ids.map((f) => FIELD[f.id].name); return n.length > 1 ? `${n.slice(0, -1).join(', ')} och ${n[n.length - 1]}` : n[0]; };
+    const ripe = s.p.fields.filter((f) => f.crop && isRipe(f, s.p.H)), bare = s.p.fields.filter((f) => !f.crop && cropsNow(s).some((c) => !cannotSow(s, f, c)));
+    if (bare.length) warnings.unshift({ id: 'tomt-' + bare.map((f) => f.id).join('-'), field: bare[0].id, text: `${list(bare)} ${bare.length > 1 ? 'är tomma' : 'är tom'}. Så nu, så hinner det bli skörd.` });
+    if (ripe.length) warnings.unshift({ id: 'mogen-' + ripe.map((f) => f.id).join('-'), field: ripe[0].id, text: `${list(ripe)} är ${ripe.length > 1 ? 'mogna' : 'mogen'}. Skörda, så blir det plats för nytt.` });
+  }
   const max = Math.max(R.coffee, playing ? s.p.coffee : 0), used = s.p.free ? 0 : Math.max(0, max - left) + ahead;
   return { nights, cells, coffee: { used, max }, warnings, machines: s.p.machines.map((m, i) => ({ id: m.id, kind: m.kind, name: m.kind === 'ramp' ? 'Rampen' : i ? 'Kanon två' : 'Kanonen' })), canSuggest: R.has('foresla') };
 }
@@ -166,7 +174,7 @@ function makePlan(s) {
 export function keepValue(s, R) {
   if (s.mode === 'dagens') return 0;
   const later = [1, 1, 0.8, 0][s.week], open = R.streamDay > s.week * 7 + 7;
-  return later * (open ? 170 : 330);
+  return later * (open ? 290 : 560);
 }
 export function suggest(s, more = {}) {
   const R = rulesFor(s), p = copy(s.p), exact = exactPond(s, R), span = pondSpan(s, R);

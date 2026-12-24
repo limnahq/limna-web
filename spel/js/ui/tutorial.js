@@ -24,6 +24,12 @@ export function mount(root, game) {
       dry: () => c.fields.filter((f) => f.crop && !f.ripe).sort((a, b) => b.dry - a.dry)[0],
       empty: () => c.fields.find((f) => !f.crop && f.canSow.some((x) => !x.disabled)),
       twin: () => c.p.nights.find((n) => !n.past && n.rows.some((r) => r.jobs.length > 1)),
+      // the first night when two fields want water and one of them is still without
+      pair: () => {
+        const want = (f, i) => { const x = c.p.cells[f.id][i]; return !x.ripe && !x.empty && (x.mm > 0 || x.tone === 'torr' || x.tone === 'grans'); };
+        for (const n of c.p.nights) if (!n.past && !n.locked) { const l = c.fields.filter((f) => want(f, n.i)), f = l.find((x) => !c.p.cells[x.id][n.i].mm); if (l.length > 1 && f) return `ruta-${f.id}-${n.i}`; }
+        return null;
+      },
     };
     const c = {
       h, open: root.dataset.falt || null, first: h.year === 1, w: h.week, plans: h.phase === 'plan', runs: h.phase === 'spel', night: h.hour >= 21 || h.hour < 5,
@@ -50,7 +56,7 @@ export function mount(root, game) {
     { id: 'potatis', when: (c) => c.first && c.w === 1 && c.empty && c.open === c.empty.id, to: () => ({ el: ['fro-potatis', 'fro-morot', 'fro-korn'].map($).find((e) => e && !e.hasAttribute('aria-disabled')) }), text: (c) => (c.empty.canSow.some((x) => x.crop === 'potatis' && !x.disabled) ? 'Potatis är törstig men betalar bra.' : 'Välj en påse.'), done: (c) => !c.empty || !!c.fields.find((f) => f.id === c.open)?.crop },
     { id: 'sand', when: (c) => c.first && c.w >= 1 && c.p.nights.some((n) => !n.past && c.fields.some((f) => c.p.cells[f.id][n.i].waste)), to: (c) => { const f = c.fields.find((x) => c.p.cells[x.id].some((y) => y.waste)); return { el: f && $(`ruta-${f.id}-${c.p.cells[f.id].findIndex((y) => y.waste)}`) }; }, text: () => 'Det rinner av. Prova en mindre giva.', done: (c) => !c.fields.some((f) => c.p.cells[f.id].some((y) => y.waste)) },
     // week 3: order and coffee
-    { id: 'tva', when: (c) => c.first && c.w === 2 && c.plans && c.fields.filter((f) => f.crop && !f.ripe).length > 1, to: (c) => { const f = c.fields.find((x) => x.crop && !x.ripe && !c.mm(x.id)); return { el: f && c.tonight && $(`ruta-${f.id}-${c.tonight.i}`) }; }, text: () => 'Prova två fält samma natt.', done: (c) => !!c.twin },
+    { id: 'tva', when: (c) => c.first && c.w === 2 && c.plans && (c.pair || c.twin), to: (c) => ({ el: c.pair && $(c.pair) }), text: () => 'Prova två fält samma natt.', done: (c) => !!c.twin },
     { id: 'ordning', when: (c) => c.first && c.w === 2 && c.plans && c.twin, to: (c) => ({ el: $('natt-' + c.twin.i) }), text: () => 'Ordningen spelar roll. Öppna natten.', done: () => !!$('kopp') || !!root.querySelector('.pl-natt:not([hidden]) .pl-tur + .pl-tur') },
     { id: 'kaffe', when: (c) => c.first && c.w === 2 && c.plans && !!$('kopp'), to: () => ({ el: $('kopp') }), text: () => 'En flytt på natten kostar en kopp.', hold: 6 },
     // week 4: not enough for everyone

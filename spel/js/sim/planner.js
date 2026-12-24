@@ -3,7 +3,7 @@
 // quick it uses a day-by-day shorthand of the rules in core.js: same tables, same
 // schedule, one step per day instead of forty-eight. It only sees the forecast.
 import { ALGAE, CROP, CROP_RULES, EFFICIENCY, FIELD, GIVA, M3_PER_MM, NIGHT, POND, SOIL, WINDY } from '../data/balance.js';
-import { copy, moveHours, ripeAt, step, streamOpen } from './core.js';
+import { copy, moveHours, paid, ripeAt, step, streamOpen } from './core.js';
 
 import { climate, heat } from './weather.js';
 import { rng } from './rng.js';
@@ -33,7 +33,7 @@ export function search(o) {
   const places = [null, ...F.map((f) => f.id)], M = p.machines, dist = M.map((m) => places.map((a) => places.map((b) => moveHours(a, b, m.kind)))), kinds = M.map((m) => EFFICIENCY[m.kind]);
   const at0 = M.map((m) => Math.max(0, places.indexOf(m.at))), live = F.map((_, i) => i).filter((i) => crop[i] && ripeD[i] > d0 + 0.5);
   const sold = { ...(o.sold || {}) }, orders = (o.orders || []).filter((x) => x.status === 'på väg');
-  const price = F.map((f, i) => { if (!crop[i]) return 0; const k = sold[f.crop] || 0; sold[f.crop] = k + 1; return CROP[f.crop].kr * f.q * CROP_RULES.again[Math.min(4, k)] / 100; });
+  const price = F.map((f, i) => { if (!crop[i]) return 0; const k = sold[f.crop] || 0; sold[f.crop] = k + 1; return CROP[f.crop].kr * f.q * CROP_RULES.again[Math.min(4, k)]; });
   const promise = F.map((f) => orders.find((x) => x.crop === f.crop) || null);
   const free = Array.from({ length: nights }, (_, i) => !o.locks?.[d0 + i - W0]);
   if (!live.length) return result;
@@ -114,7 +114,7 @@ export function search(o) {
       let v = V / GIVA * (o.keep || 0) - cost;
       for (const f of live) {
         const top = dry[f] < 6 && P[f] > 97, pct = P[f] * (top ? CROP_RULES.top : 1), due = promise[f];
-        v += price[f] * pct * rawHits[f];
+        v += price[f] * paid(pct) * rawHits[f];
         if (due) v += due.kr / due.harvests * Math.max(0, Math.min(1, (pct - due.pct + 6) / 6));
         // water already in the ground is as good as water in the pond, up to what the crop has time to drink
         if (!o.last) v += (o.keep || 0) / 17 * Math.min(m[f], edge[f] + Math.max(0, ripeD[f] - (d0 + days)) * crop[f].thirst);

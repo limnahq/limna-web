@@ -83,7 +83,7 @@ export function seeWorld(s) {
   const him = s.year === 5 && s.week >= 2 && !s.flags.shared, evening = s.year < 3 ? h >= 9 && h < 17 : h >= 15.5 && h < 22, sprays = !winter && !him && evening && !on && hash(s.seed, s.year, day) < 0.75;
   const from = s.year < 3 ? 9 : 15.5, len = s.year < 3 ? 8 : 6.5;
   return {
-    mode: s.mode, year: s.year, week: s.week, night, hour: (now + 5) % 24, time, season: winter ? 'vinter' : 'sommar',
+    mode: s.mode, year: s.year, week: s.week, night, hour: winter ? 13 : s.phase === 'slut' ? 18.5 : (now + 5) % 24, time, season: winter ? 'vinter' : 'sommar',
     weather: winter ? { rain: 0.35, wind: 1.5, windDir: 1, cloud: 0.8, temp: -2, storm: false, fog: 0 } : {
       rain: on ? clamp(0.35 + mm / S.rainH[day] / 12) : 0, wind: stormy ? Math.max(wind, 8) : wind, windDir: hash(s.seed, s.year, day, 3) < 0.7 ? 1 : -1,
       cloud: clamp(Math.max(near, 0.1 + 0.3 * hash(s.seed, s.year, day, 4))), temp: Math.round(S.T[day] + 5 * Math.sin((h - 4) / 24 * Math.PI * 2)), storm: stormy,

@@ -51,6 +51,18 @@ function guess(s, r) {
   if (s.now % 168 > 1) return;
   const f = growing(s); f.forEach((x, i) => { const a = Math.floor(r() * 3) + (i % 2); for (let n = a; n < 7; n += 3) cmd.setCell(s, x.id, n, 20); });
 }
+/** A careful beginner: looks at the coloured squares, waters what turns dry the night before, avoids wind when it can wait. */
+function careful(s) {
+  for (let n = openNight(s); n < 7; n++) {
+    for (let k = 0; k < 2; k++) {
+      const p = see.plan(s), after = Math.min(6, n + 1);
+      if (p.nights[n].rows.some((x) => x.hours > 5)) break;
+      const f = growing(s).filter((x) => !p.cells[x.id][n].mm && ['torr', 'grans'].includes(p.cells[x.id][after].tone) && !(p.nights[n].windy && p.cells[x.id][n].tone !== 'torr')).sort((x, y) => (p.cells[y.id][after].tone === 'torr') - (p.cells[x.id][after].tone === 'torr') || p.cells[y.id][after].sensitive - p.cells[x.id][after].sensitive)[0];
+      if (!f) break;
+      cmd.setCell(s, f.id, n, SOIL[FIELD[f.id].soil].best);
+    }
+  }
+}
 const best = (o) => (s, r) => {
   const n = openNight(s); if (n > 6) return;
   const plan = suggest(s, { iter: o.iter || 9000, doses: o.doses, blind: o.blind, keep: keepValue(s, rulesFor(s)) * (o.kp ?? 1) });
@@ -64,6 +76,9 @@ export const BOTS = {
   forslag: { crop: cropPlain, water: best({ iter: 6000 }), every: 7 },
   girig: { crop: cropPlain, water: greedy, every: 1 },
   torrast: { crop: cropPlain, water: driest, every: 1 },
+  nyborjare: { crop: cropPlain, water: careful, every: 3 },
+  inget: { crop: () => null, water: () => {}, every: 7, noOrder: true },
+  otorstig: { crop: cropPlain, water: () => {}, every: 7 },
   gissar: { crop: cropPlain, water: guess, every: 7 },
   '-vecka': { crop: cropWise, water: best({}), every: 7 },
   '-ordning': { crop: cropWise, water: best({ shuffle: true }), every: 2 },
@@ -73,15 +88,20 @@ export const BOTS = {
   '-vila': { crop: cropWise, water: best({}), every: 2, noRest: true },
   '-groda': { crop: cropRandom, water: best({}), every: 2 },
   torrastsmart: { crop: cropWise, water: driest, every: 1 },
-  ...Object.fromEntries([0.5, 1, 1.7, 2.5, 4].flatMap((kp) => [['plan' + kp, { crop: cropPlain, water: best({ kp }), every: 2 }], ['vatten' + kp, { crop: cropWise, kw: kp, water: best({ kp }), every: 2 }]])),
   ...Object.fromEntries(CROPS.map((c) => ['bara-' + c, { crop: (s, f, r) => (can(s, f, c) ? c : null), water: best({}), every: 2 }])),
 };
 
+/** Presses in the week grid to get from one plan to the other: a square steps 0, 10, 20, 30. */
+function tapsFor(a, b) {
+  const mm = (p) => { const c = {}; p.forEach((n, i) => Object.values(n).flat().forEach((j) => { c[i + j.field] = j.mm; })); return c; }, x = mm(a), y = mm(b);
+  let t = 0; for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) t += (((y[k] || 0) - (x[k] || 0)) / 10 + 4) % 4;
+  return t;
+}
 export function playYear(s, bot, r) {
-  const o = { ...bot }, start = s.kr, stat = { night: 0, stops: 0, rest: 0, alg: 0, order: 0, orders: 0 };
+  const o = { ...bot }, start = s.kr, stat = { taps: 0, weeks: 0, night: 0, stops: 0, rest: 0, alg: 0, order: 0, orders: 0 };
   const farm = () => {
     for (const f of s.p.fields) if (isRipe(f, s.p.H)) cmd.harvest(s, f.id);
-    for (const f of s.p.fields) if (!f.crop) { const c = bot.crop(s, f, r, o); if (c) cmd.sow(s, f.id, c); }
+    for (const f of s.p.fields) if (!f.crop) { const c = bot.crop(s, f, r, o); if (c && cmd.sow(s, f.id, c).ok) stat.taps += 2; }
   };
   let next = 0;
   while (s.phase === 'plan' || s.phase === 'spel' || s.phase === 'handelse') {
@@ -91,14 +111,14 @@ export function playYear(s, bot, r) {
         // worth it = what it pays per harvest, less for the hard ones
         const v = (x) => x.kr * (x.pct > 80 ? 0.75 : x.pct > 60 ? 0.9 : 1) - (x.harvests * CROP[x.crop].weeks * 90); cmd.chooseOrder(s, [...open].sort((a, b) => v(b) - v(a))[0].id);
       }
-      farm(); bot.water(s, r); cmd.startWeek(s); next = s.now + bot.every * 24; if (bot.noRest) s.p.closed = true;
+      farm(); const was = JSON.stringify(s.plan); bot.water(s, r); stat.weeks++; stat.taps += tapsFor(JSON.parse(was), s.plan); cmd.startWeek(s); next = s.now + bot.every * 24; if (bot.noRest) s.p.closed = true;
     } else if (s.phase === 'handelse') cmd.choose(s, r() < 0.5 ? 0 : 1);
     else {
       const h = s.now % 24;
       for (const e of advance(s, Math.min(12, h < 12 ? 12 - h : 36 - h))) if (e.type === 'vatten-start') stat.stops++;
       if (s.phase !== 'spel') continue;
       if (s.now % 168 > 145) farm();
-      if (s.now >= next + 11) { bot.water(s, r); next += bot.every * 24; }
+      if (s.now >= next + 11) { const was = JSON.parse(JSON.stringify(s.plan)); bot.water(s, r); stat.taps += tapsFor(was, s.plan); next += bot.every * 24; }
       if (s.p.bloom) stat.alg++;
     }
   }
@@ -109,7 +129,7 @@ export function playYear(s, bot, r) {
 const LIST = ['djupdamm', 'sensorer', 'norr', 'tradrida', 'foresla', 'sand', 'kanon2', 'soder', 'mosse', 'termos', 'prognos', 'ramp', 'kantzon', 'butik', 'brunn', 'luftare'];
 function job({ kind, bot, seed, year }) {
   const r = rng(seed * 977 + 13);
-  if (kind === 'ar') { const s = newGame({ seed, year }), x = playYear(s, BOTS[bot], r); return { net: x.net, kr: x.kr, ton: x.ton, him: x.rival.him, m3: x.m3, drops: x.drops, goals: x.goals.map((g) => +g.done), stops: x.stat.stops, alg: x.stat.alg / 2, orders: x.orders }; }
+  if (kind === 'ar') { const s = newGame({ seed, year }), x = playYear(s, BOTS[bot], r); return { net: x.net, kr: x.kr, ton: x.ton, him: x.rival.him, m3: x.m3, drops: x.drops, goals: x.goals.map((g) => +g.done), stops: x.stat.stops, taps: x.stat.taps / 4, alg: x.stat.alg / 2, orders: x.orders }; }
   const s = newGame({ seed }), out = [];
   for (;;) {
     const x = playYear(s, BOTS[bot], r), purse = s.kr;
@@ -142,5 +162,5 @@ async function main() {
   const get = (b, y) => res.filter((x) => x.j.bot === b && x.j.year === y).sort((p, q) => p.j.seed - q.j.seed).map((x) => x.x), base = Object.fromEntries(years.map((y) => [y, avg(get('stark', y).map((x) => x.net))]));
   console.log('Procent av stark (netto per säsong), ' + n + ' väder per år\n' + 'bot'.padEnd(14) + years.map((y) => pad('år ' + y, 7)).join(''));
   for (const b of bots) console.log(b.padEnd(14) + years.map((y) => pad((avg(get(b, y).map((x) => x.net)) / base[y] * 100).toFixed(0), 7)).join(''));
-  for (const b of bots.filter((x) => ['stark', 'forslag', 'girig', 'torrast', 'gissar'].includes(x))) for (const y of years) { const q = get(b, y), s = q.map((x) => x.kr).sort((p, z) => p - z), at = (f) => s[Math.floor(f * (s.length - 1))]; console.log(`${b.padEnd(8)} år ${y}: sålt p10 ${pad(at(0.1), 6)} p50 ${pad(at(0.5), 6)} p90 ${pad(at(0.9), 6)}  mål ${[0, 1, 2].map((i) => Math.round(avg(q.map((v) => v.goals[i])) * 100)).join('/')} %  droppar ${avg(q.map((x) => x.drops)).toFixed(1)} (3: ${q.filter((x) => x.drops === 3).length})  stopp ${avg(q.map((x) => x.stops)).toFixed(0)}  givor ${(avg(q.map((x) => x.m3)) / GIVA).toFixed(0)}  algdygn ${avg(q.map((x) => x.alg)).toFixed(0)}  ton ${avg(q.map((x) => x.ton)).toFixed(0)} mot ${avg(q.map((x) => x.him)).toFixed(0)}`); }
+  for (const b of bots.filter((x) => ['stark', 'forslag', 'nyborjare', 'girig', 'torrast', 'gissar', 'inget', 'otorstig'].includes(x))) for (const y of years) { const q = get(b, y), s = q.map((x) => x.kr).sort((p, z) => p - z), at = (f) => s[Math.floor(f * (s.length - 1))]; console.log(`${b.padEnd(8)} år ${y}: sålt p10 ${pad(at(0.1), 6)} p50 ${pad(at(0.5), 6)} p90 ${pad(at(0.9), 6)}  mål ${[0, 1, 2].map((i) => Math.round(avg(q.map((v) => v.goals[i])) * 100)).join('/')} %  droppar ${avg(q.map((x) => x.drops)).toFixed(1)} (3: ${q.filter((x) => x.drops === 3).length})  stopp ${avg(q.map((x) => x.stops)).toFixed(0)}  tryck/vecka ${avg(q.map((x) => x.taps)).toFixed(0)}  givor ${(avg(q.map((x) => x.m3)) / GIVA).toFixed(0)}  algdygn ${avg(q.map((x) => x.alg)).toFixed(0)}  ton ${avg(q.map((x) => x.ton)).toFixed(0)} mot ${avg(q.map((x) => x.him)).toFixed(0)}`); }
 }

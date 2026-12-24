@@ -32,7 +32,7 @@ export const SOIL = {
 // lost per bone-dry day. window = days [from, to) when it hurts `CROP_RULES.window` times more.
 // A crop is ripe weeks * 7 - 1 days after sowing: sown on a Monday it is ripe on a Sunday.
 export const CROP = {
-  korn:    { name: 'Vårkorn',    weeks: 2, thirst: 3.5, dry: 0.30, sens: 5,  window: [6, 10],  sensName: 'axgång',        kr: 1300, seed: 80,  ton: 11.4, level: 1, note: 'Klarar sig rätt bra själv' },
+  korn:    { name: 'Vårkorn',    weeks: 2, thirst: 3.8, dry: 0.35, sens: 6,  window: [6, 10],  sensName: 'axgång',        kr: 1300, seed: 80,  ton: 11.4, level: 1, note: 'Klarar sig rätt bra själv' },
   morot:   { name: 'Morot',      weeks: 2, thirst: 5.0, dry: 0.40, sens: 8,  window: [1, 5],   sensName: 'groning',       kr: 2200, seed: 250, ton: 88,   level: 2, note: 'Känslig de första dagarna' },
   potatis: { name: 'Potatis',    weeks: 3, thirst: 6.5, dry: 0.50, sens: 7,  window: [8, 14],  sensName: 'knölsättning',  kr: 4000, seed: 450, ton: 62,   level: 3, note: 'Vill ha det jämnt' },
   sallad:  { name: 'Sallad',     weeks: 1, thirst: 6.0, dry: 0.45, sens: 12, window: [2, 6],   sensName: 'huvudbildning', kr: 900,  seed: 150, ton: 24,   level: 3, note: 'Snabb och törstig. Äts rå', raw: true },
@@ -42,6 +42,7 @@ export const CROP_IDS = Object.keys(CROP);
 export const CROP_RULES = {
   window: 3, mild: 0.2,                  // mild = share of the damage that comes as soon as it is dry at all
   floor: 40, top: 1.15,                  // never below 40 %; never dry = top harvest
+  fine: 85, poor: 0.35,                  // from 85 % it sells at full price; at the floor a kilo fetches 35 % of that
   again: [1, 0.85, 0.7, 0.6, 0.5],       // price for the 1st, 2nd, ... harvest of the same crop in a season
   bare: 1.5,                             // mm/day from bare soil
   start: 0.7,                            // share of hold in spring
@@ -104,39 +105,39 @@ export const GOALS = {
 export const SHOP = {
   vatten: {
     name: 'Vatten', items: {
-      djupdamm: { name: 'Djupare damm', kr: 5200, desc: 'Grävmaskinen kommer när tjälen släpper. Rymmer mer, men måste också fyllas.', effect: '14 → 18 givor' },
-      tradrida: { name: 'Trädridå', kr: 1400, desc: 'Ger lä. Vattnet stannar i dammen i stället för att bli moln åt någon annan.', effect: 'Halva avdunstningen' },
-      kantzon:  { name: 'Kantzon', kr: 1100, desc: 'Gräs längs kanten fångar näringen innan den når vattnet.', effect: 'Alger växer hälften så fort' },
-      luftare:  { name: 'Luftare', kr: 1900, desc: 'Bubblar syre från botten. Låter som ett akvarium. Ingen garanti.', effect: 'Alger ger sig fortare', from: 2 },
-      brunn:    { name: 'Borrad brunn', kr: 3400, desc: 'Ger lite varje natt, även när ån är stängd.', effect: '+0,3 givor per natt', from: 2 },
+      kantzon:  { name: 'Kantzon', kr: 700, desc: 'Gräs längs kanten fångar näringen innan den når vattnet.', effect: 'Alger växer hälften så fort' },
+      tradrida: { name: 'Trädridå', kr: 900, desc: 'Ger lä. Vattnet stannar i dammen i stället för att bli moln åt någon annan.', effect: 'Halva avdunstningen' },
+      luftare:  { name: 'Luftare', kr: 1300, desc: 'Bubblar syre från botten. Låter som ett akvarium. Ingen garanti.', effect: 'Alger ger sig fortare', from: 2 },
+      brunn:    { name: 'Borrad brunn', kr: 2400, desc: 'Ger lite varje natt, även när ån är stängd.', effect: '+0,3 givor per natt', from: 2 },
+      djupdamm: { name: 'Djupare damm', kr: 2800, desc: 'Grävmaskinen kommer när tjälen släpper. Rymmer mer, men måste också fyllas.', effect: '14 → 18 givor' },
     },
   },
   maskiner: {
     name: 'Maskiner', items: {
-      termos: { name: 'Större termos', kr: 900, desc: 'En kopp till i veckan. Det märks.', effect: '3 → 4 koppar' },
-      dropp:  { name: 'Droppslang', kr: 2600, desc: 'Ligger på ett fält och stannar där. Ingen flytt, inget kaffe. Tål inte alger.', effect: '88 → 93 % når rötterna', perField: true },
-      ramp:   { name: 'Ramp', kr: 4200, desc: 'Byts mot kanonen. Lägger vattnet lågt och bryr sig inte om blåst.', effect: 'Blåst → ingen förlust' },
-      kanon2: { name: 'Maskin nummer två', kr: 5600, desc: 'Begagnad, med egen traktor. Har egen vilja men samma kapacitet.', effect: '1 → 2 maskiner per natt', from: 2 },
+      termos: { name: 'Större termos', kr: 600, desc: 'En kopp till i veckan. Det märks.', effect: '3 → 4 koppar' },
+      dropp:  { name: 'Droppslang', kr: 1500, desc: 'Ligger på ett fält och stannar där. Ingen flytt, inget kaffe. Tål inte alger.', effect: '88 → 93 % når rötterna', perField: true },
+      ramp:   { name: 'Ramp', kr: 2600, desc: 'Byts mot kanonen. Lägger vattnet lågt och bryr sig inte om blåst.', effect: 'Blåst → ingen förlust' },
+      kanon2: { name: 'Maskin nummer två', kr: 4200, desc: 'Begagnad, med egen traktor. Har egen vilja men samma kapacitet.', effect: '1 → 2 maskiner per natt', from: 2 },
     },
   },
   veta: {
     name: 'Veta mer', items: {
       pegel:    { name: 'Pegel', kr: 400, desc: 'En lång linjal i vattnet. Man måste gå dit och läsa av den.', effect: 'Snävare gissning', noBuoy: true },
-      sensorer: { name: 'Markfuktsensorer', kr: 1800, desc: 'Sitter i jorden och säger som det är.', effect: '"Känns torr" → 41 %' },
-      prognos:  { name: 'Bättre prognos', kr: 1000, desc: 'Säkrare siffror för slutet av veckan.', effect: 'Säker till ons → säker till fre' },
-      foresla:  { name: 'Limna-planen', kr: 1200, desc: 'En knapp som föreslår en vecka. Du bestämmer om den har rätt.', effect: 'Knappen Föreslå' },
+      prognos:  { name: 'Bättre prognos', kr: 600, desc: 'Säkrare siffror för slutet av veckan.', effect: 'Säker till ons → säker till fre' },
+      foresla:  { name: 'Limna-planen', kr: 900, desc: 'En knapp som föreslår en vecka. Du bestämmer om den har rätt.', effect: 'Knappen Föreslå' },
+      sensorer: { name: 'Markfuktsensorer', kr: 1200, desc: 'Sitter i jorden och säger som det är.', effect: '"Känns torr" → 41 %' },
     },
   },
   garden: {
     name: 'Gården', items: {
-      norr:     { name: 'Arrendera Prästajorden', kr: 2200, desc: 'Lera, håller vatten länge. Kyrkan vill ha betalt i maj.', effect: '+1 fält', field: true },
-      sand:     { name: 'Arrendera Mölleskiftet', kr: 1700, desc: 'Sand, bredvid kvarnen. Torkar fort och ligger nära Fem tunnor.', effect: '+1 fält', field: true },
-      soder:    { name: 'Arrendera Tvisten', kr: 2400, desc: 'Lera vid gränsen mot Bengt-Åke. Långt från allt utom honom.', effect: '+1 fält', field: true, from: 2 },
-      mosse:    { name: 'Arrendera Kärralyckan', kr: 2600, desc: 'Mull. Dricker mycket på en gång och glömmer det sedan i två veckor.', effect: '+1 fält', field: true, from: 2 },
-      butik:    { name: 'Gårdsbutik', kr: 2800, desc: 'Ett skjul vid vägen med en kassalåda som folk är ärliga mot.', effect: 'Allt säljs 6 % dyrare', from: 2 },
-      bikupor:  { name: 'Bikupor', kr: 500, desc: 'De jobbar utan plan och får ändå allt gjort.', effect: 'Trivsel', drops: 1 },
-      hons:     { name: 'Höns', kr: 350, desc: 'Går lösa. Har åsikter.', effect: 'Trivsel', drops: 2 },
+      sand:     { name: 'Arrendera Mölleskiftet', kr: 1100, desc: 'Sand, bredvid kvarnen. Torkar fort och ligger nära Fem tunnor.', effect: '+1 fält', field: true },
+      norr:     { name: 'Arrendera Prästajorden', kr: 1400, desc: 'Lera, håller vatten länge. Kyrkan vill ha betalt i maj.', effect: '+1 fält', field: true },
+      soder:    { name: 'Arrendera Tvisten', kr: 1600, desc: 'Lera vid gränsen mot Bengt-Åke. Långt från allt utom honom.', effect: '+1 fält', field: true, from: 2 },
+      mosse:    { name: 'Arrendera Kärralyckan', kr: 1800, desc: 'Mull. Dricker mycket på en gång och glömmer det sedan i två veckor.', effect: '+1 fält', field: true, from: 2 },
+      butik:    { name: 'Gårdsbutik', kr: 1900, desc: 'Ett skjul vid vägen med en kassalåda som folk är ärliga mot.', effect: 'Allt säljs 6 % dyrare', from: 2 },
       katt:     { name: 'Katt', kr: 150, desc: 'Gör ingen nytta. Alla vill ha den.', effect: 'Trivsel', drops: 2 },
+      hons:     { name: 'Höns', kr: 350, desc: 'Går lösa. Har åsikter.', effect: 'Trivsel', drops: 2 },
+      bikupor:  { name: 'Bikupor', kr: 500, desc: 'De jobbar utan plan och får ändå allt gjort.', effect: 'Trivsel', drops: 1 },
       flagga:   { name: 'Flaggstång', kr: 300, desc: 'Visar vartåt det blåser. Det är inte därför man har den.', effect: 'Trivsel', drops: 4 },
       majstang: { name: 'Midsommarstång', kr: 300, desc: 'Får stå kvar till augusti. Ingen vet vem som ska ta ner den.', effect: 'Trivsel', drops: 5 },
     },

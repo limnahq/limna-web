@@ -171,6 +171,10 @@ export function steg(instant) {
   };
 }
 
+/** The sound side names people after texts.js, the pictures after their portraits. */
+const VOICE = { bengt: 'bengtake', krogaren: 'valdemar' };
+const voice = (who) => VOICE[who] || (/^student/.test(who) ? 'studenter' : who);
+
 /**
  * Typewriter. The whole text is laid out from the start with the rest hidden,
  * so lines never jump, and screen readers get it in one piece.
@@ -181,14 +185,14 @@ export function skrivmaskin(el, text, who = null) {
   el.replaceChildren(h('span.pf-dold', text), h('span', { 'aria-hidden': 'true' }, shown, rest));
   let i = 0, over = false, finish;
   const done = new Promise((r) => { finish = r; });
-  const end = () => { if (over) return; over = true; show(text.length); finish(); };
+  const end = () => { if (over) return; over = true; if (i < text.length) ljud('tyst'); show(text.length); finish(); };
   show(0);
-  if (G.reduced) end();
+  if (who) ljud('sag', { who: voice(who), text });                  // the whole line is murmured once, a tap hushes it
+  if (G.reduced) { i = text.length; end(); }
   else (async () => {
     while (!over && i < text.length) {
       i++;
       show(i);
-      if (who && i % 3 === 1) ljud('sag', { who, char: text[i - 1] });
       await wait(/[.?]/.test(text[i - 1]) && text[i] === ' ' ? 240 : text[i - 1] === ',' ? 110 : 20);
     }
     end();
@@ -412,6 +416,15 @@ async function handelse() {
   if (!e) return;
   const who = (e.who === 'studenter' ? 'student1' : e.who) || WHO[e.id];
   const { panel, text, under } = samtalsruta({ who, titel: e.title, mood: MOOD[e.id] });
+  let shown = Infinity, chosen;
+  const answer = new Promise((r) => { chosen = r; });
+  let done = false;
+  const choose = (i) => {
+    if (done || performance.now() - shown < 250) return;          // the tap that hurried the text must not also decide
+    done = true;
+    ljud('klick');
+    chosen({ i, res: G.do('choose', i) });
+  };
   const buttons = e.options.map((o, i) => h('button.pf-knapp.val', { type: 'button', onclick: (ev) => { ev.stopPropagation(); choose(i); } },
     h('span', h('b', o.label), o.hint && h('small', o.hint))));
   const box = h('div.samtal-val', { hidden: true }, buttons);
@@ -425,16 +438,9 @@ async function handelse() {
   d.el.addEventListener('keydown', (ev) => { if ((ev.target === panel || ev.target === d.el) && (ev.key === 'Enter' || ev.key === ' ')) tap(); });
   await tw.done;
   box.hidden = false;
-  const shown = performance.now();
+  shown = performance.now();
   if (panel === document.activeElement) buttons[0].focus({ preventScroll: true });
 
-  let chosen;
-  const answer = new Promise((r) => { chosen = r; });
-  const choose = (i) => {
-    if (performance.now() - shown < 250) return;          // the tap that hurried the text must not also decide
-    ljud('klick');
-    chosen({ i, res: G.do('choose', i) });
-  };
   const { i, res } = await answer;
   const go = knapp('Tillbaka till gården', (ev) => { ev.stopPropagation(); d.close(); }, { gron: true });
   panel.classList.add('utfall');
@@ -547,15 +553,18 @@ async function rapport() {
     return { value, v, unitText, el: h('div' + (cls ? '.' + cls : ''), h('dt', label), h('dd', v, h('small', ' ' + unitText))) };
   };
   const sums = [sum('Skörd', r.ton, 'ton'), sum('Intäkter', r.kr, 'kr'), sum('Vatten', r.m3, 'm³'), sum('Per kubikmeter', r.kgPerM3, 'kg', 'viktig')];
+  if (!r.m3) {                                            // nothing pumped, so there is nothing to divide by
+    sums.pop().el.classList.add('utan');
+    sums.push({ el: h('div.viktig.utan', h('dt', 'Per kubikmeter'), h('dd', 'Går inte att räkna ut. Du pumpade aldrig.')) });
+  }
   const drops = droppar(r.drops);
   const rv = typeof r.rival === 'object' && r.rival ? r.rival : { you: r.ton, him: r.rival };
   const max = Math.max(rv.you || 0, rv.him || 0, 1);
-  const late = [
-    h('section.rapport-betyg', drops, h('ul', (r.goals || []).map((g) => h('li' + (g.done ? '.klart' : ''), ikon(g.done ? 'bock' : 'droppe-tom', 'pf-ikon-1'), h('span', g.text, h('span.pf-dold', g.done ? ', klart' : ', inte klart')))))),
-    rv.him != null && h('section.rapport-granne', h('h3', 'Skörden i byn'),
-      [['Du', rv.you, 'du'], ['Bengt-Åke', rv.him, 'han']].map(([who, v, t]) => h('div.matt', h('span', who), h('span.matt-spar', h('i.' + t, { style: { '--del': String(v / max) } })), h('b.pf-siffra', ton(v) + ' ton')))),
-    r.closing && h('p.rapport-ord', r.closing),
-  ].filter(Boolean);
+  const grade = h('section.rapport-betyg', drops, h('ul', (r.goals || []).map((g) => h('li' + (g.done ? '.klart' : ''), ikon(g.done ? 'bock' : 'droppe-tom', 'pf-ikon-1'), h('span', g.text, h('span.pf-dold', g.done ? ', klart' : ', inte klart'))))));
+  const rival = rv.him != null && h('section.rapport-granne', h('h3', 'Skörden i byn'),
+      [['Du', rv.you, 'du'], ['Bengt-Åke', rv.him, 'han']].map(([who, v, t]) => h('div.matt', h('span', who), h('span.matt-spar', h('i.' + t, { style: { '--del': String(v / max) } })), h('b.pf-siffra', ton(v) + ' ton'))));
+  const words = r.closing && h('p.rapport-ord', r.closing);
+  const late = [grade, rival, words].filter(Boolean);
   const run = steg(G.reduced);
   const go = knapp(year >= 5 ? 'Till skördefesten' : 'Vintern kommer', () => d.close(), { gron: true });
   const skip = knapp('Räkna klart', () => run.skip());
@@ -563,9 +572,11 @@ async function rapport() {
   const panel = h('article.rapport.pf-papper',
     h('header', h('p', `År ${year}`, r.yearName ? `, ${r.yearName}` : ''), h('h2', { id: 'rap-h' }, 'Sista lasset är inne')),
     h('div.pf-dialog-kropp.rapport-kropp', { tabindex: '0', role: 'group', 'aria-label': 'Årets skörd' },
-      h('div.rapport-lista', h('ol', rows.map((x) => x.el)), rows.length > 0 && h('p.rapport-enhet', `En säck är ${unit} ton.`)),
-      h('dl.rapport-summa', sums.map((s) => s.el)),
-      late),
+      h('div.rapport-sida',
+        h('div.rapport-lista', h('ol', rows.map((x) => x.el)), h(rows.length ? 'p.rapport-enhet' : 'p.rapport-tom', rows.length ? `En säck är ${unit} ton.` : 'Inget hann skördas i år. Säckarna ligger kvar i sin hög.')),
+        rival),
+      h('div.rapport-sida', h('dl.rapport-summa', sums.map((s) => s.el)), grade),
+      words),
     foot);
   const d = dialog({ name: 'rapport', label: 'rap-h', panel, esc: () => run.skip() });
 
@@ -586,6 +597,7 @@ async function rapport() {
       await run.paus(x.top ? 480 : 260);
     }
     for (const s of sums) {
+      if (!s.v) continue;
       const dec = s === sums[3] ? 1 : 0;
       const from = s === sums[0] || s === sums[1];
       if (from) s.v.textContent = s === sums[0] ? ton(s.value) : tal(s.value);
@@ -596,7 +608,7 @@ async function rapport() {
     await fyllDroppar(drops, run);
     foot.replaceChildren(go);
     if (!panel.contains(document.activeElement) || document.activeElement === document.body) panel.focus({ preventScroll: true });
-    d.saj(`${ton(r.ton)} ton, ${tal(r.kr)} kronor, ${tal(r.m3)} kubikmeter vatten, ${tal(r.kgPerM3, 1)} kilo per kubikmeter. ${r.drops} av 3 droppar.`);
+    d.saj(`${ton(r.ton)} ton, ${tal(r.kr)} kronor, ${tal(r.m3)} kubikmeter vatten${r.m3 ? `, ${tal(r.kgPerM3, 1)} kilo per kubikmeter` : ''}. ${r.drops} av 3 droppar.`);
   })();
   await d.done;
   if (G.state?.phase === 'rapport') G.do('endReport');
@@ -616,7 +628,7 @@ function slut() {
   const facts = [
     ['Skörd på fem år', T.ton != null && ton(T.ton) + ' ton'],
     ['Vatten', T.m3 != null && tal(T.m3) + ' m³'],
-    ['Per kubikmeter', T.kgPerM3 != null && tal(T.kgPerM3, 1) + ' kg'],
+    ['Per kubikmeter', T.m3 > 0 && T.kgPerM3 != null && tal(T.kgPerM3, 1) + ' kg'],
     ['Droppar', T.drops != null && `${T.drops} av ${T.maxDrops || 15}`],
   ].filter(([, v]) => v);
   const panel = h('article.slut.pf-papper',
@@ -796,7 +808,11 @@ export function mount(root, game) {
   const parts = [title.mount(root, game), shop.mount(root, game)];
   game.on('start', (e) => { closeAll(); clearNotes(); lines = []; startedNew = e?.isNew !== false; });
   game.on('titel', () => { closeAll(); clearNotes(); lines = []; });
-  game.on('phase', (p) => onPhase(p?.to ?? game.state?.phase, p?.from ?? null));
+  game.on('phase', (p) => {
+    const to = p?.to ?? game.state?.phase;
+    document.documentElement.dataset.fas = to || '';      // lets the stylesheet hide the clock in winter
+    return onPhase(to, p?.from ?? null);
+  });
   game.on('tick', (w) => { if (lines.length && game.state?.phase === 'spel') talkTick(w); });
   game.on('event', (ev) => gardsnytt(ev));
   game.on('visa', (name) => {

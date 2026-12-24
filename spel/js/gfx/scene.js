@@ -1172,7 +1172,12 @@ export function createScene(canvas, { onTap = () => {}, onSweep = () => {}, onSw
       if (!homed) home();
       view = cam.view();
       if (buf.width !== view.w || buf.height !== view.h) { buf.width = view.w; buf.height = view.h; g.imageSmoothingEnabled = false; }
-      return prepare(ms);
+      const done = prepare(ms);
+      if (done >= 1 && w) {                                                    // the first picture paints crops, people and lights: take that hitch here
+        frame(0, w);
+        Object.assign(stats, { ms: 0, avg: 0, worst: 0, parts: {} });
+      }
+      return done;
     },
     /** A promise for the same thing. */
     ready: whenReady,

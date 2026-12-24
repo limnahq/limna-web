@@ -208,9 +208,12 @@ export const ledger = (start) => ({ start, stream: 0, well: 0, rain: 0, gift: 0,
 /** What the pond should hold according to the books. */
 export const balanceOf = (L) => L.start + L.stream + L.well + L.rain + L.gift - L.pumped - L.evap - L.leak - L.given;
 
+/** Share of the full price for a harvest of `pct` percent. A thirsty crop is both smaller and worse. */
+export const paid = (pct) => pct / 100 * (pct >= CROP_RULES.fine ? 1 : CROP_RULES.poor + (1 - CROP_RULES.poor) * Math.max(0, pct - CROP_RULES.floor) / (CROP_RULES.fine - CROP_RULES.floor));
+
 /** What a finished crop is worth. `sold` = how many of the same crop have been sold this season. */
 export function valueOf(f, sold, bonus = 1, ordered = false) {
   const c = CROP[f.crop], top = f.dryH < 6 && f.P > 97;
   const again = ordered ? 1 : CROP_RULES.again[Math.min(sold, CROP_RULES.again.length - 1)];
-  return { crop: f.crop, pct: Math.round(f.P * (top ? CROP_RULES.top : 1)), top, ton: Math.round(c.ton * f.P / 100 * (top ? CROP_RULES.top : 1) * 10) / 10, kr: Math.round(c.kr * f.P / 100 * (top ? CROP_RULES.top : 1) * f.q * again * bonus / 10) * 10 };
+  return { crop: f.crop, pct: Math.round(f.P * (top ? CROP_RULES.top : 1)), top, ton: Math.round(c.ton * f.P / 100 * (top ? CROP_RULES.top : 1) * 10) / 10, kr: Math.round(c.kr * paid(f.P * (top ? CROP_RULES.top : 1)) * f.q * again * bonus / 10) * 10 };
 }

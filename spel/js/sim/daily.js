@@ -3,7 +3,7 @@
 // you save, measured between doing nothing and the best plan we can find.
 import { CROP, DAILY, FIELD_IDS, GIVA } from '../data/balance.js';
 import { DAGENS } from '../data/texts.js';
-import { copy, dryAt, holdOf, step } from './core.js';
+import { copy, dryAt, holdOf, paid, step } from './core.js';
 import { climate } from './weather.js';
 import { rng } from './rng.js';
 import { search } from './planner.js';
@@ -35,7 +35,7 @@ export function dailyFields(s, R) {
 }
 
 /** What stands on the fields on the last morning, in kronor of future harvest. */
-export const standing = (p) => p.fields.reduce((a, f) => a + (f.crop ? CROP[f.crop].kr * f.P / 100 : 0), 0);
+export const standing = (p) => p.fields.reduce((a, f) => a + (f.crop ? CROP[f.crop].kr * paid(f.P) : 0), 0);
 const memo = new Map();
 /** The two ends of the scale: a week without a drop, and the best week found with the true weather. */
 export function scale(s, R) {

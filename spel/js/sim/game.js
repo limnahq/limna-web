@@ -55,8 +55,8 @@ export function startYear(s) {
   if (daily) dailyFields(s, R);
   else if (s.year === 1) {
     // Gärda has already sown. One field is about to get thirsty, so the first giva is an easy choice.
-    plant(fieldOf(s, 'hem'), 'korn', 0); fieldOf(s, 'hem').m = 27;
-    plant(fieldOf(s, 'stor'), 'korn', 0); fieldOf(s, 'stor').m = 42;
+    plant(fieldOf(s, 'hem'), 'korn', 0); fieldOf(s, 'hem').m = 32;
+    plant(fieldOf(s, 'stor'), 'korn', 0); fieldOf(s, 'stor').m = 34;
   } else offerOrders(s, 0);
   s.pondStart = s.p.pond; s.fieldStart = Object.fromEntries(s.p.fields.map((f) => [f.id, f.m]));
   s.sowings = s.p.fields.filter((f) => f.crop).map((f) => ({ field: f.id, crop: f.crop, H: f.sown }));

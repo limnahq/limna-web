@@ -142,7 +142,7 @@ export function mount(root, game) {
     text(dry, f.exact && f.hoursToDry != null && f.crop && !f.ripe ? (f.hoursToDry <= 0 ? 'Torrt nu' : f.hoursToDry < 36 ? `Torrt om ${f.hoursToDry} timmar` : `Torrt om ${Math.round(f.hoursToDry / 24)} dygn`) : f.exact ? '' : 'Känt med handen');
     paintWet(f);
     show(pot, f.potential != null && !f.ripe);
-    if (f.potential != null) text(pot, f.potential >= 100 ? 'Har aldrig varit torr. Kan bli toppskörd.' : `Kan ge ${f.potential}% av full skörd.`);
+    if (f.potential != null) text(pot, f.potential >= 100 ? 'Mår fint. Kan bli toppskörd.' : `Kan ge ${f.potential}% av full skörd.`);
 
     if (!tonight.hidden) {
       const p = see().plan(game.state), n = night(p), mm = n ? p.cells[id][n.i].mm : 0;
@@ -203,7 +203,8 @@ export function mount(root, game) {
   game.on('falt-oppna', ({ id: f }) => open(f));
   game.on('visa', (what) => { if (what === 'veckoplan') shut(); });
   game.on('change', refresh);
-  game.on('phase', refresh);
+  // the week starts: step aside, the speed buttons live in this corner
+  game.on('phase', (e) => { if (e?.to === 'spel') shut(); else refresh(); });
 
   return { refresh, open, close: shut, get field() { return id; } };
 }
