@@ -28,7 +28,7 @@ SIDOR2 = [
 "h1_plain": "Algblomning i bevattningsdammen",
 "crumb": "Algblomning",
 "lead": "En varm vecka i juli, lite vind och mycket näring i vattnet, så kan dammen slå om på några dagar. Här är hur du känner igen en algblomning, vad den betyder för bevattningen och vad som minskar risken.",
-"img": "sjo", "caption": "Stilla, varmt och näringsrikt vatten är det algerna trivs bäst i.",
+"img": "damm", "caption": "Stilla, varmt och näringsrikt vatten är det algerna trivs bäst i.",
 "published": PUB, "modified": PUB,
 "about": ["algblomning", "cyanobakterier", "blågröna alger", "bevattningsdamm", "vattenkvalitet"],
 "sections": [
@@ -226,7 +226,7 @@ SIDOR2 = [
 "h1_plain": "Bevattning av potatis",
 "crumb": "Bevattning av potatis",
 "lead": "Potatis är en av de grödor som oftast bevattnas i Sverige, och en av de mest känsliga för torka. Här är hur mycket vatten den behöver, när i säsongen bevattningen gör mest nytta och varför jämn fukt är viktigare än stora givor.",
-"img": "droppar", "caption": "Jämn fukt i marken ger jämnare knölar.",
+"img": "potatisrader", "caption": "Jämn fukt i marken ger jämnare knölar.",
 "published": PUB, "modified": PUB,
 "about": ["bevattning potatis", "potatisodling", "vanlig skorv", "bevattningsbehov"],
 "sections": [
@@ -276,7 +276,7 @@ SIDOR2 = [
 {
 "slug": "torka-lantbruk",
 "title": "Torka och vattenbrist i lantbruket: så förbereder du bevattningen | Limna",
-"desc": "Torra somrar och uttagsförbud blir vanligare. Så förbereder du gården: planera vattnet, prioritera skiften, följ länsstyrelsen och bygg ett eget vattenlager.",
+"desc": "Torra somrar och uttagsförbud blir vanligare. Så förbereder du gården: planera vattnet, prioritera skiften, följ länsstyrelsen och bygg ett vattenlager.",
 "og_title": "Torka och vattenbrist i lantbruket",
 "og_desc": "Så förbereder du bevattningen inför en torr sommar.",
 "h1": ("Torka och", "vattenbrist på gården."),
@@ -476,7 +476,7 @@ SIDOR2 += [
 "h1_plain": "Bevattningskalkylator för bevattningsdammen",
 "crumb": "Bevattningskalkylator",
 "lead": "Fyll i dammens yta och hur mycket djup du har kvar, hur många hektar du ska bevattna och hur stor givan är. Kalkylatorn visar hur många givor vattnet räcker till och hur mycket nivån sjunker för varje.",
-"img": "sjo", "caption": "Tio centimeter i dammen kan vara skillnaden mellan en giva till och ingen.",
+"img": "dammbrygga", "caption": "Tio centimeter i dammen kan vara skillnaden mellan en giva till och ingen.",
 "published": PUB, "modified": PUB,
 "about": ["bevattningskalkylator", "bevattningsdamm", "bevattningsgiva", "vattenvolym"],
 "sections": [

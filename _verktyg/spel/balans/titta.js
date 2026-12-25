@@ -1,0 +1,3 @@
+import { K } from './konstanter.js'; import { sasong } from './botar.js'; import { V } from './varianter.js'; import { GN } from './motor.js';
+const [ar, v, n] = [+process.argv[2], process.argv[3], +process.argv[4] || 4];
+for (let s = 1; s <= n; s++) { const x = sasong(K, ar, s, V[v]()); console.log(`frö ${s} kr ${x.kr.toFixed(0)} (order ${x.orderKr.toFixed(0)}) givor ${x.L.vatten.toFixed(1)} vila ${x.L.vila} | order ${[x.ctx.o1, x.ctx.o2].map(o => o ? `${o.antal}x${o.namn}≥${o.minP} v${o.senast} ${o.bonus ? '+' + o.bonus : 'x' + o.mult}` : '-').join(' / ')} klart ${x.S.o1n}/${x.S.o2n}`); console.log('   ' + x.L.skord.map(y => `d${y[5]} f${y[0]} ${GN[y[1]].slice(0, 3)} P${y[2].toFixed(0)} ${y[3].toFixed(0)}${y[4] ? '*' : ''}`).join(' · ')); }
