@@ -1,23 +1,11 @@
-// Overhead map of the farm, coloured by how badly each field needs water.
-//
-// The picture is drawn, not photographed: the demo farm does not exist, so
-// there is no real aerial image or field boundary to show. Parcels and the
-// pond are laid out to scale from the areas in the settings, which means a
-// field added there gets a place on the map straight away. When the pilot
-// farm's boundaries are known, geometry() is the only part to replace.
+// Overhead map of the farm on a satellite photo, coloured by how badly each field needs
+// water. The fields' boundaries come from the farm guide (Jordbruksverket's field blocks or
+// drawn by hand). A field without a boundary is not on the map, and the card says so.
 //
 // One soil sensor per field, so a whole field has one colour.
 
 import { icon } from './icons.js';
 import { fmt0, fmt1, fmt2, fmtM3, escapeHtml as esc } from './util.js';
-
-// Ground tones seen from above, per crop, in July.
-const TONES = {
-  potatis: '#3f6b35', gronsaker: '#5f8c3e', varkorn: '#b3a25a',
-  hostvete: '#bfa95c', raps: '#8c9846', sockerbetor: '#2f6a3b',
-};
-const NEIGHBOURS = ['#5c6b3f', '#6f7445', '#817a4d', '#4d6338', '#66703f', '#8a8355'];
-const GROUND = '#4c5a37';
 
 // The view survives a re-render, so ticking off an irrigation does not reset the zoom.
 const view = { key: '', zoom: 1, cx: 0, cy: 0 };
@@ -26,29 +14,7 @@ const PHOTO_MAX_ZOOM = 12;
 const PHOTO_WIDEST = 2500000;   // metres: the widest satellite view, about all of the Nordic countries
 const SCALE_STEPS = [10, 20, 50, 100, 200, 500, 1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6];
 
-// --- Repeatable randomness, so the landscape is the same every time --------
-
-function hash(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-function rand(seed) {
-  let a = hash(String(seed));
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 const n1 = (x) => x.toFixed(1);
-const sum = (xs) => xs.reduce((a, b) => a + b, 0);
 
 // --- Colour ----------------------------------------------------------------
 
@@ -72,81 +38,11 @@ export function needColour(status, dryness) {
   return mix('#3f8a5a', '#93b65a', dryness / 0.8);
 }
 
-// --- Geometry, in metres ---------------------------------------------------
-
-/** Split a rectangle among items in proportion to their area, halving the list each time. */
-function split(items, rect) {
-  if (!items.length) return [];
-  if (items.length === 1) return [{ ...items[0], ...rect }];
-  const total = sum(items.map((i) => i.area));
-  let k = 1;
-  let best = Infinity;
-  let acc = 0;
-  for (let i = 0; i < items.length - 1; i++) {
-    acc += items[i].area;
-    if (Math.abs(acc - total / 2) < best) {
-      best = Math.abs(acc - total / 2);
-      k = i + 1;
-    }
-  }
-  const share = sum(items.slice(0, k).map((i) => i.area)) / total;
-  const [a, b] = rect.w >= rect.h
-    ? [{ ...rect, w: rect.w * share }, { ...rect, x: rect.x + rect.w * share, w: rect.w * (1 - share) }]
-    : [{ ...rect, h: rect.h * share }, { ...rect, y: rect.y + rect.h * share, h: rect.h * (1 - share) }];
-  return [...split(items.slice(0, k), a), ...split(items.slice(k), b)];
-}
-
-function geometry(s) {
-  const items = s.fields
-    .map((f) => ({ id: f.id, area: f.areaHa * 10000 }))
-    .sort((a, b) => b.area - a.area || (a.id < b.id ? -1 : 1));
-  const total = Math.max(20000, sum(items.map((i) => i.area)));
-  const bw = Math.sqrt(total * 1.4);
-  const bh = total / bw;
-  const pondR = Math.sqrt(s.config.pond.aMax / Math.PI);
-  const side = Math.max(170, pondR * 2.6 + 70); // strip east of the fields: farmstead and pond
-  const world = { x: -32, y: -62, w: 32 + bw + side + 8, h: 62 + bh + 34 };
-
-  const parcels = split(items, { x: 0, y: 0, w: bw, h: bh }).map((p) => {
-    // Pull each corner in a little, unevenly, so parcels get field margins and are not perfect boxes.
-    const r = rand(`corner/${p.id}`);
-    const j = () => 4 + r() * 4.5;
-    const points = [
-      [p.x + j(), p.y + j()], [p.x + p.w - j(), p.y + j()],
-      [p.x + p.w - j(), p.y + p.h - j()], [p.x + j(), p.y + p.h - j()],
-    ];
-    return { ...p, points, cx: p.x + p.w / 2, cy: p.y + p.h / 2, angle: (p.w >= p.h ? 0 : 90) + (r() - 0.5) * 8 };
-  });
-
-  return {
-    world, bw, bh, side, parcels,
-    pond: { cx: bw + side * 0.54, cy: Math.max(pondR + 30, bh * 0.68), r: pondR },
-    farm: { cx: bw + side * 0.5, cy: Math.min(bh * 0.2, bh * 0.68 - pondR - 75) },
-  };
-}
-
-/** A closed, slightly uneven outline around a centre, for the pond. */
-function blob(cx, cy, rx, ry, seed) {
-  const r = rand(seed);
-  const pts = [];
-  const n = 10;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const k = 0.9 + r() * 0.2;
-    pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
-  }
-  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-  let d = `M${mid(pts[n - 1], pts[0]).map(n1).join(' ')}`;
-  for (let i = 0; i < n; i++) d += `Q${pts[i].map(n1).join(' ')} ${mid(pts[i], pts[(i + 1) % n]).map(n1).join(' ')}`;
-  return `${d}Z`;
-}
-
 // --- Satellite photo -------------------------------------------------------
 //
 // When the farm has a location and its fields have boundaries (lat/lon rings,
-// for example Jordbruksverket's jordbruksblock), the map lies on an aerial
-// photo instead. Everything stays in metres around the farm, so pan, zoom,
-// labels and the scale bar work the same as on the drawn map. Tiles are
+// for example Jordbruksverket's jordbruksblock), they lie on an aerial photo.
+// Everything is in metres around the farm. Tiles are
 // Web Mercator; over a farm the error of a flat projection is far below a metre.
 
 export const PHOTO = {
@@ -279,89 +175,9 @@ function photoLayer(g, s, ui) {
     return label(p.cx, p.cy, p.w, [f.name, f.statusText]);
   }).join('') + (g.pond ? label(g.pond.cx, g.pond.cy + 34, 120, ['Dammen', `${fmt0(s.pond.usableShare * 100)} % kvar`]) : '')
     + (g.wells || []).filter((p) => ui.mapSelected === p.id).map((p) => label(p.cx, p.cy + 26, 120, [wellById.get(p.id).name])).join('');
+  const still = s.config.farm.photo; // one picture instead of tiles, see showcase.js
   return `${photoBackdrop}
-    <g class="map-photo"></g>${parcels}${pond}${wells}${labels}`;
-}
-
-// --- Drawing ---------------------------------------------------------------
-
-function surroundings(g, seed) {
-  const { world, bw, bh, side } = g;
-  const r = rand(`land/${seed}`);
-  const m = Math.max(world.w, world.h) * 0.8;
-  const e = { x: world.x - m, y: world.y - m, w: world.w + 2 * m, h: world.h + 2 * m };
-  let out = `<rect x="${n1(e.x)}" y="${n1(e.y)}" width="${n1(e.w)}" height="${n1(e.h)}" fill="${GROUND}"/>`;
-
-  // Other people's fields, muted, on an uneven grid. The farm's own land is left clear.
-  const cw = 196;
-  const ch = 152;
-  let i = 0;
-  for (let y = e.y; y < e.y + e.h; y += ch) {
-    for (let x = e.x + (r() - 0.5) * 60; x < e.x + e.w; x += cw) {
-      const w = cw - 9 - r() * 12;
-      const h = ch - 9 - r() * 12;
-      const tone = NEIGHBOURS[Math.floor(r() * NEIGHBOURS.length)];
-      i++;
-      if (x + w > -34 && x < bw + side + 10 && y + h > -34 && y < bh + 34) continue;
-      out += `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" rx="3" fill="${tone}"/>`
-        + `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" rx="3" fill="url(#rows-n${i % 3})"/>`;
-    }
-  }
-
-  // Road past the farm, the drive up to it and a track down to the pond.
-  out += `<path class="map-road" d="M${n1(e.x)} -44Q${n1(bw / 2)} -22 ${n1(e.x + e.w)} -47"/>`
-    + `<path class="map-track" d="M${n1(g.farm.cx)} ${n1(g.farm.cy)}L${n1(g.farm.cx + 6)} -34"/>`
-    + `<path class="map-track map-track--thin" d="M${n1(g.farm.cx - 4)} ${n1(g.farm.cy)}Q${n1(g.farm.cx - 30)} ${n1((g.farm.cy + g.pond.cy) / 2)} ${n1(g.pond.cx - g.pond.r * 0.4)} ${n1(g.pond.cy - g.pond.r)}"/>`
-    + `<path class="map-track map-track--thin" d="M-18 -30L-18 ${n1(bh + 18)}L${n1(bw + 14)} ${n1(bh + 18)}"/>`;
-
-  // Woods: clumps of crowns, kept off the farm's own land.
-  const crown = (x, y, rad) => {
-    const tone = ['#22401f', '#2c5226', '#1b351a', '#335a2a'][Math.floor(r() * 4)];
-    return `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(rad)}" fill="${tone}"/>`
-      + `<circle cx="${n1(x - rad * 0.25)}" cy="${n1(y - rad * 0.25)}" r="${n1(rad * 0.45)}" fill="#4a7a3a" opacity="0.35"/>`;
-  };
-  for (let c = 0; c < 11; c++) {
-    const wx = e.x + r() * e.w;
-    const wy = e.y + r() * e.h;
-    const count = 16 + Math.floor(r() * 18);
-    for (let t = 0; t < count; t++) {
-      const x = wx + (r() + r() - 1) * 85;
-      const y = wy + (r() + r() - 1) * 60;
-      const rad = 6 + r() * 6;
-      if (x > -30 && x < bw + side && y > -30 && y < bh + 30) continue;
-      out += crown(x, y, rad);
-    }
-  }
-  return { out, crown };
-}
-
-function farmstead(g, crown) {
-  const { cx, cy } = g.farm;
-  const building = (x, y, w, h, roof, turn) =>
-    `<g transform="rotate(${turn} ${n1(cx + x + w / 2)} ${n1(cy + y + h / 2)})">`
-    + `<rect x="${n1(cx + x + 2.5)}" y="${n1(cy + y + 2.5)}" width="${w}" height="${h}" fill="#000" opacity="0.3"/>`
-    + `<rect x="${n1(cx + x)}" y="${n1(cy + y)}" width="${w}" height="${h}" fill="${roof}"/>`
-    + `<line x1="${n1(cx + x)}" x2="${n1(cx + x + w)}" y1="${n1(cy + y + h / 2)}" y2="${n1(cy + y + h / 2)}" stroke="#000" stroke-opacity="0.18" stroke-width="0.8"/></g>`;
-  return `<rect x="${n1(cx - 44)}" y="${n1(cy - 30)}" width="88" height="62" rx="9" fill="#a59c82"/>`
-    + building(-36, -22, 34, 15, '#b8b3a7', -3)
-    + building(8, -24, 15, 10, '#93402f', 4)
-    + building(6, 2, 28, 13, '#8f948f', 2)
-    + building(-34, 6, 20, 11, '#6b6f6a', -2)
-    + [[-52, -28, 8], [-50, 16, 9], [50, -20, 8], [48, 22, 7], [-8, 38, 8], [24, -38, 7]]
-      .map(([x, y, rad]) => crown(cx + x, cy + y, rad)).join('');
-}
-
-function pondShape(g, s, selected) {
-  const { cx, cy, r } = g.pond;
-  const p = s.pond;
-  const water = Math.sqrt(Math.max(0.05, p.area / s.config.pond.aMax)); // water surface shrinks as the level drops
-  return `<g class="map-pond${selected ? ' is-selected' : ''}" data-map-id="pond" tabindex="0" role="button"
-      aria-label="${esc(p.name)}, ${fmt0(p.usableShare * 100)} procent användbart vatten kvar">
-    <path d="${blob(cx, cy, r * 1.3, r * 0.82, 'bank')}" fill="#6f6b49"/>
-    <path d="${blob(cx, cy, r * 1.3 * water, r * 0.82 * water, 'bank')}" fill="url(#map-water)"/>
-    <path class="map-edge" d="${blob(cx, cy, r * 1.3, r * 0.82, 'bank')}"/>
-    <circle cx="${n1(cx + r * 0.2)}" cy="${n1(cy - r * 0.1)}" r="3.200" fill="#e3c567" stroke="#1d4743" stroke-width="1"/>
-  </g>`;
+    <g class="map-photo">${still ? `<image href="${still.href}" x="${still.x}" y="${still.y}" width="${still.w}" height="${still.h}"/>` : ''}</g>${parcels}${pond}${wells}${labels}`;
 }
 
 const label = (x, y, fit, lines, dy = 0) => {
@@ -373,68 +189,32 @@ const label = (x, y, fit, lines, dy = 0) => {
   </g>`;
 };
 
-/** The drawn map: parcels laid out from the areas, with made-up surroundings. */
-function drawnLayer(g, s, ui) {
-  const byId = new Map(s.fields.map((f) => [f.id, f]));
-  const land = surroundings(g, s.farm.id);
-  const pts = (p) => p.points.map((q) => q.map(n1).join(',')).join(' ');
-  const tone = (id) => needColour(byId.get(id).status, byId.get(id).deficit / byId.get(id).raw);
-
-  const defs = `<defs>
-    ${[0, 1, 2].map((i) => `<pattern id="rows-n${i}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(${[4, 92, 47][i]})"><rect width="7" height="1.600" fill="#000" opacity="0.13"/></pattern>`).join('')}
-    ${g.parcels.map((p) => `<pattern id="rows-${p.id}" width="5.500" height="5.500" patternUnits="userSpaceOnUse" patternTransform="rotate(${n1(p.angle)})"><rect width="5.500" height="1.400" fill="#000" opacity="0.2"/></pattern>
-      <radialGradient id="heat-${p.id}"><stop offset="0" stop-color="${tone(p.id)}" stop-opacity="0.84"/><stop offset="1" stop-color="${tone(p.id)}" stop-opacity="0.62"/></radialGradient>`).join('')}
-    <radialGradient id="map-water"><stop offset="0" stop-color="#2a6d78"/><stop offset="1" stop-color="#163f4a"/></radialGradient>
-  </defs>`;
-
-  const parcels = g.parcels.map((p) => {
-    const f = byId.get(p.id);
-    return `<g class="map-field${ui.mapSelected === f.id ? ' is-selected' : ''}" data-map-id="${f.id}" tabindex="0" role="button"
-        aria-label="${esc(f.name)}, ${esc(f.statusText.toLowerCase())}">
-      <polygon points="${pts(p)}" fill="${TONES[f.cropId] || '#5a7a3c'}"/>
-      <polygon points="${pts(p)}" fill="url(#rows-${p.id})"/>
-      <polygon points="${pts(p)}" fill="url(#heat-${p.id})"/>
-      <polygon class="map-edge" points="${pts(p)}"/>
-    </g>`;
-  }).join('');
-
-  const labels = g.parcels.map((p) => {
-    const f = byId.get(p.id);
-    return label(p.cx, p.cy, p.w, [f.name, f.statusText]);
-  }).join('') + label(g.pond.cx, g.pond.cy + g.pond.r * 0.9, g.pond.r * 3.4, ['Dammen', `${fmt0(s.pond.usableShare * 100)} % kvar`], 24);
-
-  return `${defs}${land.out}
-    <rect x="${n1(g.bw + 6)}" y="-26" width="${n1(g.side - 4)}" height="${n1(g.bh + 44)}" rx="14" fill="#56683c"/>
-    ${farmstead(g, land.crown)}${pondShape(g, s, ui.mapSelected === 'pond')}${parcels}${labels}`;
-}
-
-/** The map card for the fields view: a satellite photo when the farm has boundaries, else a drawing. */
+/** The map card: the fields on a satellite photo, or a way to give them boundaries. */
 export function farmMap(s, ui, { title = 'Fälten på kartan', intro = '', info = true } = {}) {
-  const photo = photoGeometry(s);
-  const usePhoto = Boolean(photo) && ui.mapView !== 'drawn';
-  const g = usePhoto ? photo : geometry(s);
-
-  const svg = `<svg viewBox="${n1(g.world.x)} ${n1(g.world.y)} ${n1(g.world.w)} ${n1(g.world.h)}" preserveAspectRatio="xMidYMid slice"
-      role="group" aria-label="${usePhoto ? 'Satellitbild' : 'Ritad karta'} över gården. Fälten är färgade efter bevattningsbehov.">
-    ${usePhoto ? photoLayer(g, s, ui) : drawnLayer(g, s, ui)}
-  </svg>`;
-
-  const toggle = photo ? seg('mapView', usePhoto ? 'photo' : 'drawn', [['photo', 'Satellit'], ['drawn', 'Ritad']]) : '';
-  const missing = usePhoto && photo.missing
-    ? `<p class="hint">${photo.missing === 1 ? 'Ett fält' : `${photo.missing} fält`} saknar gräns och syns bara på den ritade kartan.</p>` : '';
+  const g = photoGeometry(s);
+  if (!g) {
+    return info ? `<a class="card card--link ob-invite" href="#/ny-gard">
+      <span><b>Visa fälten på kartan</b><span class="muted">Fälten saknar gränser. Lägg in dem i guiden, så syns de på satellitkartan.</span></span>${icon('chevron', 'icon--end')}</a>` : '';
+  }
+  const still = s.config.farm.photo;
+  const missing = g.missing
+    ? `<p class="hint">${g.missing === 1 ? 'Ett fält' : `${g.missing} fält`} saknar gräns och syns inte på kartan.</p>` : '';
 
   return `<section class="card mapcard">
-    <header class="card__head"><h2>${icon('map')}${esc(title)}</h2>${toggle}</header>
+    <header class="card__head"><h2>${icon('map')}${esc(title)}</h2></header>
     ${intro}
-    <div class="farmmap${usePhoto ? ' farmmap--photo' : ''}" data-map data-key="${usePhoto ? 'photo' : 'drawn'}-${n1(g.world.w)}x${n1(g.world.h)}" data-world="${[g.world.x, g.world.y, g.world.w, g.world.h].map(n1).join(' ')}"${usePhoto ? ` data-origin="${g.origin.join(' ')}"` : ''}>
-      ${svg}
+    <div class="farmmap farmmap--photo" data-map data-key="${n1(g.world.w)}x${n1(g.world.h)}" data-world="${[g.world.x, g.world.y, g.world.w, g.world.h].map(n1).join(' ')}"${still ? '' : ` data-origin="${g.origin.join(' ')}"`}>
+      <svg viewBox="${n1(g.world.x)} ${n1(g.world.y)} ${n1(g.world.w)} ${n1(g.world.h)}" preserveAspectRatio="xMidYMid slice"
+        role="group" aria-label="Satellitbild över gården. Fälten är färgade efter bevattningsbehov.">
+        ${photoLayer(g, s, ui)}
+      </svg>
       <div class="farmmap__tools">
         <button type="button" data-map-zoom="in" aria-label="Zooma in">${icon('plus')}</button>
         <button type="button" data-map-zoom="out" aria-label="Zooma ut">${icon('minus')}</button>
         <button type="button" data-map-zoom="reset" aria-label="Visa hela gården">${icon('expand')}</button>
       </div>
       <div class="farmmap__scale" aria-hidden="true"><i></i><span></span></div>
-      <span class="farmmap__note">${usePhoto ? PHOTO.credit : 'Ritad vy'}</span>
+      <span class="farmmap__note">${still ? 'LINZ, CC BY 4.0' : PHOTO.credit}</span>
     </div>
     <ul class="maplegend">
       <li><i class="dot dot--bad" aria-hidden="true"></i>Vattna nu</li>
@@ -445,11 +225,6 @@ export function farmMap(s, ui, { title = 'Fälten på kartan', intro = '', info 
     ${info ? mapInfo(s, ui) : ''}
   </section>`;
 }
-
-const seg = (key, current, options) =>
-  `<div class="seg seg--small" role="group" aria-label="Kartvy">${options
-    .map(([value, text]) => `<button type="button" class="seg__btn" data-action="ui" data-key="${key}" data-value="${value}" aria-pressed="${value === current}">${text}</button>`)
-    .join('')}</div>`;
 
 /** What is shown under the map for the field or pond that has been tapped. */
 function mapInfo(s, ui) {
@@ -661,7 +436,7 @@ export function mountMap(root, onSelect, onView) {
   }
 
   // A satellite map can be zoomed out to all of Sweden and panned anywhere; tiles
-  // follow the view. The drawn map only exists around the farm, so it stays put.
+  // follow the view. The single picture in the front page's phone only covers the farm.
   const origin = box.dataset.origin?.split(' ').map(Number);
   const free = Boolean(origin);
   const minZoom = free ? Math.min(1, base.w / PHOTO_WIDEST) : 1;

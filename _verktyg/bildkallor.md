@@ -20,3 +20,7 @@ Foton på startsidan och i guiderna som hämtades från Unsplash 2026-12-25. Uns
 | potatisrader* | Annie Spratt | anges inte | https://unsplash.com/photos/2qEv_MOltfk |
 
 Satellitbilderna (skane-*) kommer från Copernicus Sentinel-2, se satellit/. De äldre fotona (gard, sjo, majs, droppar, vete, ax) lades in 2026-11-23 i commit 85fe401 som fria foton från fabbe, i stället för bildbanksfoton. fabbe sade 2026-12-25 att de är ganska säkert licensfria. Källänkar saknas.
+
+## Telefonen på startsidan
+
+app/bilder/demogard.webp är ett flygfoto från Canterbury, Nya Zeeland, inte Skåne. "Selwyn 0.2m Rural Aerial Photos (2025)", ruta BX22_5000_0910, fotograferat mars till april 2025 av Aerial Surveys. Källa: Toitū Te Whenua LINZ, licensgivare Environment Canterbury, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Beskuret, förminskat till 1 m per bildpunkt och med justerade färger. Hämtat 2026-12-25 från https://nz-imagery.s3.ap-southeast-2.amazonaws.com/canterbury/selwyn_2025_0.2m/rgb/2193/collection.json

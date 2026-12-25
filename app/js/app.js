@@ -9,13 +9,14 @@ import { chooseSoil } from './soil.js';
 import { M3_PER_MM_HA } from './calc.js';
 import { clearCharts, mountCharts } from './charts.js';
 import { mountMap } from './map.js';
+import { phoneFarm } from './showcase.js';
 import { weatherState, refreshWeather, dailySummary, placeName, refreshPlace } from './weather.js';
 import { apiState, startBuoy, syncLog, pushChanges, setApiUrl, setApiKey, fetchBlocks, login, register, verifyEmail, resendVerify, logout, account, fetchFarm, saveFarm,
   acceptTerms, changePassword, forgotPassword, resetPassword, exportAccount, deleteAccount, refreshAccount } from './api.js';
 import * as onboard from './onboard.js';
 import { icon } from './icons.js';
 import { patchHtml } from './patch.js';
-import { clock, escapeHtml, parseNum } from './util.js';
+import { EMBEDDED, clock, escapeHtml, parseNum } from './util.js';
 import * as views from './views.js';
 
 let state = loadState();
@@ -423,7 +424,6 @@ onboard.setupOnboard({ render: () => render(), state: () => state, save: commit,
 
 // Not inside the phone on limna.se's front page: the visitor has not opened the app,
 // so it installs nothing in their browser there (lagen om elektronisk kommunikation 9 kap. 28 §).
-const EMBEDDED = (() => { try { return window.self !== window.top; } catch { return true; } })();
 if ('serviceWorker' in navigator && !EMBEDDED) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
@@ -714,7 +714,41 @@ async function connect() {
   onApi();
 }
 
+// --- The phone on limna.se's front page ----------------------------------------
+// Nobody can tap in there, so it shows what the app does by itself: the fields and how dry
+// they are, the advice for one of them, tonight's plan and the water that is left. Once
+// through each time it comes into view, then it rests on the map.
+function showcase() {
+  const pick = lastSnapshot.fields.find((f) => f.status === 'bad') ?? lastSnapshot.fields[0];
+  const steps = [['aker', null], ['aker', pick.id], ['oversikt', null], ['vatten', null], ['aker', pick.id]];
+  const show = ([route, selected]) => {
+    ui.mapSelected = selected;
+    history.replaceState(null, '', `#/${route}`);
+    render({ keepScroll: false });
+  };
+  document.documentElement.classList.add('is-embedded');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { show(steps[1]); return; }
+  let timer = null;
+  let i = 0;
+  const next = () => {
+    i += 1;
+    const view = document.getElementById('view');
+    view.classList.add('is-leaving');
+    setTimeout(() => { show(steps[i]); view.classList.remove('is-leaving'); }, 260);
+    if (i === steps.length - 1) { clearInterval(timer); timer = null; }
+  };
+  show(steps[0]);
+  new IntersectionObserver(([e]) => {
+    clearInterval(timer);
+    timer = null;
+    if (!e.isIntersecting) { if (i === steps.length - 1) i = 0; return; }
+    timer = setInterval(next, 3800);
+  }, { threshold: 0.4 }).observe(document.getElementById('nav'));
+}
+
+if (EMBEDDED) state.config = phoneFarm(state.config);
 render({ keepScroll: false });
+if (EMBEDDED) showcase();
 connect();
 // A login from before the terms, or from before they changed, is asked to accept them.
 if (account()) refreshAccount().then(() => render()).catch(() => {});

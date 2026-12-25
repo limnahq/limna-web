@@ -302,6 +302,8 @@ PAR = [
      '<span>Try the app</span>'),
     ('<span>innan piloten.</span>',
      '<span>before the pilot.</span>'),
+    ('Flygfotot i telefonen är från Canterbury, Nya Zeeland: LINZ och Environment Canterbury, <a href="https://creativecommons.org/licenses/by/4.0/deed.sv">CC BY 4.0</a>, bearbetat.',
+     'The aerial photo in the phone is from Canterbury, New Zealand: LINZ and Environment Canterbury, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, edited.'),
     ('Klicka runt på en påhittad gård, direkt i webbläsaren: fälten på kartan, markfukten, vattnet som är kvar och vad appen föreslår. Alla mätvärden är simulerade och appen är under utveckling.',
      'Click around a made-up farm, right in the browser: the fields on the map, soil moisture, the water that is left and what the app suggests. All readings are simulated, the app is under development, and for now it is in Swedish.'),
     ('<span>Var vi står.</span>',

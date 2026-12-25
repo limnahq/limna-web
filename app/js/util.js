@@ -1,6 +1,10 @@
 // Dates and Swedish formatting. Calendar days are ISO strings ('2026-07-08'),
 // compared as whole day numbers so daylight saving never shifts anything.
 
+// Shown inside the phone on limna.se's front page: the visitor has not opened the app,
+// so nothing is kept in their browser (lagen om elektronisk kommunikation 9 kap. 28 §).
+export const EMBEDDED = typeof window !== 'undefined' && (() => { try { return window.self !== window.top; } catch { return true; } })();
+
 export const DAY_MS = 86400000;
 
 export const dayNum = (iso) =>

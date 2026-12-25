@@ -2,14 +2,14 @@
 // Network first, so a new version always wins when there is a connection;
 // the cached copy is only used when the network does not answer.
 
-const CACHE = 'limna-v19';
+const CACHE = 'limna-v20';
 // Satellite tiles are not kept here: Esri's World Imagery layer is not licensed for offline
 // copies. The browser's normal cache still follows Esri's own headers.
 const SHELL = [
   './', 'index.html', 'css/limna.css', 'icon.svg', 'manifest.webmanifest',
   'js/app.js', 'js/views.js', 'js/model.js', 'js/calc.js', 'js/sim.js', 'js/crops.js',
   'js/defaults.js', 'js/store.js', 'js/charts.js', 'js/map.js', 'js/weather.js', 'js/api.js', 'js/icons.js', 'js/util.js',
-  'js/onboard.js', 'js/patch.js', 'js/soil.js', 'js/edge.js', 'js/water.js', 'js/waterart.js',
+  'js/onboard.js', 'js/patch.js', 'js/soil.js', 'js/edge.js', 'js/water.js', 'js/waterart.js', 'js/showcase.js',
   '../fonts/albert-latin.woff2', '../fonts/albert-latin-ext.woff2', '../img/limna-ikon.png', '../img/limna-ord.png',
 ];
 
