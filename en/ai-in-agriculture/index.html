@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI in agriculture: tools, examples and risks | Limna</title>
+<meta name="description" content="How is AI used in agriculture? Examples from farming, Swedish AI tools such as Agda, what AI can do for irrigation and what you need first.">
+<link rel="canonical" href="https://limna.se/en/ai-in-agriculture/">
+<link rel="alternate" hreflang="sv" href="https://limna.se/ai-lantbruk/">
+<link rel="alternate" hreflang="en" href="https://limna.se/en/ai-in-agriculture/">
+<link rel="alternate" hreflang="x-default" href="https://limna.se/ai-lantbruk/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#F2EFE7">
+<meta property="og:site_name" content="Limna">
+<meta property="og:locale" content="en_GB">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://limna.se/en/ai-in-agriculture/">
+<meta property="og:title" content="AI in agriculture, without the hype">
+<meta property="og:description" content="What AI can actually do on the farm, and why sensor data comes first.">
+<meta property="og:image" content="https://limna.se/img/delning.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../img/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png">
+<link rel="preload" href="../../fonts/albert-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Article",
+   "headline": "AI in agriculture: tools, examples and risks",
+   "description": "How is AI used in agriculture? Examples from farming, Swedish AI tools such as Agda, what AI can do for irrigation and what you need first.",
+   "inLanguage": "en-GB",
+   "datePublished": "2026-12-09",
+   "dateModified": "2026-12-23",
+   "mainEntityOfPage": "https://limna.se/en/ai-in-agriculture/",
+   "image": "https://limna.se/img/vete.webp",
+   "about": [
+    "AI in agriculture",
+    "AI in farming",
+    "AI tools for farmers",
+    "precision agriculture"
+   ],
+   "author": {
+    "@id": "https://limna.se/#organisation"
+   },
+   "publisher": {
+    "@id": "https://limna.se/#organisation"
+   }
+  },
+  {
+   "@type": "Organization",
+   "@id": "https://limna.se/#organisation",
+   "name": "Limna",
+   "url": "https://limna.se/",
+   "logo": "https://limna.se/img/limna-logo.png",
+   "email": "info@limna.se",
+   "sameAs": [
+    "https://www.linkedin.com/company/limnaa"
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Limna",
+     "item": "https://limna.se/en/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Guides",
+     "item": "https://limna.se/en/guides/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "AI in agriculture",
+     "item": "https://limna.se/en/ai-in-agriculture/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "What is AI in agriculture?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Usually machine learning: programs that find patterns in data from sensors, images and weather to make forecasts or recognise weeds, diseases and animal behaviour."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What is the difference between precision agriculture and AI?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Precision agriculture means adapting inputs to variation within the field. AI is one of the tools that can be used for it, for example to interpret satellite images."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Which AI tools are there for Swedish farmers?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "For example the AI assistant Agda and the toolbox FarmToolbox.ai. General assistants such as ChatGPT, Claude and Gemini also work, but can be wrong about Swedish rules."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can AI help with irrigation?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes, mainly with forecasts of when the soil will get too dry. But it needs measurements from the field over several seasons. Start with soil moisture sensors and keeping track of the water source."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+
+@font-face{font-family:"Albert Sans";font-style:normal;font-weight:300 700;font-display:swap;src:url(../../fonts/albert-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Albert Sans";font-style:normal;font-weight:300 700;font-display:swap;src:url(../../fonts/albert-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--bg:#F2EFE7;--ink:#1D4743;--ink-2:#2D5955;--muted:#557069;--line:rgba(29,71,67,.22);--gold:#E3C567;--deep:#163A37;--gut:clamp(16px,4vw,56px);--ease:cubic-bezier(.22,.8,.18,1);--ease-io:cubic-bezier(.7,0,.2,1);--lead:clamp(18px,1.45vw,21px)}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Albert Sans",ui-sans-serif,system-ui,sans-serif;font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}
+ul,ol{list-style:none}
+h1,h2{text-wrap:balance}
+p{text-wrap:pretty}
+img{display:block;max-width:100%}
+a{color:inherit}
+button{font:inherit;color:inherit}
+::selection{background:var(--gold);color:var(--deep)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:2px}
+.ul{text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/100% 1px no-repeat;padding-bottom:2px}
+.ul:hover{animation:redraw .7s var(--ease)}
+@keyframes redraw{0%{background-size:100% 1px;background-position:100% 100%}45%{background-size:0 1px;background-position:100% 100%}46%{background-position:0 100%}100%{background-size:100% 1px;background-position:0 100%}}
+.arrow{display:inline-block;transition:transform .5s var(--ease)}
+a:hover .arrow{transform:translateX(4px)}
+.wrap{width:100%;max-width:calc(1320px + 2*var(--gut));margin:0 auto;padding:0 var(--gut)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(12px,2vw,28px)}
+
+.top{display:flex;justify-content:space-between;align-items:center;height:72px}
+.mark{display:inline-flex;align-items:center;gap:10px;text-decoration:none;padding:8px 0}
+.mark i{display:block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.mark .ic{--m:url(../../img/mask-ikon.png);width:26px;height:26px;transition:transform .8s var(--ease)}
+.mark .wm{--m:url(../../img/mask-ord.png);width:86px;height:19px}
+.mark:hover .ic{transform:rotate(90deg)}
+.top .ul{padding:10px 0 2px}
+
+
+.hero{padding-block:clamp(48px,9vw,128px) clamp(40px,6vw,80px)}
+.crumbs{font-size:15px;color:var(--muted);letter-spacing:.02em}
+.crumbs a{text-decoration:none}
+.crumbs a:hover{text-decoration:underline;text-underline-offset:3px}
+h1{font-size:clamp(52px,9vw,140px);line-height:.94;letter-spacing:-.045em;font-weight:400;margin-top:18px}
+h1 .soft{color:var(--muted)}
+.ln{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+.ln>span{display:inline-block;transform:translateY(108%);transition:transform 1.25s var(--ease)}
+.ln:nth-child(2)>span{transition-delay:.09s}
+.go .ln>span{transform:none}
+.hero .lead{font-size:var(--lead);color:var(--ink-2);max-width:31em;margin-top:clamp(28px,4vw,44px)}
+.cover{margin:0 0 clamp(48px,7vw,104px)}
+.cover img{width:100%;height:auto;aspect-ratio:21/8;object-fit:cover}
+.cover figcaption{margin-top:10px;font-size:14px;color:var(--muted)}
+
+.art{padding-bottom:clamp(64px,9vw,128px)}
+.toc{grid-column:1 / 4;align-self:start;position:sticky;top:24px}
+.toc h2{font-size:15px;font-weight:400;color:var(--muted);letter-spacing:.02em;margin-bottom:10px}
+.toc li{border-top:1px solid var(--line)}
+.toc li:last-child{border-bottom:1px solid var(--line)}
+.toc a{display:block;padding:9px 0;text-decoration:none;font-size:15px;line-height:1.35}
+.toc a:hover{text-decoration:underline;text-underline-offset:3px}
+.body{grid-column:5 / 12;font-size:var(--lead);color:var(--ink-2)}
+.body section{scroll-margin-top:24px}
+.body section+section{margin-top:clamp(48px,6vw,80px)}
+.body h2{font-size:clamp(30px,3.4vw,50px);line-height:1.04;letter-spacing:-.03em;font-weight:400;color:var(--ink);max-width:16em;margin-bottom:22px}
+.body h3{font-size:clamp(20px,1.7vw,24px);line-height:1.25;letter-spacing:-.01em;font-weight:500;color:var(--ink);margin:30px 0 8px}
+.body p{max-width:34em}
+.body p+p{margin-top:14px}
+.body ul.dots{margin:16px 0 0;max-width:34em}
+.body ul.dots li{padding:10px 0 10px 22px;border-top:1px solid var(--line);position:relative}
+.body ul.dots li:last-child{border-bottom:1px solid var(--line)}
+.body ul.dots li::before{content:"";position:absolute;left:2px;top:1.15em;width:7px;height:7px;border-radius:50%;background:var(--gold)}
+.body ul.dots b{color:var(--ink);font-weight:500}
+.body .ex{margin-top:24px;padding-left:20px;border-left:2px solid var(--gold);max-width:32em}
+.body .ex b{color:var(--ink);font-weight:500}
+.body dl{margin-top:8px;max-width:34em}
+.body dt{color:var(--ink);font-weight:500;margin-top:22px}
+.body dd{margin:6px 0 0}
+.body .note{font-size:15px;color:var(--muted);margin-top:18px}
+
+.more{padding-block:clamp(48px,7vw,96px)}
+.more h2{grid-column:1 / 13;font-size:15px;font-weight:400;color:var(--muted);letter-spacing:.02em;margin-bottom:12px}
+.more ul{grid-column:1 / 13;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px clamp(12px,2vw,28px)}
+.more li{border-top:1px solid var(--line)}
+.more a{display:block;padding:18px 0 4px;text-decoration:none}
+.more a b{display:block;font-weight:400;font-size:clamp(24px,2.3vw,32px);line-height:1.1;letter-spacing:-.02em}
+.more a span{display:block;margin-top:8px;color:var(--muted);font-size:15px}
+.more a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+
+.end{padding-block:clamp(56px,8vw,112px) clamp(72px,10vw,140px)}
+.end h2{grid-column:1 / 8;font-size:clamp(40px,6.2vw,96px);line-height:.95;letter-spacing:-.04em;font-weight:400}
+.end .side{grid-column:8 / 13;align-self:end}
+.end p{color:var(--ink-2);font-size:var(--lead);max-width:24em}
+.btn{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:0 24px;margin-top:28px;background:var(--ink);color:var(--bg);border-radius:2px;font-size:17px;font-weight:500;text-decoration:none;position:relative;overflow:hidden;isolation:isolate;transition:transform .2s}
+.btn::before{content:"";position:absolute;inset:0;background:var(--deep);transform:translateY(101%);transition:transform .5s var(--ease-io);z-index:-1}
+.btn:hover::before{transform:none}
+.btn:active{transform:scale(.97)}
+.more,.end{background:linear-gradient(var(--line),var(--line)) var(--gut) 0/calc(100% - 2*var(--gut)) 1px no-repeat}
+
+.rise{opacity:0;transform:translateY(18px);transition:opacity .9s var(--ease),transform 1s var(--ease)}
+.rise.go{opacity:1;transform:none}
+
+footer{padding:18px 0 22px;border-top:1px solid var(--line)}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 28px;font-size:15px;color:var(--muted)}
+.foot nav{display:flex;flex-wrap:wrap;gap:6px 24px}
+.foot a{padding:10px 0;display:inline-block}
+
+@media (max-width:900px){
+  .toc{display:none}
+  .body{grid-column:1 / 13}
+  .more ul{grid-template-columns:1fr}
+  .end h2,.end .side{grid-column:1 / 13}
+  .end .side{margin-top:28px}
+}
+@media (max-width:560px){
+  .cover img{aspect-ratio:4/3}
+}
+@media (prefers-reduced-motion:reduce){
+  .ln>span,.rise{transition:none!important;transform:none!important;opacity:1!important}
+}
+.top .r{display:flex;gap:clamp(18px,2.4vw,32px);align-items:center}
+
+.body dl.faq dt{font-size:clamp(20px,1.7vw,24px);line-height:1.25;letter-spacing:-.01em}
+.body .src{font-size:15px;color:var(--muted);margin-top:22px;max-width:34em}
+.hub{padding-bottom:clamp(64px,9vw,128px)}
+.hub ol{grid-column:1 / 13}
+.hub a{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr) auto;gap:8px clamp(12px,2vw,28px);align-items:baseline;padding:22px 0 24px;border-top:1px solid var(--line);text-decoration:none}
+.hub li:last-child a{border-bottom:1px solid var(--line)}
+.hub b{font-weight:400;font-size:clamp(26px,2.6vw,40px);letter-spacing:-.025em;line-height:1.1}
+.hub span.d{color:var(--ink-2)}
+.hub .arrow{font-size:20px}
+.hub h2{grid-column:1 / 13;font-size:15px;font-weight:400;color:var(--muted);letter-spacing:.02em;margin:clamp(36px,5vw,72px) 0 12px;scroll-margin-top:24px}
+.hub h2:first-child{margin-top:0}
+.body .av{font-size:15px;color:var(--muted);margin:0 0 28px}
+.tabell{overflow-x:auto;margin-top:24px}
+.tabell table{border-collapse:collapse;width:100%;font-size:17px;line-height:1.4;font-variant-numeric:tabular-nums}
+.tabell th{text-align:left;font-weight:400;font-size:15px;color:var(--muted);padding:0 16px 10px 0}
+.tabell td{border-top:1px solid var(--line);padding:12px 16px 12px 0;vertical-align:top}
+.tabell tr:last-child td{border-bottom:1px solid var(--line)}
+.tabell + p{margin-top:24px}
+.body .calc-ut p{margin:0}
+.hub a:hover .arrow{transform:translateX(6px)}
+.hub a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em}
+.calc{display:grid;gap:0;max-width:34em;margin-top:8px}
+.calc label{display:grid;grid-template-columns:1fr 9em 2.4em;gap:12px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+.calc input,.calc select{font:inherit;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--ink);padding:4px 0;width:100%;text-align:right;border-radius:0}
+.calc select{text-align:left}
+.calc input:focus,.calc select:focus{outline:2px solid var(--gold);outline-offset:2px}
+.calc em{font-style:normal;color:var(--muted)}
+.calc-ut{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 24px;margin-top:36px;max-width:34em}
+.calc-ut p{margin:0;display:grid}
+.calc-ut b{font-weight:400;font-size:clamp(34px,4vw,56px);letter-spacing:-.03em;line-height:1}
+.calc-ut span{color:var(--muted);font-size:15px;margin-top:6px}
+@media (max-width:560px){.calc label{grid-template-columns:1fr 7em 2em}}
+@media (max-width:560px){h1{font-size:clamp(34px,11vw,52px)}}
+@media (max-width:900px){.hub a{grid-template-columns:1fr auto}.hub span.d{grid-column:1 / 2}}
+.top .r{display:flex;gap:clamp(18px,2.4vw,32px);align-items:center}
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <a class="mark" href="../" aria-label="Limna, to the home page"><i class="ic" aria-hidden="true"></i><i class="wm" aria-hidden="true"></i></a>
+  <div class="r"><a class="ul" href="../guides/">All guides</a><a class="ul" href="../../ai-lantbruk/" hreflang="sv" lang="sv">Svenska</a></div>
+</header>
+
+<main>
+  <article>
+    <header class="wrap hero" id="hero">
+      <p class="crumbs"><a href="../">Limna</a> / <a href="../guides/">Guides</a> / AI in agriculture</p>
+      <h1><span class="ln"><span>AI in agriculture,</span></span><span class="ln soft"><span>without the hype.</span></span></h1>
+      <p class="lead rise">AI and digital agriculture come up in almost every look at the future. But what can it actually do on a farm today, and what is needed before it works? Here is a down-to-earth overview.</p>
+    </header>
+
+    <figure class="wrap cover rise"><img src="../../img/vete.webp" srcset="../../img/vete-480.webp 480w, ../../img/vete-800.webp 800w, ../../img/vete.webp 1200w" sizes="(min-width: 1440px) 1320px, 92vw" width="1200" height="798" alt="A bunch of dried wheat against a dark background" fetchpriority="high"><figcaption>AI is no better than the data it has learned from.</figcaption></figure>
+
+    <div class="wrap grid art">
+      <nav class="toc" aria-label="Contents"><h2>On this page</h2><ol><li><a href="#vad-ar">What do we mean by AI in agriculture?</a></li><li><a href="#idag">Where AI is used on farms today</a></li><li><a href="#verktyg">Swedish AI tools for farmers</a></li><li><a href="#prova">Five things to try today</a></li><li><a href="#bevattning">AI and irrigation</a></li><li><a href="#data-forst">Data comes before AI</a></li><li><a href="#kopa">Questions to ask before you buy</a></li><li><a href="#limna">How we think about it at Limna</a></li><li><a href="#fragor">Common questions</a></li></ol></nav>
+      <div class="body">
+      <p class="av">Written by the Limna team at LTH, Lund University. Updated 23 December 2026.</p>
+      <section id="vad-ar" aria-labelledby="h-vad-ar"><h2 id="h-vad-ar">What do we mean by AI in agriculture?</h2>
+
+<p>In farming, AI, artificial intelligence, usually means machine learning: computer programs that find patterns in large amounts of data and use them to make forecasts or recognise things. It might be estimating the yield, finding weeds in an image or predicting when a field will get too dry.</p>
+<p>AI is part of what is called <a class="ul" href="../smart-farming/">smart farming</a> or digital agriculture. That also includes GPS guidance, sensors, satellite images and <a class="ul" href="../farming-apps/">apps</a> for planning.</p></section>
+      <section id="idag" aria-labelledby="h-idag"><h2 id="h-idag">Where AI is used on farms today</h2>
+
+<ul class="dots">
+<li><b><a class="ul" href="../precision-agriculture/">Precision agriculture</a>.</b> Satellite and drone images are analysed to produce prescription maps for fertilising and spraying, so that each part of the field gets what it needs.</li>
+<li><b>Image recognition.</b> Cameras on implements or robots that recognise weeds and spray or hoe only where needed.</li>
+<li><b>Livestock.</b> Milking robots and sensors that detect heat, illness or changed behaviour in the animals.</li>
+<li><b>Forecasts.</b> Models that predict yield, disease pressure or how fast the soil dries, based on weather and earlier seasons.</li>
+</ul></section>
+      <section id="verktyg" aria-labelledby="h-verktyg"><h2 id="h-verktyg">Swedish AI tools for farmers</h2>
+
+<dl>
+<dt>Agda</dt><dd>A Swedish AI assistant from GreenAdvisor. You ask questions in plain Swedish about crops, finances and machinery, and can connect your own documents such as settlement statements. Free to start using.</dd>
+<dt>FarmToolbox.ai</dt><dd>A collection of small web tools built by a Swedish farmer, some of which use AI, for example to analyse how efficiently a field can be driven.</dd>
+<dt>General assistants such as ChatGPT, Claude and Gemini</dt><dd>Good at explaining, writing, calculating and summarising documents. They don't know your farm unless you tell them, and can be wrong about Swedish rules.</dd>
+</dl>
+<p class="src">Sources (in Swedish): <a class="ul" href="https://liu.se/forskning/kunskapsnav-for-jordbrukets-digitalisering/omvarld-och-kunskap/en-digitala-radgivare-for-svenska-lantbrukare" rel="noopener">Linköping University on Agda</a> · <a class="ul" href="https://liu.se/forskning/kunskapsnav-for-jordbrukets-digitalisering/omvarld-och-kunskap/digital-verktygslada-for-smartare-lantbruk" rel="noopener">Linköping University on FarmToolbox.ai</a>.</p></section>
+      <section id="prova" aria-labelledby="h-prova"><h2 id="h-prova">Five things to try today</h2>
+
+<ul class="dots">
+<li><b>Summarise conditions.</b> Paste in the text about a grant and ask for a checklist. Check it against the original.</li>
+<li><b>Understand a manual.</b> Ask what an error code means and which page it is on.</li>
+<li><b>Convert.</b> Applications, doses per hectare and seed rates. Ask for the working, not just the answer.</li>
+<li><b>Compare quotes.</b> Ask for a table of what is included and what is missing.</li>
+<li><b>Plan the week.</b> Describe fields, weather and machinery and ask for a draft to start from.</li>
+</ul>
+<p>Never trust AI for product doses, pre-harvest intervals or grant rules without reading the label or the authority's page.</p></section>
+      <section id="bevattning" aria-labelledby="h-bevattning"><h2 id="h-bevattning">AI and irrigation</h2>
+
+<p>Irrigation is an area where forecasts can do a lot of good. If a model knows how fast your particular field tends to dry at a given temperature and wind, it can suggest when the next application is needed several days ahead. Combined with how much water is left in the <a class="ul" href="../irrigation-pond/">irrigation pond</a>, you can plan the whole season.</p>
+<p>But such a model needs data to learn from: soil moisture, weather and irrigation from the same field over several seasons. Without the measurements there is nothing to calculate with.</p></section>
+      <section id="data-forst" aria-labelledby="h-data-forst"><h2 id="h-data-forst">Data comes before AI</h2>
+
+<p>It is easy to start at the wrong end. Much of the benefit of digital agriculture comes from simple things: measuring what matters, seeing it in one place and getting a reminder at the right time. That needs no AI at all.</p>
+<ul class="dots">
+<li><b>Measure first.</b> <a class="ul" href="../soil-moisture-sensors/">Soil moisture sensors</a> in the fields and the level in the pond.</li>
+<li><b>Gather it in one place.</b> Data spread over five different apps rarely gets used.</li>
+<li><b>Use simple rules.</b> A threshold for when it is time to irrigate makes a big difference. It is the basis of <a class="ul" href="../sensor-based-irrigation/">sensor-based irrigation</a>.</li>
+<li><b>Let AI come later.</b> Once there are a few seasons of data, forecasts can make the decisions even better.</li>
+</ul></section>
+      <section id="kopa" aria-labelledby="h-kopa"><h2 id="h-kopa">Questions to ask before you buy</h2>
+
+<ul class="dots">
+<li>Who owns the data collected on the farm, and can you take it with you if you change system?</li>
+<li>What are the recommendations based on, and can you understand why the system suggests something?</li>
+<li>Does it work without good mobile coverage?</li>
+<li>What does it cost per year, not just to buy?</li>
+</ul></section>
+      <section id="limna" aria-labelledby="h-limna"><h2 id="h-limna">How we think about it at Limna</h2>
+
+<p>Limna is a project at LTH, Lund University. We start with the measurements: a <a class="ul" href="../monitoring-buoy/">monitoring buoy</a> for the irrigation pond and an app that brings the pond, the soil moisture and the weather together. Smarter forecasts can come when there is data to build them on. Follow the work in the <a class="ul" href="../../dagbok/">diary</a> (in Swedish).</p></section>
+      <section id="fragor" aria-labelledby="h-fragor"><h2 id="h-fragor">Common questions</h2>
+<dl class="faq"><dt>What is AI in agriculture?</dt><dd>Usually machine learning: programs that find patterns in data from sensors, images and weather to make forecasts or recognise weeds, diseases and animal behaviour.</dd><dt>What is the difference between precision agriculture and AI?</dt><dd>Precision agriculture means adapting inputs to variation within the field. AI is one of the tools that can be used for it, for example to interpret satellite images.</dd><dt>Which AI tools are there for Swedish farmers?</dt><dd>For example the AI assistant Agda and the toolbox FarmToolbox.ai. General assistants such as ChatGPT, Claude and Gemini also work, but can be wrong about Swedish rules.</dd><dt>Can AI help with irrigation?</dt><dd>Yes, mainly with forecasts of when the soil will get too dry. But it needs measurements from the field over several seasons. Start with soil moisture sensors and keeping track of the water source.</dd></dl></section>
+      </div>
+    </div>
+  </article>
+
+  <section class="wrap grid more" aria-labelledby="h-more">
+    <h2 id="h-more">Read more</h2>
+    <ul><li><a href="../smart-farming/"><b>Smart farming</b><span>The technology that pays off on the farm, and where to start</span></a></li><li><a href="../farming-apps/"><b>Apps for farmers</b><span>Crop planning, satellite, weather and AI, with prices</span></a></li><li><a href="../precision-agriculture/"><b>Precision agriculture</b><span>From soil mapping to prescription file, and the payment you can apply for</span></a></li><li><a href="../iot-in-agriculture/"><b>IoT in agriculture</b><span>Connected sensors on the farm and what to think about</span></a></li><li><a href="../smart-irrigation/"><b>Smart irrigation</b><span>Soil moisture sensors, weather and data on the farm</span></a></li><li><a href="../sensor-based-irrigation/"><b>Sensor-based irrigation</b><span>Irrigate by readings from field and pond, not by schedule</span></a></li></ul>
+  </section>
+
+  <section class="wrap grid end" aria-labelledby="h-end">
+    <h2 id="h-end">Want to test it on your farm?</h2>
+    <div class="side">
+      <p>We are looking for farmers in Sweden with an irrigation pond who want to test the buoy in the 2027 season, and people who know water, crops and technology.</p>
+      <a class="btn" href="../#var-med">Get involved <span class="arrow" aria-hidden="true">→</span></a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>A project at LTH, Lund University · <a class="ul" href="mailto:info@limna.se">info@limna.se</a></span>
+    <nav aria-label="Footer">
+      <a class="ul" href="../">Home</a>
+      <a class="ul" href="../guides/">Guides</a>
+      <a class="ul" href="../smart-farming/">Smart farming</a>
+      <a class="ul" href="../ai-in-agriculture/">AI in agriculture</a>
+      <a class="ul" href="../farming-apps/">Apps</a>
+      <a class="ul" href="../smart-irrigation/">Smart irrigation</a>
+      <a class="ul" href="../../app/">Demo app (Swedish)</a>
+      <a class="ul" href="https://www.linkedin.com/company/limnaa" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="ul" href="../privacy.html">Privacy policy</a>
+      <a class="ul" href="../terms.html">Terms of use</a>
+      <a class="ul" href="../../" hreflang="sv" lang="sv">Svenska</a>
+    </nav>
+    <span>© 2026 Limna</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  requestAnimationFrame(() => document.getElementById("hero").classList.add("go"));
+  const els = document.querySelectorAll(".rise");
+  if (reduce || !("IntersectionObserver" in window)) { els.forEach(e => e.classList.add("go")); return; }
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("go"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+  els.forEach(e => io.observe(e));
+})();
+</script>
+</body>
+</html>

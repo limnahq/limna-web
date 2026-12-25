@@ -1,106 +1,234 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://limna.se/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/"/>
     <image:image><image:loc>https://limna.se/img/gard.webp</image:loc></image:image>
     <image:image><image:loc>https://limna.se/img/sjo.webp</image:loc></image:image>
     <image:image><image:loc>https://limna.se/img/majs.webp</image:loc></image:image>
     <image:image><image:loc>https://limna.se/img/droppar.webp</image:loc></image:image>
+    <image:image><image:loc>https://limna.se/img/hostvete-1200.webp</image:loc></image:image>
+    <image:image><image:loc>https://limna.se/img/potatis-1200.webp</image:loc></image:image>
+    <image:image><image:loc>https://limna.se/img/vattning-2400.webp</image:loc></image:image>
+    <image:image><image:loc>https://limna.se/img/falt-1400.webp</image:loc></image:image>
     <image:image><image:loc>https://limna.se/img/vete.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/guider/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/guider/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/guides/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/guider/"/>
   </url>
   <url>
     <loc>https://limna.se/ai-lantbruk/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/ai-lantbruk/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/ai-in-agriculture/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/ai-lantbruk/"/>
     <image:image><image:loc>https://limna.se/img/vete.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/algblomning-bevattningsdamm/</loc>
-    <lastmod>2026-12-24</lastmod>
-    <image:image><image:loc>https://limna.se/img/sjo.webp</image:loc></image:image>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/algblomning-bevattningsdamm/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/algal-blooms-irrigation-pond/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/algblomning-bevattningsdamm/"/>
+    <image:image><image:loc>https://limna.se/img/damm.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/anlagga-bevattningsdamm/</loc>
-    <lastmod>2026-12-24</lastmod>
-    <image:image><image:loc>https://limna.se/img/sjo.webp</image:loc></image:image>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/anlagga-bevattningsdamm/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/building-an-irrigation-pond/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/anlagga-bevattningsdamm/"/>
+    <image:image><image:loc>https://limna.se/img/dammrund.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/app-lantbruk/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/app-lantbruk/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/farming-apps/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/app-lantbruk/"/>
+    <image:image><image:loc>https://limna.se/img/gard.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/bevattning-gronsaker/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/bevattning-gronsaker/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/irrigating-vegetables/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/bevattning-gronsaker/"/>
     <image:image><image:loc>https://limna.se/img/gard.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/bevattning-potatis/</loc>
-    <lastmod>2026-12-24</lastmod>
-    <image:image><image:loc>https://limna.se/img/droppar.webp</image:loc></image:image>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/bevattning-potatis/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/irrigating-potatoes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/bevattning-potatis/"/>
+    <image:image><image:loc>https://limna.se/img/potatisrader.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/bevattningsdamm/</loc>
-    <lastmod>2026-12-24</lastmod>
-    <image:image><image:loc>https://limna.se/img/sjo.webp</image:loc></image:image>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/bevattningsdamm/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/irrigation-pond/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/bevattningsdamm/"/>
+    <image:image><image:loc>https://limna.se/img/dammluft.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/bevattningskalkylator/</loc>
-    <lastmod>2026-12-24</lastmod>
-    <image:image><image:loc>https://limna.se/img/sjo.webp</image:loc></image:image>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/bevattningskalkylator/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/irrigation-calculator/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/bevattningskalkylator/"/>
+    <image:image><image:loc>https://limna.se/img/dammbrygga.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/bevattningsmaskin/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/bevattningsmaskin/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/irrigation-machines/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/bevattningsmaskin/"/>
+    <image:image><image:loc>https://limna.se/img/spridare.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/bevattningsmetoder/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/bevattningsmetoder/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/irrigation-methods/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/bevattningsmetoder/"/>
     <image:image><image:loc>https://limna.se/img/gard.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/droppbevattning/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/droppbevattning/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/drip-irrigation/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/droppbevattning/"/>
     <image:image><image:loc>https://limna.se/img/gard.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/egenkontroll-vattenuttag/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/egenkontroll-vattenuttag/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/self-monitoring-water-abstraction/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/egenkontroll-vattenuttag/"/>
     <image:image><image:loc>https://limna.se/img/ax.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/iot-lantbruk/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/iot-lantbruk/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/iot-in-agriculture/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/iot-lantbruk/"/>
     <image:image><image:loc>https://limna.se/img/ax.webp</image:loc></image:image>
   </url>
   <url>
+    <loc>https://limna.se/kartor-lantbruk/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/kartor-lantbruk/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/maps-for-farmers/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/kartor-lantbruk/"/>
+    <image:image><image:loc>https://limna.se/img/gard.webp</image:loc></image:image>
+  </url>
+  <url>
     <loc>https://limna.se/markfuktsensor/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/markfuktsensor/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/soil-moisture-sensors/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/markfuktsensor/"/>
     <image:image><image:loc>https://limna.se/img/majs.webp</image:loc></image:image>
   </url>
   <url>
+    <loc>https://limna.se/mata-vattenniva/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/mata-vattenniva/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/measuring-water-level/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/mata-vattenniva/"/>
+    <image:image><image:loc>https://limna.se/img/dammbrygga.webp</image:loc></image:image>
+  </url>
+  <url>
     <loc>https://limna.se/matboj/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/matboj/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/monitoring-buoy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/matboj/"/>
+    <image:image><image:loc>https://limna.se/img/damm.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/mm-till-kubikmeter/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/mm-till-kubikmeter/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/mm-to-cubic-metres/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/mm-till-kubikmeter/"/>
     <image:image><image:loc>https://limna.se/img/droppar.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/nar-ska-man-bevattna/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/nar-ska-man-bevattna/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/when-to-irrigate/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/nar-ska-man-bevattna/"/>
+    <image:image><image:loc>https://limna.se/img/ax.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/precisionsodling/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/precisionsodling/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/precision-agriculture/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/precisionsodling/"/>
     <image:image><image:loc>https://limna.se/img/ax.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/sensorstyrd-bevattning/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/sensorstyrd-bevattning/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/sensor-based-irrigation/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/sensorstyrd-bevattning/"/>
     <image:image><image:loc>https://limna.se/img/droppar.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/smart-bevattning/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/smart-bevattning/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/smart-irrigation/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/smart-bevattning/"/>
     <image:image><image:loc>https://limna.se/img/majs.webp</image:loc></image:image>
   </url>
   <url>
+    <loc>https://limna.se/smart-lantbruk/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/smart-lantbruk/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/smart-farming/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/smart-lantbruk/"/>
+    <image:image><image:loc>https://limna.se/img/vete.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/stod-bevattning/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/stod-bevattning/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/irrigation-grants/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/stod-bevattning/"/>
+    <image:image><image:loc>https://limna.se/img/dammrund.webp</image:loc></image:image>
+  </url>
+  <url>
     <loc>https://limna.se/torka-lantbruk/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/torka-lantbruk/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/drought-on-the-farm/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/torka-lantbruk/"/>
     <image:image><image:loc>https://limna.se/img/vete.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://limna.se/vattenkvalitet-bevattningsvatten/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/vattenkvalitet-bevattningsvatten/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/irrigation-water-quality/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/vattenkvalitet-bevattningsvatten/"/>
     <image:image><image:loc>https://limna.se/img/droppar.webp</image:loc></image:image>
   </url>
   <url>
@@ -133,11 +261,266 @@
     <lastmod>2026-12-24</lastmod>
   </url>
   <url>
+    <loc>https://limna.se/spel/</loc>
+    <lastmod>2026-12-25</lastmod>
+  </url>
+  <url>
     <loc>https://limna.se/integritet.html</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/integritet.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/privacy.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/integritet.html"/>
   </url>
   <url>
     <loc>https://limna.se/villkor.html</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/villkor.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/terms.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/villkor.html"/>
+  </url>
+  <url>
+    <loc>https://limna.se/en/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/"/>
+    <image:image><image:loc>https://limna.se/img/gard.webp</image:loc></image:image>
+    <image:image><image:loc>https://limna.se/img/sjo.webp</image:loc></image:image>
+    <image:image><image:loc>https://limna.se/img/majs.webp</image:loc></image:image>
+    <image:image><image:loc>https://limna.se/img/droppar.webp</image:loc></image:image>
+    <image:image><image:loc>https://limna.se/img/hostvete-1200.webp</image:loc></image:image>
+    <image:image><image:loc>https://limna.se/img/potatis-1200.webp</image:loc></image:image>
+    <image:image><image:loc>https://limna.se/img/vattning-2400.webp</image:loc></image:image>
+    <image:image><image:loc>https://limna.se/img/falt-1400.webp</image:loc></image:image>
+    <image:image><image:loc>https://limna.se/img/vete.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/guides/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/guider/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/guides/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/guider/"/>
+  </url>
+  <url>
+    <loc>https://limna.se/en/ai-in-agriculture/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/ai-lantbruk/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/ai-in-agriculture/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/ai-lantbruk/"/>
+    <image:image><image:loc>https://limna.se/img/vete.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/algal-blooms-irrigation-pond/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/algblomning-bevattningsdamm/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/algal-blooms-irrigation-pond/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/algblomning-bevattningsdamm/"/>
+    <image:image><image:loc>https://limna.se/img/damm.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/building-an-irrigation-pond/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/anlagga-bevattningsdamm/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/building-an-irrigation-pond/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/anlagga-bevattningsdamm/"/>
+    <image:image><image:loc>https://limna.se/img/dammrund.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/drip-irrigation/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/droppbevattning/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/drip-irrigation/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/droppbevattning/"/>
+    <image:image><image:loc>https://limna.se/img/gard.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/drought-on-the-farm/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/torka-lantbruk/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/drought-on-the-farm/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/torka-lantbruk/"/>
+    <image:image><image:loc>https://limna.se/img/vete.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/farming-apps/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/app-lantbruk/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/farming-apps/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/app-lantbruk/"/>
+    <image:image><image:loc>https://limna.se/img/gard.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/iot-in-agriculture/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/iot-lantbruk/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/iot-in-agriculture/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/iot-lantbruk/"/>
+    <image:image><image:loc>https://limna.se/img/ax.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/irrigating-potatoes/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/bevattning-potatis/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/irrigating-potatoes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/bevattning-potatis/"/>
+    <image:image><image:loc>https://limna.se/img/potatisrader.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/irrigating-vegetables/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/bevattning-gronsaker/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/irrigating-vegetables/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/bevattning-gronsaker/"/>
+    <image:image><image:loc>https://limna.se/img/gard.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/irrigation-calculator/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/bevattningskalkylator/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/irrigation-calculator/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/bevattningskalkylator/"/>
+    <image:image><image:loc>https://limna.se/img/dammbrygga.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/irrigation-grants/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/stod-bevattning/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/irrigation-grants/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/stod-bevattning/"/>
+    <image:image><image:loc>https://limna.se/img/dammrund.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/irrigation-machines/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/bevattningsmaskin/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/irrigation-machines/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/bevattningsmaskin/"/>
+    <image:image><image:loc>https://limna.se/img/spridare.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/irrigation-methods/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/bevattningsmetoder/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/irrigation-methods/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/bevattningsmetoder/"/>
+    <image:image><image:loc>https://limna.se/img/gard.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/irrigation-pond/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/bevattningsdamm/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/irrigation-pond/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/bevattningsdamm/"/>
+    <image:image><image:loc>https://limna.se/img/dammluft.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/irrigation-water-quality/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/vattenkvalitet-bevattningsvatten/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/irrigation-water-quality/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/vattenkvalitet-bevattningsvatten/"/>
+    <image:image><image:loc>https://limna.se/img/droppar.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/maps-for-farmers/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/kartor-lantbruk/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/maps-for-farmers/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/kartor-lantbruk/"/>
+    <image:image><image:loc>https://limna.se/img/gard.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/measuring-water-level/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/mata-vattenniva/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/measuring-water-level/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/mata-vattenniva/"/>
+    <image:image><image:loc>https://limna.se/img/dammbrygga.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/mm-to-cubic-metres/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/mm-till-kubikmeter/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/mm-to-cubic-metres/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/mm-till-kubikmeter/"/>
+    <image:image><image:loc>https://limna.se/img/droppar.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/monitoring-buoy/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/matboj/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/monitoring-buoy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/matboj/"/>
+    <image:image><image:loc>https://limna.se/img/damm.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/precision-agriculture/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/precisionsodling/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/precision-agriculture/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/precisionsodling/"/>
+    <image:image><image:loc>https://limna.se/img/ax.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/self-monitoring-water-abstraction/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/egenkontroll-vattenuttag/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/self-monitoring-water-abstraction/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/egenkontroll-vattenuttag/"/>
+    <image:image><image:loc>https://limna.se/img/ax.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/sensor-based-irrigation/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/sensorstyrd-bevattning/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/sensor-based-irrigation/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/sensorstyrd-bevattning/"/>
+    <image:image><image:loc>https://limna.se/img/droppar.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/smart-farming/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/smart-lantbruk/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/smart-farming/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/smart-lantbruk/"/>
+    <image:image><image:loc>https://limna.se/img/vete.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/smart-irrigation/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/smart-bevattning/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/smart-irrigation/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/smart-bevattning/"/>
+    <image:image><image:loc>https://limna.se/img/majs.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/soil-moisture-sensors/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/markfuktsensor/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/soil-moisture-sensors/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/markfuktsensor/"/>
+    <image:image><image:loc>https://limna.se/img/majs.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/when-to-irrigate/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/nar-ska-man-bevattna/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/when-to-irrigate/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/nar-ska-man-bevattna/"/>
+    <image:image><image:loc>https://limna.se/img/ax.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://limna.se/en/privacy.html</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/integritet.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/privacy.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/integritet.html"/>
+  </url>
+  <url>
+    <loc>https://limna.se/en/terms.html</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/villkor.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/terms.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/villkor.html"/>
   </url>
 </urlset>

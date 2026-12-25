@@ -1,0 +1,1270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Limna: decision support for irrigation</title>
+<meta name="description" content="Limna is building decision support for irrigation: measuring the water source and soil moisture, and a weekly plan showing which fields to irrigate and when. A project from LTH, Lund University.">
+<link rel="canonical" href="https://limna.se/en/">
+<link rel="alternate" hreflang="sv" href="https://limna.se/">
+<link rel="alternate" hreflang="en" href="https://limna.se/en/">
+<link rel="alternate" hreflang="x-default" href="https://limna.se/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#F2EFE7">
+<meta property="og:site_name" content="Limna">
+<meta property="og:locale" content="en_GB">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://limna.se/en/">
+<meta property="og:title" content="Limna: decision support for irrigation">
+<meta property="og:description" content="The right field, the right day. Limna helps farmers put their water where it does the most good. A project from LTH, Lund University.">
+<meta property="og:image" content="https://limna.se/img/delning-logo.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Limna logo">
+<meta name="thumbnail" content="https://limna.se/img/limna-kvadrat.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://limna.se/#organisation",
+      "name": "Limna",
+      "url": "https://limna.se/",
+      "logo": "https://limna.se/img/limna-kvadrat.png",
+      "image": "https://limna.se/img/limna-kvadrat.png",
+      "email": "info@limna.se",
+      "description": "Limna is developing decision support for irrigation that weighs the water source, soil moisture, weather and crops into a plan for the week. A student project at LTH, the Faculty of Engineering at Lund University.",
+      "foundingLocation": "Lund",
+      "areaServed": "SE",
+      "sameAs": ["https://www.linkedin.com/company/limnaa"]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://limna.se/#webbplats",
+      "name": "Limna",
+      "url": "https://limna.se/",
+      "inLanguage": "sv-SE",
+      "publisher": {"@id": "https://limna.se/#organisation"}
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://limna.se/en/#startpage",
+      "url": "https://limna.se/en/",
+      "name": "Limna: decision support for irrigation",
+      "inLanguage": "en-GB",
+      "isPartOf": {"@id": "https://limna.se/#webbplats"},
+      "about": {"@id": "https://limna.se/#organisation"},
+      "primaryImageOfPage": {"@type": "ImageObject", "url": "https://limna.se/img/limna-kvadrat.png", "width": 1200, "height": 1200},
+      "thumbnailUrl": "https://limna.se/img/limna-kvadrat.png"
+    }
+  ]
+}
+</script>
+<link rel="preload" href="../fonts/albert-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Albert Sans";font-style:normal;font-weight:300 700;font-display:swap;src:url(../fonts/albert-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Albert Sans";font-style:normal;font-weight:300 700;font-display:swap;src:url(../fonts/albert-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+:root{
+  --bg:#F2EFE7;
+  --ink:#1D4743;
+  --ink-2:#2D5955;
+  --muted:#557069;
+  --line:rgba(29,71,67,.22);
+  --gold:#E3C567;
+  --deep:#163A37;
+  --gut:clamp(16px,4vw,56px);
+  --max:1320px;
+  --ease:cubic-bezier(.22,.8,.18,1);
+  --ease-io:cubic-bezier(.7,0,.2,1);
+  --h1:clamp(64px,11.2vw,172px);
+  --h2:clamp(40px,6.2vw,96px);
+  --lead:clamp(18px,1.45vw,21px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:80px}
+body,a,button,input,select,textarea{touch-action:manipulation;-webkit-tap-highlight-color:rgba(29,71,67,.12)}
+h1,h2,h3{text-wrap:balance}
+.app .h2{text-wrap:wrap}
+p{text-wrap:pretty}
+option{color:#1D4743;background-color:#F2EFE7}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Albert Sans",ui-sans-serif,system-ui,sans-serif;font-size:17px;line-height:1.55;font-weight:400;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+img{display:block;max-width:100%}
+a{color:inherit}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0;padding:0}
+ul,ol{list-style:none}
+::selection{background:var(--gold);color:var(--deep)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:2px}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:fixed;left:12px;top:12px;z-index:100;background:var(--ink);color:var(--bg);padding:12px 16px;transform:translateY(-200%);text-decoration:none}
+.skip:focus{transform:none}
+.wrap{width:100%;max-width:calc(var(--max) + 2*var(--gut));margin:0 auto;padding:0 var(--gut)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(12px,2vw,28px)}
+
+/* text links: a hairline that draws */
+.ul{text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/100% 1px no-repeat;padding-bottom:2px;transition:background-size .5s var(--ease)}
+.ul:hover{animation:redraw .7s var(--ease)}
+@keyframes redraw{0%{background-size:100% 1px;background-position:100% 100%}45%{background-size:0 1px;background-position:100% 100%}46%{background-position:0 100%}100%{background-size:100% 1px;background-position:0 100%}}
+.arrow{display:inline-block;transition:transform .5s var(--ease)}
+a:hover .arrow{transform:translateX(4px)}
+
+/* one solid button */
+.btn{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:0 24px;background:var(--ink);color:var(--bg);border:0;border-radius:2px;font:inherit;font-size:17px;font-weight:500;text-decoration:none;cursor:pointer;position:relative;overflow:hidden;isolation:isolate;transition:transform .2s var(--ease)}
+.btn::before{content:"";position:absolute;inset:0;background:var(--deep);transform:translateY(101%);transition:transform .5s var(--ease-io);z-index:-1}
+.btn:hover::before{transform:none}
+.btn:active{transform:scale(.97)}
+.btn .arrow{font-size:18px}
+.btn:hover .arrow{transform:translateX(4px)}
+
+/* ---------- nav ---------- */
+.nav{position:fixed;inset:0 0 auto 0;z-index:40;transition:transform .5s var(--ease),background-color .4s}
+.nav.hide{transform:translateY(-100%)}
+.nav.solid{background:rgba(242,239,231,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.nav .wrap{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:72px}
+.nav-l{display:flex;gap:clamp(16px,2vw,28px)}
+.nav-l a,.nav-r a{white-space:nowrap}
+.nav-l a{text-decoration:none;font-size:17px;padding:10px 0;position:relative}
+.nav-r .cta{font-size:17px;padding:0 0 3px;position:relative}
+.nav-r .cta::after{content:"";position:absolute;inset:-12px -8px}
+.nav-r .lang{font-size:15px;letter-spacing:.04em;padding:0 0 3px;color:var(--ink-2)}
+.nav-l a::after{content:"";position:absolute;left:0;right:0;bottom:6px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform .45s var(--ease)}
+.nav-l a:hover::after{transform:scaleX(1);transform-origin:left}
+.nav-r{justify-self:end;display:flex;gap:28px;align-items:center}
+.mark{display:inline-flex;align-items:center;gap:10px;text-decoration:none;justify-self:center;padding:8px 0}
+.mark i{display:block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.mark .ic{--m:url(../img/mask-ikon.png);width:26px;height:26px;transition:transform .8s var(--ease)}
+.mark .wm{--m:url(../img/mask-ord.png);width:86px;height:19px}
+.mark:hover .ic{transform:rotate(90deg)}
+.menu-btn{display:none;background:none;border:0;font:inherit;color:inherit;font-size:17px;padding:12px 0 12px 12px;min-height:44px;cursor:pointer}
+.sheet{position:fixed;inset:0;z-index:39;overscroll-behavior:contain;overflow-y:auto;background:var(--bg);display:flex;flex-direction:column;justify-content:safe center;padding:96px var(--gut) 40px;visibility:hidden;opacity:0;transition:opacity .4s var(--ease),visibility 0s .4s}
+body:has(.sheet.open) .nav{background:var(--bg);transform:none}
+.sheet.open{visibility:visible;opacity:1;transition:opacity .4s var(--ease)}
+.sheet a{font-size:clamp(26px,min(11vw,6vh),64px);line-height:1.12;letter-spacing:-.035em;text-decoration:none;display:block;padding:4px 0}
+.sheet button{font:inherit;font-size:clamp(26px,min(11vw,6vh),64px);line-height:1.12;letter-spacing:-.035em;text-align:left;padding:4px 0;border:0;background:none;color:inherit;cursor:pointer}
+.sheet .small{font-size:17px;letter-spacing:0;margin-top:32px}
+
+/* ---------- word masks for entrances ---------- */
+.ln{display:block;overflow:hidden;padding-bottom:.06em;margin-bottom:-.06em}
+.ln>span{display:inline-block;transform:translateY(108%);transition:transform 1.25s var(--ease)}
+.in .ln>span,.ln.in>span{transform:none}
+.ln:nth-child(2)>span{transition-delay:.09s}
+.ln:nth-child(3)>span{transition-delay:.18s}
+.ph{position:relative;overflow:hidden;clip-path:inset(100% 0 0 0);transition:clip-path 1.3s var(--ease)}
+.ph img{width:100%;height:100%;object-fit:cover;transform:scale(1.14);transition:transform 1.8s var(--ease)}
+.ph.in{clip-path:inset(0 0 0 0)}
+.ph.in img{transform:scale(1)}
+.rise{opacity:0;transform:translateY(18px);transition:opacity .9s var(--ease),transform 1s var(--ease)}
+.rise.in{opacity:1;transform:none}
+/* hero text: CSS only, so it shows without waiting for the scripts (faster LCP) */
+.enter{animation:enter .9s var(--ease) .45s both}
+@keyframes enter{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+/* ---------- hero ---------- */
+.hero{min-height:100svh;padding:72px 0 clamp(40px,6vh,72px);display:flex;align-items:stretch}
+.hero .grid{align-content:start;row-gap:0;width:100%}
+.hero h1{display:contents;font-weight:400}
+.h1w{font-size:var(--h1);line-height:.92;letter-spacing:-.045em;font-weight:400}
+.hero .p1{grid-column:9 / 13;grid-row:1;aspect-ratio:3/2;margin-top:clamp(0px,1vh,12px)}
+.hero .ln{padding-bottom:.2em;margin-bottom:-.2em}
+.hero .ln>span{transform:translateY(132%)}
+.hero .in .ln>span,.hero .ln.in>span{transform:none}
+.hero .w1{grid-column:2 / 9;grid-row:2;margin-top:clamp(-110px,-6vw,-40px)}
+.hero .p2{grid-column:2 / 5;grid-row:3 / 5;aspect-ratio:4/5;margin-top:clamp(14px,1.6vw,24px);align-self:start}
+.hero .w2{grid-column:5 / 13;grid-row:3;margin-top:clamp(14px,1.6vw,24px);padding-left:clamp(0px,1vw,16px)}
+.hero .copy{grid-column:5 / 10;grid-row:4;padding-left:clamp(0px,1vw,16px);padding-top:clamp(18px,2.4vw,34px)}
+.hero .lead{font-size:var(--lead);line-height:1.5;color:var(--ink-2);max-width:34em}
+.hero .acts{display:flex;flex-direction:column;align-items:flex-start;gap:22px;margin-top:28px}
+.hero .note{font-size:15px;color:var(--muted);margin-top:28px}
+
+/* ---------- sections ---------- */
+section{position:relative}
+.sec{padding:clamp(80px,10vw,150px) 0}
+.h2{font-size:var(--h2);line-height:.98;letter-spacing:-.04em;font-weight:400}
+.h2 .soft{color:var(--muted)}
+.kicker{font-size:15px;color:var(--muted);margin-bottom:22px;display:flex;gap:14px;align-items:center}
+.kicker::before{content:"";width:28px;height:1px;background:currentColor}
+
+/* statement: words fill in as you read */
+.statement .grid{row-gap:56px}
+.statement .say{grid-column:1 / 12;font-size:clamp(34px,4.6vw,72px);line-height:1.08;letter-spacing:-.035em;font-weight:400}
+.say .w{color:rgba(29,71,67,.2);transition:color .35s linear}
+.say .w.on{color:var(--ink)}
+.statement .p3{grid-column:8 / 13;aspect-ratio:16/7}
+.statement .side{grid-column:2 / 7;grid-row:2;align-self:end;font-size:var(--lead);color:var(--ink-2);max-width:30em}
+
+/* problem */
+.problem .h2{grid-column:1 / 12}
+.problem .p4{grid-column:1 / 6;grid-row:2;aspect-ratio:3/2;margin-top:64px;align-self:start;position:sticky;top:96px}
+.problem ol{grid-column:7 / 13;grid-row:2;margin-top:64px;counter-reset:n}
+.problem li{display:grid;grid-template-columns:56px 1fr;gap:0 12px;padding:28px 0 30px;border-top:1px solid var(--line)}
+.problem li:last-child{border-bottom:1px solid var(--line)}
+.problem li::before{counter-increment:n;content:counter(n,decimal-leading-zero);font-size:15px;color:var(--muted);padding-top:7px;font-variant-numeric:tabular-nums}
+.problem h3{font-size:clamp(22px,1.9vw,28px);line-height:1.2;letter-spacing:-.02em;font-weight:500;margin-bottom:8px}
+.problem li p{grid-column:2;color:var(--ink-2);max-width:34em}
+.problem .end{grid-column:7 / 13;margin-top:40px;font-size:var(--lead);color:var(--ink-2);max-width:30em}
+
+/* buoy */
+.buoy .h2{grid-column:1 / 9;grid-row:1}
+.buoy .text{grid-column:1 / 6;grid-row:2;margin-top:56px}
+.buoy .measures{grid-column:7 / 13;grid-row:2 / 4;align-self:start;margin-top:64px}
+.buoy .text p{font-size:var(--lead);color:var(--ink-2);max-width:30em}
+.buoy .text p+p{margin-top:18px}
+.measures{margin-top:44px;border-top:1px solid var(--line)}
+.measures li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);font-size:clamp(22px,2vw,28px);letter-spacing:-.02em}
+.measures li span{font-size:15px;letter-spacing:0;color:var(--muted);text-align:right}
+.buoy .fine{grid-column:1 / 6;grid-row:3;font-size:15px;color:var(--muted);margin-top:20px;max-width:36em}
+
+/* band: Skåne from satellite, pinned while you scroll; green flickers over to dry, with the same timing as in the film */
+.band{padding:0;height:270vh}
+.band .pin{position:sticky;top:0;height:100svh;overflow:hidden}
+.band .frame{position:absolute;inset:0;margin:0;overflow:hidden;clip-path:inset(var(--cy,14%) var(--cx,24%) var(--cy,14%) var(--cx,24%));will-change:clip-path;background:#0B1F1D}
+.band picture{position:absolute;inset:0;transform:scale(var(--s,1.18))}
+.band .frame img{display:block;width:100%;height:100%;object-fit:cover}
+.band .frame::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,20,18,0) 22%,rgba(6,20,18,.5) 62%,rgba(6,20,18,.74) 100%)}
+.band .b-torr{opacity:var(--dry,0);transition:opacity var(--fade,0s) ease}
+.band .b-text{position:absolute;z-index:1;left:var(--gut);right:var(--gut);bottom:clamp(32px,8vh,88px);color:#F2EFE7;opacity:var(--tx,0);transition:opacity .4s;text-shadow:0 1px 18px rgba(0,0,0,.35)}
+.band .swap{display:grid}
+.band .swap>span{grid-area:1 / 1;transition:opacity var(--fade,0s) ease}
+.band .b-h>span{align-self:end}
+.band .c-gron{opacity:calc(1 - var(--dry,0))}
+.band .c-torr{opacity:var(--dry,0)}
+.band .b-kick{font-size:15px;margin-bottom:14px;opacity:.85}
+.band .b-h{font-size:clamp(36px,5.4vw,84px);line-height:.98;letter-spacing:-.04em;font-weight:400;max-width:13em}
+.f-still{position:relative;display:block;width:100%;padding:0;border:0;background:#04100F;color:#F2EFE7;font:inherit;text-align:left;cursor:pointer}
+.f-still[hidden],.filmdel[hidden]{display:none}
+.f-still img{display:block;width:100%;height:auto}
+.f-start{position:absolute;left:63%;top:50%;transform:translateY(-50%);display:grid;grid-template-columns:auto auto;column-gap:clamp(16px,1.6vw,26px);align-items:center;font-size:clamp(18px,2vw,30px);line-height:1.25}
+.f-start>span{align-self:end}
+.f-start small{grid-column:2;align-self:start;font-size:15px;opacity:.85}
+.f-start i{grid-row:1 / 3;width:clamp(52px,6vw,84px);aspect-ratio:1;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;transition:background .3s,color .3s}
+.f-start i::before{content:"";margin-left:5px;border-style:solid;border-width:10px 0 10px 16px;border-color:transparent transparent transparent currentColor}
+.f-still:hover i{background:#F2EFE7;color:#04100F}
+.f-still:focus-visible{outline:3px solid #E3C567;outline-offset:-6px}
+.band .b-film{display:inline-flex;align-items:center;gap:14px;margin-top:28px;padding:6px 0;border:0;background:none;color:inherit;font:inherit;font-size:18px;cursor:pointer;text-shadow:inherit}
+.band .b-film[hidden]{display:none}
+.band .b-film span{border-bottom:1px solid currentColor;padding-bottom:3px}
+.band .b-film small{font-size:15px;opacity:.85}
+.band .b-film i{width:52px;height:52px;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;transition:background .3s,color .3s}
+.band .b-film i::before{content:"";margin-left:4px;border-style:solid;border-width:8px 0 8px 13px;border-color:transparent transparent transparent currentColor}
+.band .b-film:hover i{background:#F2EFE7;color:var(--ink)}
+.band .b-src{position:absolute;right:0;bottom:0;font-size:12px;opacity:.75}
+@media (max-width:900px){.band .b-src{position:static;margin-top:22px}}
+.filmbox{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:clamp(16px,3vw,44px);border:0;background:#081917;color:#F2EFE7}
+.filmbox[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:16px;justify-items:center;align-items:center;animation:filmin .7s var(--ease)}
+@keyframes filmin{from{clip-path:inset(14% 24%)}to{clip-path:inset(0)}}
+.filmbox::backdrop{background:rgba(8,25,23,.6)}
+.filmbox video{max-width:100%;max-height:100%;width:auto;height:auto;aspect-ratio:16/9;background:#000}
+.filmbox p{font-size:14px;line-height:1.5;opacity:.85;justify-self:start;max-width:110ch}
+.filmbox p a{text-decoration:underline;text-underline-offset:.2em}
+.f-close{justify-self:end;min-height:44px;padding:0 2px;border:0;background:none;color:inherit;font:inherit;font-size:17px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px;cursor:pointer}
+button.ul{border:0;text-align:left;padding:0 0 2px;background-color:transparent;font:inherit;color:inherit;cursor:pointer}
+.band .b-sub{font-size:var(--lead);line-height:1.45;max-width:30em;margin-top:22px}
+.gains{padding-block:clamp(64px,7vw,112px)}
+.gains .h2{grid-column:1 / 8;grid-row:1}
+.gains ul{grid-column:1 / 13;grid-row:2;margin-top:clamp(32px,4vw,56px);border-bottom:1px solid var(--line)}
+.gains li{display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(20px,3vw,48px);align-items:baseline;border-top:1px solid var(--line);padding:18px 0}
+.gains h3{font-size:clamp(22px,1.9vw,28px);font-weight:500;letter-spacing:-.02em;line-height:1.2}
+.gains li p{color:var(--ink-2);max-width:36em}
+
+.gains .after{grid-column:8 / 13;grid-row:1;align-self:end;font-size:var(--lead);color:var(--ink-2);max-width:22em}
+
+/* example: two fields, one night's water */
+.example{padding-top:0}
+.example .kicker{grid-column:1 / 13}
+.example .h2{grid-column:1 / 11}
+.pair{grid-column:1 / 13;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(20px,3vw,48px);margin-top:64px}
+.pair>div{display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+.pair .ph{order:-1;aspect-ratio:3/2;margin-bottom:20px}
+.vid{aspect-ratio:21/9;margin:0}
+.pair dt{color:var(--muted);font-size:15px}
+.pair dd b{display:block;font-weight:400;font-size:clamp(30px,3.6vw,56px);letter-spacing:-.035em;line-height:1.05;margin:10px 0 14px}
+.pair dd span{color:var(--ink-2);display:block;max-width:26em}
+.example .why{grid-column:7 / 13;margin-top:56px;font-size:var(--lead);color:var(--ink-2);max-width:30em}
+
+/* what others do, where we stand */
+.differ .h2{grid-column:1 / 7;grid-row:1}
+.differ .pf{grid-column:7 / 13;grid-row:1 / 3;aspect-ratio:1}
+.differ .text{grid-column:1 / 6;grid-row:2;align-self:end;margin-top:40px}
+.differ .text p{font-size:var(--lead);color:var(--ink-2);max-width:32em}
+.differ .text p+p{margin-top:18px;color:var(--ink)}
+.status .h2{grid-column:1 / 13}
+.status .cols{grid-column:1 / 13;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(20px,3vw,48px);row-gap:44px;margin-top:64px}
+.status .cols>div{border-top:1px solid var(--ink);padding-top:18px}
+.status h3{font-size:clamp(22px,1.9vw,28px);font-weight:500;letter-spacing:-.02em;line-height:1.2;margin-bottom:14px}
+.status li{color:var(--ink-2);padding:10px 0;max-width:26em}
+.status li+li{border-top:1px solid var(--line)}
+
+/* app */
+.app .grid{align-items:center}
+.app .phone-col{grid-column:2 / 6;display:flex;justify-content:center}
+/* a solid phone: the front is one flat plate, the metal edge is built from narrow faces in the script below */
+.phone{--rx:7deg;--ry:26deg;--rz:-2deg;display:block;width:min(318px,100%);aspect-ratio:318/662;text-decoration:none;position:relative;perspective:1500px}
+.phone .solid{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(var(--rz))}
+.phone .shade{position:absolute;inset:4% 0 -4% 0;border-radius:70px;background:rgba(22,58,55,.4);filter:blur(30px);transform:translate3d(52px,34px,-70px)}
+.phone .edge{position:absolute;left:0;top:0;transform-style:preserve-3d}
+.phone .edge i{position:absolute;left:0;top:0;transform-origin:0 0;backface-visibility:hidden}
+.phone .front{position:absolute;inset:0;border-radius:50px;padding:10px;background:#0B1F1D;box-shadow:inset 0 0 0 1.5px #7F9C95,inset 0 0 0 3px #16322F}
+.phone .scr{display:block;width:100%;height:100%;border-radius:40px;overflow:hidden;position:relative;background:#f2efe6}
+.phone .view{position:absolute;inset:4.7% 0 2.6%;overflow:hidden}
+/* covers the seam under the app's bottom bar, where the scaled frame can round a few pixels off */
+.phone .scr::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(2.6% + 5px);background:#F2EFE7}
+.phone .cam{position:absolute;left:50%;top:1.35%;width:25%;height:3.1%;margin-left:-12.5%;border-radius:99px;background:#0B1F1D}
+.phone iframe{position:absolute;left:0;top:0;width:390px;height:800px;border:0;transform-origin:0 0;pointer-events:none}
+.phone .glare{position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,rgba(255,255,255,.34) 0,rgba(255,255,255,.1) 24%,rgba(255,255,255,0) 24.4%)}
+.phone .open{position:absolute;left:50%;bottom:26px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:12px 18px;font-size:15px;border-radius:2px;opacity:0;transition:opacity .4s,transform .5s var(--ease);white-space:nowrap}
+.phone:hover .open,.phone:focus-visible .open{opacity:1;transform:translate(-50%,0)}
+.phone:focus-visible{outline-offset:28px}
+@media (hover:none){.phone .open{opacity:1;transform:translate(-50%,0)}}
+.app .text{grid-column:7 / 13}
+.app .text p{font-size:var(--lead);color:var(--ink-2);max-width:30em;margin-top:28px}
+.app .text .ul{display:inline-block;margin-top:32px;font-size:var(--lead)}
+
+/* team */
+.team .h2{grid-column:1 / 7}
+.team .intro{grid-column:7 / 13;grid-row:1;align-self:end;font-size:var(--lead);color:var(--ink-2);max-width:28em}
+.team .p6{grid-column:1 / 7;grid-row:2;margin-top:clamp(40px,4.5vw,64px);contain:size}
+.team ul{grid-column:7 / 13;grid-row:2;margin-top:clamp(40px,4.5vw,64px)}
+.team li{padding:18px 0 20px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;column-gap:20px;row-gap:6px;align-items:center}
+.team li:last-child{border-bottom:1px solid var(--line)}
+.team li b{font-weight:400;font-size:clamp(28px,3vw,44px);letter-spacing:-.03em;line-height:1.1}
+.team li .role{grid-column:1;color:var(--muted);font-size:15px}
+.team li .in{grid-column:2;grid-row:1;display:grid;place-items:center;width:44px;height:44px;margin:-10px -10px -10px 0;color:var(--ink);opacity:.85;transition:opacity .3s,transform .4s var(--ease)}
+.team li .in svg{width:22px;height:22px}
+.team li .in:hover{opacity:1;transform:translateY(-2px)}
+
+/* join: pick how to help, then that path's questions */
+.join{scroll-margin-top:calc(88px - clamp(80px,10vw,150px))}
+.join .kicker{grid-column:1 / 13}
+.join .h2{grid-column:1 / 9;grid-row:2}
+.join .intro{grid-column:1 / 6;grid-row:3;margin-top:32px;font-size:var(--lead);color:var(--ink-2);max-width:28em}
+.join .mail{grid-column:1 / 6;grid-row:4;margin-top:24px;font-size:15px;color:var(--muted)}
+[hidden]{display:none!important}
+.flow{grid-column:7 / 13;grid-row:2 / 6;position:relative}
+.paths{margin:0;padding:0;list-style:none;border-bottom:1px solid var(--line)}
+.paths li{border-top:1px solid var(--line)}
+.path{width:100%;display:grid;grid-template-columns:44px 1fr auto;gap:2px 12px;align-items:baseline;padding:22px 0 24px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.path .n{font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
+.path b{font-weight:400;font-size:clamp(26px,2.5vw,36px);letter-spacing:-.03em;line-height:1.08}
+.path span.d{grid-column:2;color:var(--muted);font-size:16px;max-width:30em}
+.path .arrow{grid-row:1;grid-column:3;font-size:22px;transition:transform .5s var(--ease)}
+.path b{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .6s var(--ease)}
+.path:hover b,.path:focus-visible b{background-size:100% 1px}
+.path:hover .arrow{transform:translateX(6px)}
+.path:focus-visible{outline-offset:-2px}
+.qs{display:none}
+.flow.on .paths{display:none}
+.flow.on .qs{display:block}
+.qs-top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--ink);font-size:15px;color:var(--muted)}
+.qs-top b{font-weight:500;color:var(--ink);font-size:17px}
+.qs-top .back{background-color:transparent;border:0;font:inherit;color:var(--ink);cursor:pointer;padding:10px 0}
+.bar{display:flex;gap:6px;margin-top:14px}
+.bar i{flex:1;height:2px;background:var(--line);transition:background-color .5s var(--ease)}
+.bar i.on{background:var(--ink)}
+.step{padding-top:28px}
+.step.anim{animation:stepIn .7s var(--ease) both}
+@keyframes stepIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.step h3{font-weight:400;font-size:clamp(28px,2.6vw,38px);letter-spacing:-.03em;line-height:1.05;margin:0 0 8px}
+.step>p{color:var(--ink-2);margin:0 0 8px;max-width:32em}
+.q{border:0;margin:30px 0 0;padding:0;min-width:0}
+.q legend,.q>label{display:block;font-size:18px;color:var(--ink);padding:0;margin-bottom:6px}
+.q .hint{display:block;font-size:14px;color:var(--muted);margin:-2px 0 6px}
+.q .opt-req{color:var(--muted);font-size:14px}
+.q input[type=text],.q input[type=email],.q input[type=tel],.q textarea{width:100%;font:inherit;font-size:18px;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;min-height:46px;transition:border-color .3s;-webkit-appearance:none;appearance:none}
+.q textarea{min-height:96px;resize:vertical}
+.q input:focus,.q textarea:focus{outline:none;border-bottom-color:var(--ink)}
+.opts{border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);column-gap:28px}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt{display:flex;gap:14px;align-items:center;padding:11px 0;min-height:48px;border-bottom:1px solid var(--line);cursor:pointer;color:var(--ink-2);transition:color .2s}
+.opt input{position:absolute;opacity:0;width:1px;height:1px}
+.opt .mk{flex:none;width:18px;height:18px;border:1.4px solid var(--ink);border-radius:50%;position:relative;transition:background-color .25s}
+.opt .mk::after{content:"";position:absolute;inset:3.5px;border-radius:50%;background:var(--ink);transform:scale(0);transition:transform .3s var(--ease)}
+.opt input[type=checkbox]+.mk{border-radius:2px}
+.opt input[type=checkbox]+.mk::after{inset:auto;left:5px;top:1.5px;width:5px;height:9px;border-radius:0;background:none;border:solid var(--bg);border-width:0 1.6px 1.6px 0;transform:rotate(45deg) scale(0)}
+.opt input:checked+.mk::after{transform:scale(1)}
+.opt input[type=checkbox]:checked+.mk{background:var(--ink)}
+.opt input[type=checkbox]:checked+.mk::after{transform:rotate(45deg) scale(1)}
+.opt:hover,.opt:has(input:checked){color:var(--ink)}
+.opt:has(input:focus-visible) .mk{outline:2px solid var(--ink);outline-offset:3px}
+.opt.off{opacity:.4;cursor:default}
+.q .err{display:block;margin-top:6px}
+.consent{margin-top:34px}
+.consent{border-top:1px solid var(--ink);padding-top:22px}
+.consent>.opt{display:flex;align-items:flex-start;gap:16px;border:0;padding:0;line-height:1.5;color:var(--ink)}
+.consent .opt .mk{width:22px;height:22px;margin-top:1px}
+.consent .opt input[type=checkbox]+.mk::after{left:6.5px;top:2.5px;width:6px;height:11px}
+.consent .opt b{display:block;font-weight:400;font-size:18px}
+.consent .opt small{display:block;margin-top:6px;font-size:14px;color:var(--muted);max-width:40em}
+.nav-q{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center;justify-content:space-between;margin-top:36px}
+.nav-q small{font-size:14px;color:var(--muted)}
+.btn[disabled]{opacity:.6;cursor:progress}
+.done{padding-top:28px}
+.done h3{font-weight:400;font-size:clamp(34px,3.4vw,52px);letter-spacing:-.035em;line-height:1;margin:0 0 18px}
+.done p{font-size:var(--lead);color:var(--ink-2);max-width:28em}
+.err{font-size:14px;color:#9C3B27;min-height:0}
+
+
+/* dagboken: the latest posts, as lines */
+.play{padding:0}
+.spelrad{display:grid;grid-template-columns:clamp(180px,20vw,280px) 1fr auto;align-items:center;gap:clamp(20px,3vw,48px);padding:20px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
+.spelrad img{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover;background:#4B8A3A}
+.s-text{display:grid;gap:6px}
+.s-h{font-size:clamp(22px,2vw,30px);line-height:1.15;letter-spacing:-.02em}
+.s-p{color:var(--ink-2);max-width:44em}
+.s-go{white-space:nowrap;border-bottom:1px solid currentColor;padding-bottom:3px}
+.spelrad:hover .arrow{transform:translateX(4px)}
+.spelrad .arrow{display:inline-block;transition:transform .4s var(--ease)}
+.spelbox{position:fixed;inset:0;margin:auto;width:min(1200px,92vw);height:min(760px,88vh);max-width:none;max-height:none;padding:0;border:0;background:#1D4743;color:#F2EFE7;overflow:hidden}
+.spelbox[open]{display:grid;grid-template-rows:auto minmax(0,1fr);animation:filmin .5s var(--ease)}
+.spelbox::backdrop{background:rgba(8,25,23,.7)}
+.spelbox div{display:flex;justify-content:space-between;gap:20px;padding:10px 18px}
+.spelbox a,.spelbox button{font:inherit;font-size:16px;color:inherit;background:none;border:0;padding:6px 0;text-decoration:underline;text-underline-offset:.25em;cursor:pointer}
+.spelbox iframe{display:block;width:100%;height:100%;border:0}
+.log{padding-top:0}
+.log .kicker{grid-column:1 / 13;padding-top:clamp(56px,7vw,96px);border-top:1px solid var(--line)}
+.log .h2{grid-column:1 / 8}
+.log .intro{grid-column:8 / 13;align-self:end;font-size:var(--lead);color:var(--ink-2);max-width:24em}
+.log .feat{grid-column:1 / 5;grid-row:3;margin-top:clamp(40px,5vw,72px);display:block;align-self:start}
+.log .feat .ph{display:block;aspect-ratio:4/5}
+.log .side{grid-column:6 / 13;grid-row:3;margin-top:clamp(40px,5vw,72px)}
+.log .posts a{display:grid;grid-template-columns:8.5em 1fr auto;gap:8px 24px;align-items:baseline;padding:20px 0 22px;border-top:1px solid var(--line);text-decoration:none}
+.log .posts li:last-child a{border-bottom:1px solid var(--line)}
+.log .posts time{color:var(--muted);font-size:15px}
+.log .posts b{font-weight:400;font-size:clamp(24px,2.4vw,36px);letter-spacing:-.025em;line-height:1.12}
+.log .posts .arrow{font-size:20px}
+.log .posts a:hover .arrow{transform:translateX(6px)}
+.log .posts a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em}
+.log .all{margin-top:28px}
+.log .posts .tm{color:var(--muted);font-size:15px}
+.guides .side{grid-row:auto;grid-column:1 / 13}
+.guides+.team{padding-top:clamp(56px,7vw,96px)}
+.topics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:clamp(16px,2.4vw,36px);row-gap:20px;margin:0;padding:0;list-style:none}
+.topics a{display:flex;flex-direction:column;gap:10px;height:100%;padding:0 0 4px;text-decoration:none}
+.topics .ph{display:block;aspect-ratio:4/3;margin-bottom:8px}
+.topics .n{font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
+.topics b{font-weight:400;font-size:clamp(24px,2.2vw,34px);letter-spacing:-.025em;line-height:1.1}
+.topics .d{color:var(--ink-2);max-width:22em}
+.topics .c{margin-top:auto;padding-top:14px;font-size:15px;color:var(--muted)}
+.topics .arrow{display:inline-block;transition:transform .5s var(--ease)}
+.topics a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em}
+.topics a:hover .arrow{transform:translateX(6px)}
+[hidden]{display:none!important}
+
+/* footer: who we are to the left, two link lists to the right, the small print last */
+footer{padding:clamp(48px,5vw,80px) 0 22px;border-top:1px solid var(--line)}
+.foot{display:grid;grid-template-columns:1fr 1fr;gap:44px clamp(20px,2vw,28px);font-size:16px;color:var(--ink-2)}
+.foot a{width:fit-content;background-size:0 1px;padding:0 0 2px}
+.foot a:hover,.f-om a{background-size:100% 1px}
+.f-om{display:grid;align-content:start;justify-items:start;gap:8px}
+.f-n{font-size:clamp(28px,3vw,44px);letter-spacing:-.03em;line-height:1.1;color:var(--ink);margin-bottom:6px}
+.foot nav{display:grid;grid-template-columns:1fr 1fr;gap:36px 20px}
+.foot nav div{display:grid;align-content:start;gap:12px}
+.f-h{font-size:15px;color:var(--muted)}
+.f-ned{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:10px 28px;border-top:1px solid var(--line);padding-top:18px;font-size:15px;color:var(--muted)}
+.f-ned span{margin-right:auto}
+
+/* ---------- tablet ---------- */
+@media (max-width:1024px){
+  .topics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:36px}
+  .hero .p1{grid-column:8 / 13}
+  .hero .w1{grid-column:1 / 9;margin-top:clamp(-40px,-2vw,-12px)}
+  .hero .p2{grid-column:1 / 5}
+  .hero .copy{grid-column:5 / 12}
+  .problem .p4{grid-column:1 / 6}
+  .problem ol,.problem .end{grid-column:6 / 13}
+  .buoy .text{grid-column:1 / 7}
+  .app .phone-col{grid-column:1 / 6}
+  .join .intro,.join .mail{grid-column:1 / 10}
+  .flow{grid-column:1 / 13;grid-row:auto;margin-top:48px}
+}
+/* the menu: the logo moves to the left when the links would come close to it */
+@media (max-width:1320px){
+  .nav .wrap{grid-template-columns:auto 1fr auto;column-gap:clamp(36px,5vw,72px)}
+  .mark{order:-1}
+}
+@media (max-width:900px){
+  .nav-l,.nav-r .cta,.nav-r .lang{display:none}
+  .nav .wrap{height:64px}
+  .menu-btn{display:block}
+  .nav-r{grid-column:3}
+}
+/* ---------- phone ---------- */
+@media (max-width:760px){
+  body{font-size:16.5px}
+  .hero{padding-top:76px;min-height:auto}
+  .hero .p1{grid-column:5 / 13;grid-row:1;margin-top:0}
+  .hero .w1{grid-column:1 / 13;grid-row:2;margin-top:18px}
+  .hero .w2{grid-column:1 / 13;grid-row:3;margin-top:0;padding:0}
+  .hero .copy{grid-column:1 / 13;grid-row:4;padding:22px 0 0}
+  .hero .p2{grid-column:1 / 9;grid-row:5;margin-top:40px;aspect-ratio:4/5}
+  .h1w{font-size:clamp(48px,14.6vw,92px)}
+  .hero .acts{align-items:stretch}
+  .btn{justify-content:center}
+  .statement .say,.statement .p3,.statement .side{grid-column:1 / 13;grid-row:auto}
+  .statement .p3{grid-column:4 / 13;aspect-ratio:3/2}
+  .problem .h2,.problem ol,.problem .end{grid-column:1 / 13}
+  .problem .p4{grid-column:1 / 10;grid-row:auto;position:static;aspect-ratio:3/2}
+  .problem ol{grid-row:auto;margin-top:40px}
+  .problem li{grid-template-columns:40px 1fr}
+  .buoy .h2,.buoy .text,.buoy .fine{grid-column:1 / 13}
+  .buoy .text,.buoy .fine{grid-row:auto}
+  .buoy .measures{grid-column:1 / 13;grid-row:auto;margin-top:44px}
+  .gains .h2{grid-column:1 / 13}
+  .gains ul{grid-column:1 / 13;grid-row:auto;margin-top:32px}
+  .gains .after{grid-row:auto;margin-top:28px}
+  .gains li{grid-template-columns:minmax(0,1fr);row-gap:8px}
+  .gains .after,.example .h2,.example .why,.differ .h2,.differ .text{grid-column:1 / 13}
+  .pair,.status .cols{grid-template-columns:minmax(0,1fr);row-gap:36px;margin-top:44px}
+  .example .why,.differ .text{margin-top:36px}
+  .differ .h2,.differ .text{grid-row:auto}
+  .f-start{position:static;transform:none;justify-content:start;padding:18px 16px 26px}
+  .differ .pf{grid-column:1 / 13;grid-row:auto;margin-top:36px;aspect-ratio:4/3}
+  .app .phone-col{grid-column:1 / 13;order:2;margin-top:56px;padding-bottom:28px}
+  .phone{width:min(284px,82%)}
+  .app .text{grid-column:1 / 13}
+  .team .h2,.team .intro,.team ul{grid-column:1 / 13;grid-row:auto}
+  .spelrad{grid-template-columns:104px 1fr;gap:8px 16px;align-items:start}
+  .spelrad img{aspect-ratio:1;grid-row:1 / 3}
+  .s-p{font-size:16px}
+  .s-go{justify-self:start;grid-column:2}
+  .log .h2,.log .intro,.log .side{grid-column:1 / 13;grid-row:auto}
+  .log .intro{margin-top:28px}
+  .log .feat{grid-column:1 / 9;grid-row:auto}
+  .log .posts a{grid-template-columns:1fr auto}
+  .topics{grid-template-columns:1fr}
+  .topics .ph{aspect-ratio:3/2}
+  .vid{aspect-ratio:4/3}
+  .pair{row-gap:44px}
+  .log .posts time,.log .posts .tm{grid-column:1 / 3}
+  .team ul{margin-top:28px}
+  .team .intro{margin-top:24px}
+  .team .p6{grid-column:1 / 13;grid-row:auto;margin-top:36px;contain:none;aspect-ratio:3/2}
+  .join .h2,.join .intro,.join .mail{grid-column:1 / 13}
+  .foot{grid-template-columns:minmax(0,1fr)}
+  .foot nav a{padding:6px 0}
+  .foot nav div{gap:4px}
+  .f-ned span{flex:1 0 100%}
+  .opts.two{grid-template-columns:minmax(0,1fr)}
+  .path{grid-template-columns:34px 1fr auto}
+  .nav-q .btn{width:100%}
+}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .ln>span,.ph,.ph img,.rise{transition:none!important;transform:none!important;clip-path:none!important;opacity:1!important}
+  .enter{animation:none}
+  .say .w{color:var(--ink)!important;transition:none}
+  .band{height:auto}
+  .band .pin{position:relative;height:86svh}
+  .band .frame{clip-path:none!important;--dry:1!important;--tx:1!important}
+  .band picture{transform:none!important}
+  .filmbox[open],.spelbox[open]{animation:none}
+  .nav,.btn::before,.phone .open{transition:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <nav class="nav-l" aria-label="Pages">
+      <a href="#problemet">The problem</a>
+      <a href="#losningen">The solution</a>
+      <a href="#appen">The app</a>
+      <a href="#om-oss">About us</a>
+      <a href="#dagbok">Diary</a>
+    </nav>
+    <a class="mark" href="#top" aria-label="Limna, to the top of the page"><i class="ic" aria-hidden="true"></i><i class="wm" aria-hidden="true"></i></a>
+    <div class="nav-r">
+      <a class="ul lang" href="../" hreflang="sv" lang="sv" aria-label="Svenska">SV</a>
+      <a class="ul cta" href="#var-med">Get involved</a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="sheet">Menu</button>
+    </div>
+  </div>
+</header>
+<div class="sheet" id="sheet" aria-label="Menu">
+  <a href="#problemet">The problem</a>
+  <a href="#losningen">The solution</a>
+  <a href="#appen">The app</a>
+  <a href="#om-oss">About us</a>
+  <a href="#dagbok">Diary</a>
+  <a href="#var-med">Get involved</a>
+  <button type="button" data-film-open hidden>The film</button>
+  <a class="small ul" href="../app/" style="align-self:flex-start">Try the demo app</a>
+  <a class="small ul" href="../spel/" style="align-self:flex-start">Play Sista droppen (in Swedish)</a>
+  <a class="small ul" href="../" hreflang="sv" lang="sv" style="align-self:flex-start;margin-top:12px">Svenska</a>
+</div>
+
+<main id="main">
+  <section class="hero" id="top" aria-label="Limna">
+    <div class="wrap grid" data-enter>
+      <figure class="ph p1"><img src="../img/gard.webp" srcset="../img/gard-480.webp 480w, ../img/gard-800.webp 800w, ../img/gard-1200.webp 1200w, ../img/gard.webp 1400w" sizes="(min-width: 1500px) 430px, (min-width: 700px) 32vw, 62vw" width="1400" height="933" alt="A red barn and two silos behind a field of soybeans" fetchpriority="high"></figure>
+      <h1>
+        <span class="vh">Limna: </span>
+        <span class="h1w w1"><span class="ln"><span>Right field,</span></span></span>
+        <span class="h1w w2"><span class="ln"><span>right day.</span></span></span>
+      </h1>
+      <figure class="ph p2"><img src="../img/sjo.webp" srcset="../img/sjo-480.webp 480w, ../img/sjo-800.webp 800w, ../img/sjo.webp 900w" sizes="(min-width: 1500px) 330px, (min-width: 700px) 24vw, 64vw" width="900" height="1125" alt="A cabin by a still lake with forest and mountains behind"></figure>
+      <div class="copy enter">
+        <p class="lead">Limna helps farmers put their irrigation water where it does the most good. We are building a system that measures the water source and the moisture in the soil, and works out which fields to irrigate, when and in what order, by what the water is worth on each field.</p>
+        <div class="acts">
+          <a class="btn" href="#var-med">Become a 2027 pilot farm <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="ul" href="../app/">Try the demo app with a made-up farm (in Swedish)</a>
+          <button class="ul" type="button" data-film-open hidden>Watch the film, 1 minute</button>
+        </div>
+        <p class="note">A project from LTH, Lund University, in southern Sweden. The buoy and the model are being built now.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec statement" id="bakgrund" aria-labelledby="say">
+    <div class="wrap grid">
+      <h2 class="say" id="say">In a dry summer there is rarely enough water for every field. Someone has to choose which ones get it, and that choice is often made by feel.</h2>
+      <p class="side rise">Almost half of the Swedish farms that irrigate cannot measure how much water they use, according to the Swedish Board of Agriculture. Too little water is also the problem that comes up most often when we talk to farmers. That is why we are building Limna.</p>
+      <figure class="ph p3"><img src="../img/majs.webp" srcset="../img/majs-480.webp 480w, ../img/majs-800.webp 800w, ../img/majs-1200.webp 1200w, ../img/majs.webp 1400w" sizes="(min-width: 1500px) 610px, (min-width: 700px) 42vw, 78vw" width="1400" height="613" alt="An ear of maize lies in mud between dried stalks" loading="lazy"></figure>
+    </div>
+  </section>
+
+  <section class="band" id="band" aria-labelledby="bandH">
+    <div class="pin">
+      <figure class="frame" id="bandFrame">
+        <picture class="b-gron"><source media="(max-aspect-ratio:3/4)" srcset="../img/skane-gron-hog-900.webp 900w, ../img/skane-gron-hog-1350.webp 1350w" sizes="100vw"><img src="../img/skane-gron-1920.webp" srcset="../img/skane-gron-1280.webp 1280w, ../img/skane-gron-1920.webp 1920w, ../img/skane-gron-3000.webp 3000w" sizes="100vw" width="1920" height="1080" alt="" loading="lazy" decoding="async"></picture>
+        <picture class="b-torr"><source media="(max-aspect-ratio:3/4)" srcset="../img/skane-torr-hog-900.webp 900w, ../img/skane-torr-hog-1350.webp 1350w" sizes="100vw"><img src="../img/skane-torr-1920.webp" srcset="../img/skane-torr-1280.webp 1280w, ../img/skane-torr-1920.webp 1920w, ../img/skane-torr-3000.webp 3000w" sizes="100vw" width="1920" height="1080" alt="" loading="lazy" decoding="async"></picture>
+        <figcaption class="b-text">
+          <p class="b-kick swap"><span class="c-gron">Skåne, southern Sweden, from satellite, 25 June 2020</span><span class="c-torr">The same fields, 4 July 2018</span></p>
+          <h2 class="b-h swap" id="bandH"><span class="c-gron">Green,<br>as far as you can see.</span><span class="c-torr">Summer 2018. Sweden's smallest cereal harvest since 1959.</span></h2>
+          <p class="b-sub swap"><span class="c-gron">The fields of southern Sweden, seen from above in late June.</span><span class="c-torr">When the rain stays away, the water in the pond and the well has to last. Then you need to know how much is left.</span></p>
+          <button class="b-film" type="button" data-film-open hidden><i aria-hidden="true"></i><span>Watch the whole film</span> <small>1:03</small></button>
+          <p class="b-src">Contains modified Copernicus Sentinel data 2018 and 2020</p>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="sec problem" id="problemet" aria-labelledby="h-problem">
+    <div class="wrap grid">
+      <h2 class="h2" id="h-problem"><span class="ln"><span>Drought keeps returning.</span></span><span class="ln soft"><span>There is not enough water for it all.</span></span></h2>
+      <figure class="ph p4"><img src="../img/droppar.webp" srcset="../img/droppar-480.webp 480w, ../img/droppar-800.webp 800w, ../img/droppar-1200.webp 1200w, ../img/droppar.webp 1400w" sizes="(min-width: 1500px) 610px, (min-width: 700px) 42vw, 78vw" width="1400" height="933" alt="Water drops on green blades of grass" loading="lazy"></figure>
+      <ol>
+        <li><div><h3>The need is growing.</h3><p>The Swedish weather service SMHI and Lund University expect the need for irrigation in Sweden to rise by 58–116 per cent by the end of the century. The farmers' federation LRF says irrigation needs to triple by 2050.</p></div></li>
+        <li><div><h3>The river can be closed.</h3><p>In the summers of 2018, 2023 and 2026, flows in Skåne were so low that anyone without a permit was not allowed to take water from rivers and streams. Then the farm has to manage on its own water.</p></div></li>
+        <li><div><h3>How long will it last?</h3><p>A water source that isn't measured can only be estimated. How many days it will last becomes a guess.</p></div></li>
+        <li><div><h3>The same three questions every day.</h3><p>Which field first, who moves the machine, and where does it go? It takes time every week, all season.</p></div></li>
+        <li><div><h3>Driest isn't always most important.</h3><p>When there isn't enough water for every field, the question is which one is most worth saving. No moisture meter answers that.</p></div></li>
+      </ol>
+      <p class="end rise">More water can't always be found. What there is can be used better.</p>
+    </div>
+  </section>
+
+  <section class="sec buoy" id="losningen" aria-labelledby="h-los">
+    <div class="wrap grid">
+      <h2 class="h2" id="h-los"><span class="ln"><span>Measure what's missing.</span></span><span class="ln soft"><span>Calculate the rest.</span></span></h2>
+      <div class="text">
+        <p class="rise">Limna starts from what the farm already knows: what is grown, where the fields are and what soil they have. To that we add the weather forecast, a buoy in the water source and a few soil moisture sensors.</p>
+        <p class="rise">That becomes a plan for the week: which fields to irrigate, when and how much. Every recommendation comes with an explanation. Limna controls nothing. You decide.</p>
+        <p class="rise"><a class="ul" href="monitoring-buoy/">How a monitoring buoy works <span class="arrow" aria-hidden="true">→</span></a></p>
+      </div>
+
+      <ul class="measures" aria-label="What Limna weighs together">
+        <li>The water source <span>level, abstraction and quality</span></li>
+        <li>Soil moisture <span>a few sensors and soil type</span></li>
+        <li>The weather <span>forecast and rainfall</span></li>
+        <li>The crops <span>needs and what the harvest is worth</span></li>
+        <li>The week's plan <span>field, time, amount and why</span></li>
+      </ul>
+      <p class="fine">This is what we are building now. The buoy and the model are not finished, and how well soil moisture can be worked out between the sensors has not been tested in the field. The app exists as a demo with simulated values.</p>
+    </div>
+  </section>
+
+  <section class="sec example" id="exempel" aria-labelledby="h-ex">
+    <div class="wrap grid">
+      <p class="kicker rise">An example</p>
+      <h2 class="h2" id="h-ex"><span class="ln"><span>There is water</span></span><span class="ln soft"><span>for one field tonight.</span></span></h2>
+      <dl class="pair">
+        <div class="rise"><dt>Winter wheat</dt><dd><b>Driest</b><span>Can wait. The same water is worth less here.</span></dd><dd class="ph"><img src="../img/hostvete-1200.webp" srcset="../img/hostvete-480.webp 480w, ../img/hostvete-800.webp 800w, ../img/hostvete-1200.webp 1200w" sizes="(min-width: 1500px) 700px, (min-width: 700px) 48vw, 100vw" width="1200" height="800" alt="Ripe wheat in a field in Glumslöv, southern Sweden" loading="lazy"></dd></div>
+        <div class="rise"><dt>Potatoes</dt><dd><b>Slightly moister</b><span>Irrigated first. This is where the water saves the most value.</span></dd><dd class="ph"><img src="../img/potatis-1200.webp" srcset="../img/potatis-480.webp 480w, ../img/potatis-800.webp 800w, ../img/potatis-1200.webp 1200w" sizes="(min-width: 1500px) 700px, (min-width: 700px) 48vw, 100vw" width="1200" height="800" alt="Rows of young potato plants in dark soil" loading="lazy"></dd></div>
+      </dl>
+      <p class="why rise">Your gut says the wheat. Limna counts in money, not just moisture, and shows why the potatoes go first. Then you decide.</p>
+    </div>
+  </section>
+
+  <section class="sec gains" id="nytta" aria-labelledby="h-nytta">
+    <div class="wrap grid">
+      <h2 class="h2" id="h-nytta"><span class="ln"><span>Water where it</span></span><span class="ln soft"><span>is worth the most.</span></span></h2>
+      <ul>
+        <li class="rise"><h3>The week's plan, ready when the week starts</h3><p>Less time planning and phoning around.</p></li>
+        <li class="rise"><h3>The right crop first</h3><p>Counted in money per field, not just in moisture.</p></li>
+        <li class="rise"><h3>Know what water is left</h3><p>Level, abstraction and quality in the water source, and how many days it will last.</p></li>
+        <li class="rise"><h3>No water wasted</h3><p>No irrigation just before rain, and none on a field that is already wet. Read more about <a class="ul" href="smart-irrigation/">smart irrigation</a>.</p></li>
+        <li class="rise"><h3>The right time to drive out</h3><p>Planned: soil moisture will show when the field can carry the machine.</p></li>
+      </ul>
+      <p class="after rise">This is the goal. How much time and water Limna saves is something we will measure on a pilot farm in 2027.</p>
+    </div>
+  </section>
+
+  <figure class="ph vid"><img src="../img/vattning-2400.webp" srcset="../img/vattning-800.webp 800w, ../img/vattning-1400.webp 1400w, ../img/vattning-2400.webp 2400w" sizes="100vw" width="2400" height="1028" alt="A sprinkler watering a field in low sunlight" loading="lazy"></figure>
+
+  <section class="sec differ" id="skillnaden" aria-labelledby="h-diff">
+    <div class="wrap grid">
+      <h2 class="h2" id="h-diff"><span class="ln"><span>Many give part</span></span><span class="ln soft"><span>of the answer.</span></span></h2>
+      <figure class="ph pf"><img src="../img/falt-1400.webp" srcset="../img/falt-480.webp 480w, ../img/falt-800.webp 800w, ../img/falt-1400.webp 1400w" sizes="(min-width: 1500px) 700px, (min-width: 700px) 50vw, 100vw" width="1400" height="1400" alt="Fields in different colours around a narrow pond, seen from straight above" loading="lazy"></figure>
+      <div class="text">
+        <p class="rise">Soil moisture sensors show how dry it is. Satellite services work out what the crop needs. Other systems keep track of the machines. Each is good at its part.</p>
+        <p class="rise">Limna will weigh the water that is left against what each field is worth, and turn it into a plan. We have not found anyone else who does exactly that.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="filmdel" id="film" aria-label="The film about Limna" data-film-sec hidden>
+    <button class="f-still" type="button" data-film-open hidden aria-label="Play the film about Limna, 1 minute and 3 seconds, with sound">
+      <img src="../img/introfilm-1600.webp" srcset="../img/introfilm-800.webp 800w, ../img/introfilm-1600.webp 1600w" sizes="100vw" width="1600" height="900" alt="" loading="lazy">
+      <span class="f-start"><i aria-hidden="true"></i><span>Watch the film about Limna</span> <small>1:03, with sound</small></span>
+    </button>
+  </section>
+
+  <section class="sec app" id="appen" aria-labelledby="h-app">
+    <div class="wrap grid">
+      <div class="phone-col">
+        <a class="phone" href="../app/" aria-label="Open the demo: the Limna app with a made-up farm (in Swedish)">
+          <span class="solid">
+            <span class="shade"></span>
+            <span class="edge" id="phoneEdge" aria-hidden="true"></span>
+            <span class="front">
+              <span class="scr">
+                <span class="view"><iframe src="../app/" title="The Limna app with a made-up farm" tabindex="-1" loading="lazy" id="appFrame"></iframe></span>
+                <span class="cam"></span>
+                <span class="glare"></span>
+                <span class="open" aria-hidden="true">Open the demo →</span>
+              </span>
+            </span>
+          </span>
+        </a>
+      </div>
+      <div class="text">
+        <h2 class="h2" id="h-app"><span class="ln"><span>Try the app</span></span><span class="ln soft"><span>before the pilot.</span></span></h2>
+        <p class="rise">Click around a made-up farm, right in the browser: the fields on the map, soil moisture, the water that is left and what the app suggests. All readings are simulated, the app is under development, and for now it is in Swedish.</p>
+        <a class="ul" href="../app/">Open the demo app <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="play" id="spelet" aria-labelledby="h-spel">
+    <div class="wrap">
+      <a class="spelrad" href="../spel/" data-spel>
+        <img src="../spel/bilder/garden-800.webp" width="800" height="400" alt="">
+        <span class="s-text">
+          <span class="s-h" id="h-spel" role="heading" aria-level="2">Which field gets the water tonight?</span>
+          <span class="s-p">Sista droppen (The Last Drop) is a small game about a farm in southern Sweden, a pond and too little rain. In Swedish.</span>
+        </span>
+        <span class="s-go">Play <span class="arrow" aria-hidden="true">→</span></span>
+      </a>
+    </div>
+  </section>
+
+  <section class="sec status" id="laget" aria-labelledby="h-lage">
+    <div class="wrap grid">
+      <h2 class="h2" id="h-lage"><span class="ln"><span>Where we are.</span></span></h2>
+      <div class="cols">
+        <div class="rise"><h3>Done</h3><ul><li>Interviewed 7 farmers and 5 researchers</li><li>Met 25 farmers in Sjöbo and lectured at the agricultural university SLU in Alnarp</li><li>Built a demo app with a map and a weekly plan</li><li>Won Best Summer Progress in the Leapfrogs accelerator and reached the regional final of Venture Cup</li><li>Received SEK 45,000 in grants</li></ul></div>
+        <div class="rise"><h3>Under way</h3><ul><li>The first buoy, due before spring sowing in 2027</li><li>The model that weighs water, soil, weather and crop together</li><li>For now the plan only counts the water in the pond, not in wells</li></ul></div>
+        <div class="rise"><h3>Next</h3><ul><li>Spring 2027: readings from a pilot farm</li><li>Summer 2027: a weekly plan based on real readings</li><li>More pilot farms, mainly in Skåne and southern Sweden</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec log guides" id="guider" aria-labelledby="h-guider">
+    <div class="wrap grid">
+      <p class="kicker rise">Guides</p>
+      <h2 class="h2" id="h-guider"><span class="ln"><span>More about water</span></span><span class="ln soft"><span>and irrigation.</span></span></h2>
+      <p class="intro rise">What we have learned about irrigation, ponds, apps and smart farming, written for growers. Swedish conditions and rules are the starting point.</p>
+      <div class="side">
+        <ul class="topics">
+          <li class="rise"><a href="guides/#bevattning"><span class="ph"><img src="../img/g-bevattning-800.webp" srcset="../img/g-bevattning-480.webp 480w, ../img/g-bevattning-800.webp 800w" sizes="(min-width: 1500px) 330px, (min-width: 900px) 23vw, (min-width: 700px) 46vw, 100vw" width="800" height="600" alt="" loading="lazy"></span><span class="n">01</span><b>Irrigation</b><span class="d">When, how much and with what. Applications, soil moisture, machines and crops.</span><span class="c">9 guides <span class="arrow" aria-hidden="true">→</span></span></a></li>
+          <li class="rise"><a href="guides/#vatten"><span class="ph"><img src="../img/g-damm-800.webp" srcset="../img/g-damm-480.webp 480w, ../img/g-damm-800.webp 800w" sizes="(min-width: 1500px) 330px, (min-width: 900px) 23vw, (min-width: 700px) 46vw, 100vw" width="800" height="600" alt="" loading="lazy"></span><span class="n">02</span><b>The pond and the water</b><span class="d">Level, water quality, algae and how to build a pond.</span><span class="c">7 guides <span class="arrow" aria-hidden="true">→</span></span></a></li>
+          <li class="rise"><a href="guides/#smart"><span class="ph"><img src="../img/g-smart-800.webp" srcset="../img/g-smart-480.webp 480w, ../img/g-smart-800.webp 800w" sizes="(min-width: 1500px) 330px, (min-width: 900px) 23vw, (min-width: 700px) 46vw, 100vw" width="800" height="600" alt="" loading="lazy"></span><span class="n">03</span><b>Smart farming</b><span class="d">Apps, sensors, AI and precision agriculture, without the hype.</span><span class="c">5 guides <span class="arrow" aria-hidden="true">→</span></span></a></li>
+          <li class="rise"><a href="guides/#verktyg"><span class="ph"><img src="../img/g-rakna-800.webp" srcset="../img/g-rakna-480.webp 480w, ../img/g-rakna-800.webp 800w" sizes="(min-width: 1500px) 330px, (min-width: 900px) 23vw, (min-width: 700px) 46vw, 100vw" width="800" height="600" alt="" loading="lazy"></span><span class="n">04</span><b>Calculators and grants</b><span class="d">Calculators, maps, conversions and grants you can apply for.</span><span class="c">5 guides <span class="arrow" aria-hidden="true">→</span></span></a></li>
+        </ul>
+        <p class="all rise"><a class="ul" href="guides/">All 26 guides</a> <span class="arrow" aria-hidden="true">→</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec team" id="om-oss" aria-labelledby="h-team">
+    <div class="wrap grid">
+      <h2 class="h2" id="h-team"><span class="ln"><span>A project</span></span><span class="ln"><span>from LTH.</span></span></h2>
+      <p class="intro rise">There are five of us: four mechanical engineering students from LTH and a farmer with first-hand experience of irrigation. We are helped by advisers who know water quality, sensors and pond building.</p>
+      <figure class="ph p6"><img src="../img/vete.webp" srcset="../img/vete-480.webp 480w, ../img/vete-800.webp 800w, ../img/vete.webp 1200w" sizes="(min-width: 1500px) 700px, (min-width: 700px) 50vw, 100vw" width="1200" height="798" alt="A bunch of dried wheat against a dark background" loading="lazy"></figure>
+      <ul>
+        <li class="rise"><b>Sean Banegas</b><a class="in" href="https://se.linkedin.com/in/seanbanegas" target="_blank" rel="noopener" aria-label="Sean Banegas on LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg></a><span class="role">Business and development</span></li>
+        <li class="rise"><b>Vilmer Kullberg</b><a class="in" href="https://se.linkedin.com/in/vilmer-kullberg-ekberg-57579a397" target="_blank" rel="noopener" aria-label="Vilmer Kullberg on LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg></a><span class="role">Engineering and CAD</span></li>
+        <li class="rise"><b>Egon Artberger</b><a class="in" href="https://www.linkedin.com/in/egon-artberger-00600529a/" target="_blank" rel="noopener" aria-label="Egon Artberger on LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg></a><span class="role">Prototype, website and app</span></li>
+        <li class="rise"><b>Fabian Bertilsson</b><a class="in" href="https://se.linkedin.com/in/fabian-bertilsson-420015263" target="_blank" rel="noopener" aria-label="Fabian Bertilsson on LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg></a><span class="role">Prototype, website and app</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec log" id="dagbok" aria-labelledby="h-log">
+    <div class="wrap grid">
+      <p class="kicker rise">The diary</p>
+      <h2 class="h2" id="h-log"><span class="ln"><span>So how is</span></span><span class="ln soft"><span>it going?</span></span></h2>
+      <p class="intro rise">What we have done, what we are working on and what is next. With pictures, and not always that serious. The diary is written in Swedish.</p>
+      <a class="feat rise" id="logFeat" href="../dagbok/" aria-hidden="true" tabindex="-1"><span class="ph"><img src="../dagbok/bilder/esp32-pa-bordet.webp" width="1200" height="1600" alt="" loading="lazy"></span></a>
+      <div class="side">
+      <ol class="posts" id="logList"></ol>
+      <p class="all rise"><a class="ul" href="../dagbok/">Read the whole diary (in Swedish)</a> <span class="arrow" aria-hidden="true">→</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec join" id="var-med" aria-labelledby="h-join">
+    <div class="wrap grid">
+      <p class="kicker rise">Get involved</p>
+      <h2 class="h2" id="h-join"><span class="ln"><span>We need</span></span><span class="ln"><span>your help.</span></span></h2>
+      <p class="intro rise">Above all we are looking for farms in Sweden that want to test Limna in the 2027 season. We also need people who know farming, irrigation and technology. Choose how you want to be involved, and you only get the questions that apply to you. It takes a couple of minutes.</p>
+      <p class="mail rise">Prefer email? Write to <a class="ul" href="mailto:info@limna.se">info@limna.se</a>, or follow us on <a class="ul" href="https://www.linkedin.com/company/limnaa" target="_blank" rel="noopener">LinkedIn</a>.</p>
+      <div class="flow" id="flow">
+        <ul class="paths" aria-label="How do you want to be involved?">
+          <li class="rise"><button class="path" type="button" data-path="pilot"><span class="n">01</span><b>Become a pilot farm</b><span class="arrow" aria-hidden="true">→</span><span class="d">Test the buoy, the sensors and the weekly plan on your farm in the 2027 season.</span></button></li>
+          <li class="rise"><button class="path" type="button" data-path="team"><span class="n">02</span><b>Join the team</b><span class="arrow" aria-hidden="true">→</span><span class="d">As a team member, in a thesis, a project course or an internship.</span></button></li>
+          <li class="rise"><button class="path" type="button" data-path="bollplank"><span class="n">03</span><b>Be a sounding board</b><span class="arrow" aria-hidden="true">→</span><span class="d">We get in touch with a concrete question 2–3 times a term. 15 minutes at most.</span></button></li>
+          <li class="rise"><button class="path" type="button" data-path="folj"><span class="n">04</span><b>Follow the project</b><span class="arrow" aria-hidden="true">→</span><span class="d">Get updates on how it is going a few times a term.</span></button></li>
+        </ul>
+        <form class="qs" id="qs" novalidate aria-live="polite">
+          <div class="qs-top"><b id="qsPath"></b><span id="qsCount"></span><button class="back ul" type="button" id="qsBack">Back</button></div>
+          <div class="bar" id="qsBar" aria-hidden="true"></div>
+          <div id="qsBody"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div class="f-om">
+        <p class="f-n">Limna</p>
+        <p>A project from LTH, Lund University.</p>
+        <a class="ul" href="mailto:info@limna.se">info@limna.se</a>
+      </div>
+      <nav aria-label="Footer">
+        <div>
+          <p class="f-h">The project</p>
+          <a class="ul" href="../app/">Demo app (Swedish)</a>
+          <a class="ul" href="../spel/">The game (Swedish)</a>
+          <a class="ul" href="#var-med">Get involved</a>
+          <a class="ul" href="../dagbok/">Diary (Swedish)</a>
+          <a class="ul" href="https://www.linkedin.com/company/limnaa" target="_blank" rel="noopener">LinkedIn</a>
+        </div>
+        <div>
+          <p class="f-h">Read more</p>
+          <a class="ul" href="guides/">Guides</a>
+          <a class="ul" href="smart-farming/">Smart farming</a>
+          <a class="ul" href="ai-in-agriculture/">AI in agriculture</a>
+          <a class="ul" href="farming-apps/">Apps for farmers</a>
+          <a class="ul" href="smart-irrigation/">Smart irrigation</a>
+          <a class="ul" href="irrigation-pond/">Irrigation pond</a>
+        </div>
+      </nav>
+      <div class="f-ned">
+        <span>© 2026 Limna</span>
+        <a class="ul" href="privacy.html">Privacy policy</a>
+        <a class="ul" href="terms.html">Terms of use</a>
+        <a class="ul" href="../" hreflang="sv" lang="sv">Svenska</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- filmen: knapparna visas så länge data-src har en adress -->
+<dialog class="filmbox" id="filmen" aria-label="The film about Limna" data-src="../film/introfilm-engelska.mp4">
+  <button class="f-close" type="button" autofocus>Close</button>
+  <video controls playsinline preload="none" poster="../img/introfilm-1600.webp" width="1600" height="900"><track kind="subtitles" src="../film/introfilm-engelska.vtt" srclang="en" label="English"></video>
+  <p>Parts of the film were made with AI, including the narration. The fields, the pond and the figures for the season are made-up examples. <span>Tractors: “Aankomst van tractors” (1932), Polygoon Hollands Nieuws / Beeld en Geluid, via Open Beelden. “Beet labor film 1” (1924), Great Western Sugar, via Wikimedia Commons. “Video Codec Test tractor”, via Wikimedia Commons, CC0. Skåne: contains modified Copernicus Sentinel data 2017 and 2018. Field images: Canterbury, New Zealand, sourced from <a href="https://registry.opendata.aws/nz-imagery/" target="_blank" rel="noopener">LINZ</a>, licensor Environment Canterbury, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, colour-adjusted.</span></p>
+</dialog>
+<!-- spelet: öppnas i en ruta över sidan på dator, på en egen sida i mobilen -->
+<dialog class="spelbox" id="spelbox" aria-label="The game Sista droppen">
+  <div><a href="../spel/">Open on its own page</a><button type="button" autofocus>Close</button></div>
+</dialog>
+<script src="../dagbok/inlagg.js"></script>
+<script src="../dagbok/bilder/storlekar.js"></script>
+<script>
+/* dagboken: the latest posts, from dagbok/inlagg.js */
+(() => {
+  const D = window.DAGBOK; const list = document.getElementById("logList");
+  if (!D || !list) return;
+  const MAN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const posts = [...D.inlagg].sort((a, b) => b.datum.localeCompare(a.datum));
+  list.innerHTML = posts.slice(0, 4).map(p => {
+    const [y, m, d] = p.datum.split("-").map(Number);
+    return `<li class="rise"><a href="../dagbok/#d-${esc(p.datum)}"><time datetime="${esc(p.datum)}">${d ? d + " " : ""}${MAN[m - 1]} ${y}</time><b>${esc(p.rubrik)}</b><span class="arrow" aria-hidden="true">→</span></a></li>`;
+  }).join("");
+  const pic = posts.find(p => p.bilder && p.bilder.length);
+  if (pic) {
+    const src = pic.bilder[0].src, img = document.querySelector("#logFeat img");
+    const fix = s => s.startsWith("../") ? s : "../dagbok/" + s;
+    const st = (window.BILDSTORLEKAR || {})[src];
+    if (st) {
+      img.width = st[0]; img.height = st[1];
+      img.sizes = "(min-width: 1500px) 480px, (min-width: 700px) 34vw, 78vw";
+      img.srcset = st[2].map(b => fix(src.replace(/\.webp$/, `-${b}.webp`)) + ` ${b}w`).concat(fix(src) + ` ${st[0]}w`).join(", ");
+    }
+    img.src = fix(src);
+    document.getElementById("logFeat").href = "../dagbok/#d-" + pic.datum;
+  }
+})();
+</script>
+<script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  /* hero enters once on load */
+  const hero = $("[data-enter]");
+  const heroBits = $$(".ln, .ph, .rise", hero);
+  requestAnimationFrame(() => setTimeout(() => {
+    heroBits.forEach((el, i) => {
+      const d = el.classList.contains("ph") ? (el.classList.contains("p1") ? 0.05 : 0.35) : el.classList.contains("rise") ? 0.55 : 0.12 + i * 0.08;
+      el.style.transitionDelay = d + "s";
+      const inner = el.querySelector(":scope > span, :scope > img");
+      if (inner) inner.style.transitionDelay = d + "s";
+      el.classList.add("in");
+    });
+  }, 60));
+
+  /* reveal headings, photos and text once, as they come into view */
+  const rest = $$(".ln, .ph, .rise").filter(el => !hero.contains(el));
+  if (reduce || !("IntersectionObserver" in window)) rest.forEach(el => el.classList.add("in"));
+  else {
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      const el = e.target;
+      const sib = el.parentElement ? [...el.parentElement.children].filter(c => c.classList.contains(el.classList[0])) : [];
+      const k = Math.max(0, sib.indexOf(el));
+      if (el.classList.contains("rise") && k) el.style.transitionDelay = Math.min(k * 0.07, 0.35) + "s";
+      el.classList.add("in"); io.unobserve(el);
+    }), { rootMargin: "0px 0px -12% 0px" });
+    rest.forEach(el => io.observe(el));
+  }
+
+  /* the statement fills in word by word while it crosses the screen */
+  const say = $(".say");
+  say.innerHTML = say.textContent.trim().split(/\s+/).map(w => `<span class="w">${w}</span>`).join(" ");
+  const words = $$(".w", say);
+  const band = $("#bandFrame"), bandSec = $("#band");
+  /* the film: opens over the page, and nothing is loaded before that */
+  const film = $("#filmen"), video = film.querySelector("video");
+  if (film.dataset.src && film.showModal) {
+    $("[data-film-sec]").hidden = false;
+    /* no sound, then the subtitles come on by themselves */
+    video.addEventListener("volumechange", () => {
+      const t = video.textTracks[0];
+      if (t && (video.muted || !video.volume)) t.mode = "showing";
+    });
+    document.querySelectorAll("[data-film-open]").forEach(b => {
+      b.hidden = false;
+      b.addEventListener("click", () => {
+        if (!video.src) video.src = film.dataset.src;
+        document.documentElement.style.overflow = "hidden";
+        film.showModal();
+        video.play().catch(() => {});
+      });
+    });
+    film.querySelector(".f-close").addEventListener("click", () => film.close());
+    film.addEventListener("click", e => { if (e.target === film) film.close(); });
+    film.addEventListener("close", () => { video.pause(); document.documentElement.style.overflow = ""; });
+  }
+  /* the game: in a box over the page on a computer, on its own page on a phone or if the box cannot show it */
+  const spel = $("#spelbox"), spelAdr = $("#spelbox a").href;
+  document.querySelectorAll("[data-spel]").forEach(a => a.addEventListener("click", e => {
+    if (!spel.showModal || innerWidth <= 760 || innerHeight < 520 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    const f = document.createElement("iframe");
+    f.title = spel.getAttribute("aria-label");
+    f.addEventListener("load", () => {
+      let ok = false;
+      try { ok = !!f.contentDocument.getElementById("duk"); } catch {}
+      if (ok) f.contentWindow.focus(); else if (f.isConnected) location.href = spelAdr;
+    });
+    f.src = spelAdr;
+    spel.append(f);
+    document.documentElement.style.overflow = "hidden";
+    spel.showModal();
+  }));
+  spel.querySelector("button").addEventListener("click", () => spel.close());
+  spel.addEventListener("click", e => { if (e.target === spel) spel.close(); });
+  spel.addEventListener("close", () => { spel.querySelector("iframe")?.remove(); document.documentElement.style.overflow = ""; });
+  /* green to dry: two quick glimpses, then it stays dry, cut like the film (at most three flashes a second) */
+  let isDry = false, dryT = [];
+  const setDry = v => {
+    if (v === isDry) return;
+    isDry = v;
+    dryT.forEach(clearTimeout); dryT = [];
+    const at = (ms, d) => dryT.push(setTimeout(() => band.style.setProperty("--dry", d), ms));
+    if (v) { band.style.setProperty("--fade", "0s"); [[0, 1], [83, 0], [166, 1], [249, 0], [332, 1]].forEach(a => at(...a)); }
+    else { band.style.setProperty("--fade", ".6s"); at(0, 0); }
+  };
+  let ticking = false;
+  const onScroll = () => {
+    ticking = false;
+    const vh = innerHeight;
+    if (!reduce) {
+      const r = say.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, (vh * 0.85 - r.top) / (r.height + vh * 0.35)));
+      const n = Math.round(p * words.length);
+      words.forEach((w, i) => w.classList.toggle("on", i < n));
+      const b = bandSec.getBoundingClientRect();
+      const q = Math.min(1, Math.max(0, (vh - b.top) / (vh * 0.95)));
+      const e = 1 - Math.pow(1 - q, 2);
+      const cx = innerWidth < 760 ? 8 : 24;
+      band.style.setProperty("--cx", (cx * (1 - e)).toFixed(2) + "%");
+      band.style.setProperty("--cy", (14 * (1 - e)).toFixed(2) + "%");
+      band.style.setProperty("--s", (1.18 - 0.18 * e).toFixed(3));
+      /* pinned part: green Skåne first, dry a bit further down; the gap keeps it from going back and forth */
+      const m = Math.min(1, Math.max(0, -b.top / (b.height - vh)));
+      if (m > 0.4) setDry(true); else if (m < 0.22) setDry(false);
+      band.style.setProperty("--tx", Math.min(1, Math.max(0, (q - 0.7) / 0.3)).toFixed(2));
+    }
+    /* nav: hides on the way down, returns on the way up */
+    const y = scrollY;
+    nav.classList.toggle("solid", y > 40);
+    nav.classList.toggle("hide", y > lastY && y > 300 && !sheet.classList.contains("open"));
+    lastY = y;
+  };
+  const nav = $("#nav"), sheet = $("#sheet");
+  let lastY = scrollY;
+  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  addEventListener("resize", onScroll);
+  if (reduce) words.forEach(w => w.classList.add("on"));
+  onScroll();
+
+  /* "Var med" links: land so the heading and all four choices fit on screen */
+  const join = $("#var-med");
+  $$('a[href="#var-med"]').forEach(a => a.addEventListener("click", e => {
+    if (innerWidth < 760) return;
+    e.preventDefault();
+    const top = $(".kicker", join).getBoundingClientRect().top + scrollY - 88;
+    const bottom = $(".paths", join).getBoundingClientRect().bottom + scrollY;
+    const y = bottom - top > innerHeight - 120 ? bottom - innerHeight + 32 : top;
+    scrollTo({ top: y, behavior: reduce ? "auto" : "smooth" });
+    history.replaceState(null, "", "#var-med");
+  }));
+
+  /* phone menu */
+  const mb = $("#menuBtn");
+  const setMenu = open => {
+    sheet.classList.toggle("open", open);
+    mb.setAttribute("aria-expanded", open);
+    mb.textContent = open ? "Close" : "Menu";
+    document.body.style.overflow = open ? "hidden" : "";
+  };
+  mb.addEventListener("click", () => setMenu(!sheet.classList.contains("open")));
+  $$("a, button", sheet).forEach(a => a.addEventListener("click", () => setMenu(false)));
+  addEventListener("keydown", e => { if (e.key === "Escape" && sheet.classList.contains("open")) { setMenu(false); mb.focus(); } });
+
+  /* the live demo app, scaled into the phone */
+  const fr = $("#appFrame"), scr = fr.parentElement;
+  const fit = () => { const s = scr.clientWidth / 390; fr.style.transform = `scale(${s})`; fr.style.height = (scr.clientHeight / s) + "px"; };
+  new ResizeObserver(fit).observe(scr); fit();
+
+  /* the phone's metal edge: narrow faces around the rounded outline, each lit by the way it points */
+  const phone = $(".phone"), edge = $("#phoneEdge");
+  const DEPTH = 27, RADIUS = 50, STEPS = 10;
+  const buildEdge = () => {
+    const w = phone.clientWidth, h = phone.clientHeight, pts = [];
+    /* counter-clockwise from the top right corner, so every face points outwards */
+    [[w - RADIUS, RADIUS, 0], [RADIUS, RADIUS, 90], [RADIUS, h - RADIUS, 180], [w - RADIUS, h - RADIUS, 270]].forEach(([cx, cy, from]) => {
+      for (let i = 0; i <= STEPS; i++) {
+        const a = (from + 90 * i / STEPS) * Math.PI / 180;
+        pts.push([cx + RADIUS * Math.cos(a), cy - RADIUS * Math.sin(a)]);
+      }
+    });
+    const tone = (l, k) => `rgb(${[[16, 150], [40, 184], [38, 174]].map(([d, b]) => Math.round((d + (b - d) * l) * k)).join(",")})`;
+    const face = (x, y, z, len, deep, a, l) => `<i style="width:${len.toFixed(2)}px;height:${deep}px;transform:translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,${z}px) rotateZ(${a.toFixed(3)}deg) rotateX(-90deg);background:linear-gradient(${tone(l, 1.25)} 0,${tone(l, .8)} 9%,${tone(l, 1)} 45%,${tone(l, .72)} 88%,${tone(l, .4)})"></i>`;
+    let out = "";
+    pts.forEach(([x, y], i) => {
+      const [x2, y2] = pts[(i + 1) % pts.length], dx = x2 - x, dy = y2 - y, len = Math.hypot(dx, dy);
+      const light = Math.min(1, Math.max(.06, .34 + .62 * (dy / len * .5 - dx / len * .8)));
+      out += face(x, y, 0, len + .7, DEPTH, Math.atan2(dy, dx) * 180 / Math.PI, light);
+    });
+    /* the buttons on the left side: an outer face and the sliver you see from the front */
+    [[.17, .045], [.25, .085], [.35, .085]].forEach(([t, k]) => {
+      out += face(-2.5, h * t, -8, h * k, 11, 90, 1);
+      out += `<i style="width:3px;height:${(h * k).toFixed(1)}px;transform:translate3d(-2.5px,${(h * t).toFixed(1)}px,-8px);background:${tone(.7, 1)}"></i>`;
+    });
+    edge.innerHTML = out;
+  };
+  new ResizeObserver(buildEdge).observe(phone); buildEdge();
+
+  /* it turns towards you as it scrolls in, then leans a little after the pointer */
+  if (!reduce) {
+    const now = { x: 7, y: 26 }, aim = { x: 0, y: 0 };
+    let raf = 0, near = false;
+    const turn = () => {
+      const r = phone.getBoundingClientRect(), vh = innerHeight;
+      const p = Math.min(1, Math.max(0, (vh - r.top) / (vh * .5 + r.height * .5)));
+      const far = Math.pow(1 - p, 2);
+      const tx = 7 + 9 * far + aim.x, ty = 26 + 26 * far + aim.y;
+      now.x += (tx - now.x) * .09; now.y += (ty - now.y) * .09;
+      phone.style.setProperty("--rx", now.x.toFixed(2) + "deg");
+      phone.style.setProperty("--ry", now.y.toFixed(2) + "deg");
+      raf = near && Math.abs(tx - now.x) + Math.abs(ty - now.y) > .02 ? requestAnimationFrame(turn) : 0;
+    };
+    const wake = () => { if (near && !raf) raf = requestAnimationFrame(turn); };
+    new IntersectionObserver(es => { near = es[es.length - 1].isIntersecting; wake(); }, { rootMargin: "20% 0px" }).observe(phone);
+    addEventListener("scroll", wake, { passive: true });
+    addEventListener("resize", wake);
+    const sec = $("#appen");
+    sec.addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse") return;
+      const r = sec.getBoundingClientRect();
+      aim.y = ((e.clientX - r.left) / r.width - .5) * 16;
+      aim.x = -((e.clientY - r.top) / r.height - .5) * 10;
+      wake();
+    });
+    sec.addEventListener("pointerleave", () => { aim.x = aim.y = 0; wake(); });
+  }
+
+  /* "Vi behöver din hjälp": pick a path, then only that path's questions (mirrors the Microsoft Forms form) */
+  const ENDPOINT = "https://script.google.com/macros/s/AKfycbyWOohCV6zBawMYc6IjSynC6GzUHecElTvZievfA54MdRpzmetIMsUXciDNcSPZQ8rA/exec"; /* paste the Google Apps Script web app URL here; empty = fall back to a ready email */
+  const R = true;
+  const Q = {
+    lockar: { t: "radio", k: "Vad lockar mest?", l: "What appeals to you most?", r: R, o: ["Being a team member", "Master's or bachelor's thesis", "Project course or internship", "Don't know yet"] },
+    tid: { t: "radio", k: "Hur mycket tid kan du lägga?", l: "How much time can you put in?", r: R, two: 1, o: ["1–2 h/week", "3–5 h/week", "5–8 h/week", "More than 8 h/week", "It varies"] },
+    fran: { t: "radio", k: "Från när?", l: "From when?", r: R, two: 1, o: ["As soon as possible", "Spring term 2027", "Autumn term 2027", "Later"] },
+    varfor: { t: "area", k: "Varför vill du vara med?", l: "Why do you want to be involved?", h: "Two or three sentences is enough.", r: R },
+    bidra: { t: "check", k: "Inom vad kan du bidra?", l: "What can you contribute with?", h: "Choose as many as you like.", o: ["Irrigation and water management", "Ponds, wetlands and water quality", "Soil and soil moisture", "Crop production", "Farm economics and grants, for example investment grants", "Electronics, programming or data", "Communication and marketing"] },
+    harPlats: { t: "radio", k: "Har du, eller någon du känner, en gård eller plats där vi skulle kunna testa systemet säsongen 2027?", l: "Do you, or someone you know, have a farm or site in Sweden where we could test the system in the 2027 season?", r: R, o: ["Ja, min eller familjens", "Ja, någon jag känner", "Nej"], ol: ["Yes, mine or my family's", "Yes, someone I know", "No"] },
+    relation: { t: "radio", k: "Din relation till platsen", l: "Your relation to the site", r: R, two: 1, o: ["I own or run it", "My family's", "I work there", "I know the owner"] },
+    ort: { t: "text", k: "Var ligger den?", l: "Where is it?", h: "Town or municipality.", r: R, ac: "address-level2" },
+    produceras: { t: "check", k: "Vad produceras?", l: "What is produced?", r: R, two: 1, o: ["Field vegetables", "Fruit or berries", "Potatoes", "Cereals or oilseeds", "Nursery or greenhouse"] },
+    vatten: { t: "radio", k: "Varifrån kommer bevattningsvattnet?", l: "Where does the irrigation water come from?", r: R, two: 1, o: ["Own pond", "Well", "River, lake or stream", "Municipal supply", "Don't irrigate today"] },
+    areal: { t: "radio", k: "Ungefär hur stor areal bevattnas?", l: "Roughly how large an area is irrigated?", two: 1, o: ["Under 10 ha", "10–50 ha", "50–200 ha", "Over 200 ha", "Don't know"] },
+    beslut: { t: "radio", k: "Vem fattar investeringsbeslutet?", l: "Who makes the investment decision?", o: ["I do", "A parent or relative of mine", "Someone else"] },
+    vidare: { t: "radio", k: "Hur går vi vidare?", l: "How do we take it from here?", r: R, o: ["I'll introduce you to whoever decides", "Contact me and we'll take it from there", "I want to know more myself first"] },
+    platsMer: { t: "area", k: "Något mer vi borde veta om platsen?", l: "Anything else we should know about the site?" },
+    namn: { t: "text", k: "Namn", l: "Name", r: R, ac: "name" },
+    epost: { t: "email", k: "E-post", l: "Email", r: R, ac: "email" },
+    telefon: { t: "tel", k: "Telefon", l: "Phone", h: "If you would rather we called.", ac: "tel" },
+    gor: { t: "check", k: "Vad gör du?", l: "What do you do?", h: "Choose at most two.", r: R, max: 2, o: ["Pluggar på SLU", "Forskar eller jobbar på SLU", "Jobbar i eller driver lantbruk", "Något annat"], ol: ["Studying at SLU", "Research or work at SLU", "Work in or run a farm", "Something else"] },
+    program: { t: "text", k: "Program och årskurs", l: "Programme and year", show: v => (v.gor || []).includes("Pluggar på SLU") },
+    koppling: { t: "radio", k: "Din koppling till lantbruket", l: "Your connection to farming", r: R, o: ["Run or own a farm", "My family has a farm", "Have worked or work on a farm", "No connection, but it is relevant to me", "No connection, I was just curious"] }
+  };
+  const S = {
+    team: { h: "The team", p: "Great! Tell us a little about what you are looking for.", q: ["lockar", "tid", "fran", "varfor"] },
+    bidra: { h: "What do you know?", q: ["bidra"] },
+    plats: { h: "Pilot site", p: "We are looking for farms and ponds in Sweden to test on in the 2027 season.", q: ["harPlats"] },
+    pilot: { h: "The pilot site", p: "This helps us see whether the site suits a first test.", q: ["relation", "ort", "produceras", "vatten", "areal", "beslut", "vidare", "platsMer"] },
+    om: { h: "About you", p: "Finally, who are you and how do we reach you?", q: ["namn", "epost", "telefon", "gor", "program", "koppling"], last: 1 }
+  };
+  const PATHS = {
+    team: { name: "Join the team", sv: "Gå med i teamet", steps: ["team", "bidra", "plats", "om"] },
+    pilot: { name: "Become a pilot farm", sv: "Låna ut en plats för pilot", steps: ["pilot", "om"] },
+    bollplank: { name: "Be a sounding board", sv: "Vara bollplank", steps: ["bidra", "plats", "om"] },
+    folj: { name: "Follow the project", sv: "Följa projektet", steps: ["plats", "om"] }
+  };
+  const flow = $("#flow"), qs = $("#qs"), body = $("#qsBody"), bar = $("#qsBar");
+  let path = null, idx = 0, vals = {};
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const steps = () => PATHS[path].steps.flatMap(k => k === "plats" && /^Ja/.test(vals.harPlats || "") ? ["plats", "pilot"] : [k]);
+  const field = (k) => {
+    const q = Q[k], id = "q-" + k, req = q.r ? "" : ' <span class="opt-req">(optional)</span>';
+    const hint = q.h ? `<span class="hint" id="h-${k}">${q.h}</span>` : "";
+    const err = `<span class="err" id="e-${k}"></span>`;
+    if (q.t === "radio" || q.t === "check") {
+      const ty = q.t === "radio" ? "radio" : "checkbox", cur = vals[k];
+      const os = q.o.map((o, i) => `<label class="opt"><input type="${ty}" name="${k}" value="${esc(o)}"${(ty === "radio" ? cur === o : (cur || []).includes(o)) ? " checked" : ""}><span class="mk" aria-hidden="true"></span><span>${esc(q.ol ? q.ol[i] : o)}</span></label>`).join("");
+      return `<fieldset class="q" data-k="${k}"${q.show && !q.show(vals) ? " hidden" : ""} aria-describedby="${q.h ? "h-" + k + " " : ""}e-${k}"><legend>${q.l}${req}</legend>${hint}<div class="opts${q.two ? " two" : ""}">${os}</div>${err}</fieldset>`;
+    }
+    const v = esc(vals[k] || "");
+    const inp = q.t === "area" ? `<textarea id="${id}" name="${k}">${v}</textarea>`
+      : `<input id="${id}" name="${k}" type="${q.t}" value="${v}"${q.ac ? ` autocomplete="${q.ac}"` : ""}${q.t === "email" ? ' inputmode="email" spellcheck="false"' : ""}>`;
+    return `<div class="q" data-k="${k}"${q.show && !q.show(vals) ? " hidden" : ""}><label for="${id}">${q.l}${req}</label>${hint}${inp}${err}</div>`;
+  };
+  const read = () => {
+    $$(".q", body).forEach(el => {
+      const k = el.dataset.k, q = Q[k];
+      if (!q) return;
+      if (q.t === "check") vals[k] = $$("input:checked", el).map(i => i.value);
+      else if (q.t === "radio") { const c = $("input:checked", el); if (c) vals[k] = c.value; }
+      else vals[k] = $("input,textarea", el).value.trim();
+    });
+  };
+  const render = (anim = true) => {
+    const st = steps(), k = st[idx], s = S[k];
+    $("#qsPath").textContent = PATHS[path].name;
+    $("#qsCount").textContent = `Step ${idx + 1} of ${st.length}`;
+    bar.innerHTML = st.map((_, i) => `<i class="${i <= idx ? "on" : ""}"></i>`).join("");
+    body.innerHTML = `<div class="step${anim && !reduce ? " anim" : ""}"><h3 tabindex="-1">${s.h}</h3>${s.p ? `<p>${s.p}</p>` : ""}${s.q.map(field).join("")}` +
+      (s.last ? `<div class="consent q" data-k="ok"><label class="opt"><input type="checkbox" name="ok"${vals.ok ? " checked" : ""}><span class="mk" aria-hidden="true"></span><span><b>I agree that Limna may store my answers</b><small>We only keep them to contact you about what you chose, and to send updates if you chose to follow the project. They are stored with Google and in our email, and only we in the team read them. We delete them when you ask, or at the latest two years after our last contact. Read more in our <a class="ul" href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.</small></span></label><span class="err" id="e-ok"></span></div>` : "") +
+      `<div class="nav-q"><small>${s.last ? "The answers go straight to us in the team." : "You can go back and change things at any time."}</small><button class="btn" type="submit">${s.last ? "Send" : "Next"} <span class="arrow" aria-hidden="true">→</span></button></div></div>`;
+    limit();
+  };
+  const limit = () => $$(".q", body).forEach(el => {
+    const q = Q[el.dataset.k]; if (!q || !q.max) return;
+    const n = $$("input:checked", el).length;
+    $$("input", el).forEach(i => { const off = !i.checked && n >= q.max; i.disabled = off; i.parentElement.classList.toggle("off", off); });
+  });
+  body.addEventListener("change", e => {
+    read(); limit();
+    $$(".q[data-k]", body).forEach(el => { const q = Q[el.dataset.k]; if (q && q.show) el.hidden = !q.show(vals); });
+    const er = e.target.closest(".q") && $(".err", e.target.closest(".q")); if (er) er.textContent = "";
+  });
+  const check = () => {
+    let first = null;
+    $$(".q", body).forEach(el => {
+      if (el.hidden) return;
+      const k = el.dataset.k, q = Q[k], v = vals[k], er = $(".err", el);
+      let m = "";
+      if (k === "ok") m = $("input", el).checked ? "" : "We need your consent to store the answers.";
+      else if (q.t === "email" && v && !/^\S+@\S+\.\S+$/.test(v)) m = "Enter an email address we can reply to.";
+      else if (q.r && (!v || (Array.isArray(v) && !v.length))) m = q.t === "radio" || q.t === "check" ? "Choose an option." : "Please fill this in.";
+      er.textContent = m;
+      if (m && !first) first = el;
+    });
+    if (first) { const f = $("input:not([disabled]),textarea", first); f && f.focus(); first.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); }
+    return !first;
+  };
+  const top = () => { const r = flow.getBoundingClientRect(); if (r.top < 70 || r.top > innerHeight * 0.6) scrollTo({ top: scrollY + r.top - 96, behavior: reduce ? "auto" : "smooth" }); };
+  $$(".path", flow).forEach(b => b.addEventListener("click", () => {
+    path = b.dataset.path; idx = 0; flow.classList.add("on"); render(); top(); $("h3", body).focus({ preventScroll: true });
+  }));
+  $("#qsBack").addEventListener("click", () => {
+    read();
+    if (idx === 0) { flow.classList.remove("on"); $(`.path[data-path="${path}"]`, flow).focus(); path = null; return; }
+    idx--; render(); top(); $("h3", body).focus({ preventScroll: true });
+  });
+  qs.addEventListener("submit", async e => {
+    e.preventDefault(); read();
+    const okBox = $('input[name="ok"]', body); if (okBox) vals.ok = okBox.checked;
+    if (!check()) return;
+    const st = steps();
+    if (idx < st.length - 1) { idx++; render(); top(); $("h3", body).focus({ preventScroll: true }); return; }
+    /* one flat row, in question order, so it lands tidy in a sheet */
+    const row = { "Tidpunkt": new Date().toLocaleString("sv-SE"), "Vill": PATHS[path].sv || PATHS[path].name, "Språk": "Engelska" }; /* sv = the name of the answer in the team's sheet */
+    st.flatMap(k => S[k].q).forEach(k => { if (Q[k].show && !Q[k].show(vals)) return; const v = vals[k]; row[Q[k].k || Q[k].l] = Array.isArray(v) ? v.join(", ") : (v || ""); });
+    row["Samtycke"] = "Ja";
+    const btn = $('button[type="submit"]', body);
+    btn.disabled = true; btn.firstChild.textContent = "Sending ";
+    let sent = false;
+    if (ENDPOINT) {
+      try { const r = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(row) }); sent = r.ok; } catch (_) { sent = false; }
+    }
+    if (!sent) {
+      const txt = Object.entries(row).filter(([, v]) => v).map(([q, v]) => q + "\n" + v).join("\n\n");
+      location.href = "mailto:info@limna.se?subject=" + encodeURIComponent(PATHS[path].name + " – " + vals.namn) + "&body=" + encodeURIComponent(txt);
+    }
+    const first = esc((vals.namn || "").split(" ")[0]);
+    $(".qs-top", qs).hidden = true; bar.hidden = true;
+    body.innerHTML = `<div class="done${reduce ? "" : " step anim"}" role="status"><h3 tabindex="-1">Thank you${first ? ", " + first : ""}.</h3><p>${sent ? "We have received your answers and will get back to you at " + esc(vals.epost) + " soon." : "Your email program should have opened with the answers filled in, just press send. Nothing happened? Email <a class=\"ul\" href=\"mailto:info@limna.se\">info@limna.se</a>."}</p></div>`;
+    $("h3", body).focus({ preventScroll: true });
+  });
+})();
+</script>
+</body>
+</html>

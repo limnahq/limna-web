@@ -7,6 +7,7 @@
 <meta name="description" content="Vad är en mätboj och vad mäter den? Sensorer för vattennivå, syre, temperatur, grumling och konduktivitet, och varför en boj passar i en bevattningsdamm.">
 <link rel="canonical" href="https://limna.se/matboj/">
 <link rel="alternate" hreflang="sv" href="https://limna.se/matboj/">
+<link rel="alternate" hreflang="en" href="https://limna.se/en/monitoring-buoy/">
 <link rel="alternate" hreflang="x-default" href="https://limna.se/matboj/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#F2EFE7">
@@ -154,7 +155,7 @@ h1 .soft{color:var(--muted)}
 
 .more{padding-block:clamp(48px,7vw,96px)}
 .more h2{grid-column:1 / 13;font-size:15px;font-weight:400;color:var(--muted);letter-spacing:.02em;margin-bottom:12px}
-.more ul{grid-column:1 / 13;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(12px,2vw,28px)}
+.more ul{grid-column:1 / 13;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px clamp(12px,2vw,28px)}
 .more li{border-top:1px solid var(--line)}
 .more a{display:block;padding:18px 0 4px;text-decoration:none}
 .more a b{display:block;font-weight:400;font-size:clamp(24px,2.3vw,32px);line-height:1.1;letter-spacing:-.02em}
@@ -192,12 +193,13 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){
   .ln>span,.rise{transition:none!important;transform:none!important;opacity:1!important}
 }
+.top .r{display:flex;gap:clamp(18px,2.4vw,32px);align-items:center}
 </style>
 </head>
 <body>
 <header class="wrap top">
   <a class="mark" href="../" aria-label="Limna, till startsidan"><i class="ic" aria-hidden="true"></i><i class="wm" aria-hidden="true"></i></a>
-  <a class="ul" href="../guider/">Alla guider</a>
+  <div class="r"><a class="ul" href="../guider/">Alla guider</a><a class="ul" href="../en/monitoring-buoy/" hreflang="en" lang="en">English</a></div>
 </header>
 
 <main>
@@ -208,7 +210,7 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
       <p class="lead rise">En mätboj är en liten flytande mätstation som håller koll på vattnet dygnet runt. Här förklarar vi vad den mäter, hur den får ström och varför en boj passar så bra i en bevattningsdamm.</p>
     </header>
 
-    <figure class="wrap cover rise"><img src="../img/droppar.webp" srcset="../img/droppar-480.webp 480w, ../img/droppar-800.webp 800w, ../img/droppar-1200.webp 1200w, ../img/droppar.webp 1400w" sizes="(min-width: 1440px) 1320px, 92vw" width="1400" height="933" alt="Vattendroppar på gröna grässtrån" fetchpriority="high"><figcaption>Bojen mäter vattnet där det finns, i dammen.</figcaption></figure>
+    <figure class="wrap cover rise"><img src="../img/damm.webp" srcset="../img/damm-480.webp 480w, ../img/damm-800.webp 800w, ../img/damm-1200.webp 1200w, ../img/damm.webp 1400w" sizes="(min-width: 1440px) 1320px, 92vw" width="1400" height="933" alt="En stilla damm bland gräs och träd under mörka moln" fetchpriority="high"><figcaption>Bojen mäter vattnet där det finns, i dammen.</figcaption></figure>
 
     <div class="wrap grid art">
       <nav class="toc" aria-label="Innehåll"><h2>På den här sidan</h2><ol><li><a href="#vad-ar">Vad är en mätboj?</a></li><li><a href="#vad-mater">Vad mäter en mätboj?</a></li><li><a href="#jamfort">Boj eller fast sensor?</a></li><li><a href="#strom">Ström och uppkoppling</a></li><li><a href="#limna">Limnas mätboj</a></li></ol></nav>
@@ -246,7 +248,7 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
 
   <section class="wrap grid more" aria-labelledby="h-more">
     <h2 id="h-more">Läs mer</h2>
-    <ul><li><a href="../bevattningsdamm/"><b>Bevattningsdammen</b><span>Så håller du koll på nivå och vattenkvalitet</span></a></li><li><a href="../sensorstyrd-bevattning/"><b>Sensorstyrd bevattning</b><span>Bevattna efter mätvärden från fält och damm, inte efter schema</span></a></li><li><a href="../anlagga-bevattningsdamm/"><b>Anlägga en bevattningsdamm</b><span>Vattenuttag, anmälan, stöd och placering</span></a></li></ul>
+    <ul><li><a href="../bevattningsdamm/"><b>Bevattningsdammen</b><span>Så håller du koll på nivå och vattenkvalitet</span></a></li><li><a href="../mata-vattenniva/"><b>Mäta vattennivå</b><span>Metoder för damm, brunn och tank</span></a></li><li><a href="../sensorstyrd-bevattning/"><b>Sensorstyrd bevattning</b><span>Bevattna efter mätvärden från fält och damm, inte efter schema</span></a></li><li><a href="../iot-lantbruk/"><b>IoT i lantbruket</b><span>Uppkopplade sensorer på gården och vad du ska tänka på</span></a></li><li><a href="../vattenkvalitet-bevattningsvatten/"><b>Bevattningsvattnets kvalitet</b><span>E. coli, riktvärden och provtagning</span></a></li><li><a href="../egenkontroll-vattenuttag/"><b>Egenkontroll av vattenuttaget</b><span>Vad du ska mäta och spara när du tar vatten</span></a></li></ul>
   </section>
 
   <section class="wrap grid end" aria-labelledby="h-end">
@@ -264,11 +266,16 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
     <nav aria-label="Sidfot">
       <a class="ul" href="../">Startsidan</a>
       <a class="ul" href="../guider/">Guider</a>
+      <a class="ul" href="../smart-lantbruk/">Smart lantbruk</a>
+      <a class="ul" href="../ai-lantbruk/">AI i lantbruket</a>
+      <a class="ul" href="../app-lantbruk/">Appar</a>
+      <a class="ul" href="../smart-bevattning/">Smart bevattning</a>
       <a class="ul" href="../app/">Demo-app</a>
       <a class="ul" href="../dagbok/">Dagboken</a>
       <a class="ul" href="https://www.linkedin.com/company/limnaa" target="_blank" rel="noopener">LinkedIn</a>
       <a class="ul" href="../integritet.html">Integritetspolicy</a>
       <a class="ul" href="../villkor.html">Användarvillkor</a>
+      <a class="ul" href="../en/" hreflang="en" lang="en">English</a>
     </nav>
     <span>© 2026 Limna</span>
   </div>

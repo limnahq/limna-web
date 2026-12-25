@@ -160,7 +160,7 @@ SIDOR = [
 # ---------------------------------------------------------------------------
 {
 "slug": "anlagga-bevattningsdamm",
-"title": "Anlägga bevattningsdamm: tillstånd, stöd och placering | Limna",
+"title": "Anlägga bevattningsdamm: tillstånd, stöd och kostnad | Limna",
 "desc": "Anlägga en bevattningsdamm? Om vattenuttag och anmälan till länsstyrelsen, investeringsstöd, storlek, kostnad och placering.",
 "og_title": "Anlägga en bevattningsdamm",
 "og_desc": "Vattenuttag, anmälan, stöd och placering. Det här behöver du veta innan du gräver.",
@@ -168,7 +168,7 @@ SIDOR = [
 "h1_plain": "Anlägga en bevattningsdamm",
 "crumb": "Anlägga bevattningsdamm",
 "lead": "En bevattningsdamm lagrar vinterns och vårens vatten till sommaren, när vattendragen är låga och grödan behöver det mest. Här är det viktigaste att tänka på innan du gräver.",
-"img": "sjo", "caption": "En damm fylls när det finns gott om vatten, och töms när det behövs.",
+"img": "dammrund", "caption": "En damm fylls när det finns gott om vatten, och töms när det behövs.",
 "published": PUB, "modified": PUB,
 "about": ["bevattningsdamm", "vattenverksamhet", "vattenuttag för bevattning"],
 "sections": [
@@ -185,7 +185,7 @@ SIDOR = [
 <p>Prata med länsstyrelsen tidigt. Reglerna och tolkningen kan skilja sig mellan län, och de ändras. Den som tar ut vatten ska också följa upp sitt uttag, så kallad <a class="ul" href="../egenkontroll-vattenuttag/">egenkontroll</a>, även utan tillstånd.</p>
 <p class="src">Källor: <a class="ul" href="https://www.lansstyrelsen.se/skane/natur-och-landsbygd/mark-och-odling/vattenuttag-for-bevattning.html" rel="noopener">Länsstyrelsen Skåne, Vattenuttag för bevattning</a> och <a class="ul" href="https://www.lansstyrelsen.se/nationellt-innehall/miljo-och-vatten/atgarder-och-verksamheter-i-vatten/vattenverksamhet.html" rel="noopener">Länsstyrelsen, Vattenverksamhet</a>. Kontrollera alltid vad som gäller i ditt län.</p>"""),
 ("stod", "Investeringsstöd", """
-<p>Det finns investeringsstöd för bevattningsdammar via länsstyrelsen. Enligt Länsstyrelsen Gotland (december 2025) är stödet oftast 40 procent av de stödberättigande kostnaderna, med ett tak på 1,6 miljoner kronor, och dammen behöver vara klar och betald före utgången av 2028. Själva dammen och projekteringen kan ge stöd, men inte rör, bevattningsutrustning, avgifter eller eget arbete.</p>
+<p>Det finns investeringsstöd för bevattningsdammar via länsstyrelsen. Läs mer i guiden om <a class="ul" href="../stod-bevattning/">stöd för bevattning</a>. Enligt Länsstyrelsen Gotland (december 2025) är stödet oftast 40 procent av de stödberättigande kostnaderna, med ett tak på 1,6 miljoner kronor, och dammen behöver vara klar och betald före utgången av 2028. Själva dammen och projekteringen kan ge stöd, men inte rör, bevattningsutrustning, avgifter eller eget arbete.</p>
 <p>Vattenuttaget behöver vara godkänt innan stöd kan beviljas, så börja med tillståndsfrågan.</p>
 <p class="src">Källa: <a class="ul" href="https://www.lansstyrelsen.se/gotland/natur-och-landsbygd/landsbygdsaktuellt/landsbygdsnyheter/2025-12-16-anlagga-bevattningsdamm.html" rel="noopener">Länsstyrelsen Gotland, Anlägga bevattningsdamm</a>. Villkoren ändras, kontrollera aktuella regler.</p>"""),
 ("storlek", "Storlek och kostnad", """
@@ -212,28 +212,44 @@ SIDOR = [
 # ---------------------------------------------------------------------------
 {
 "slug": "ai-lantbruk",
-"title": "AI i lantbruket: vad det kan göra och vad som behövs först | Limna",
-"desc": "AI och digitalt lantbruk för lantbrukare: precisionsodling, bevattningsprognoser, bildanalys och varför bra sensordata kommer före AI.",
+"title": "AI i lantbruket: verktyg, exempel och risker | Limna",
+"desc": "Hur används AI i lantbruket? Exempel från jordbruket, svenska AI-verktyg som Agda, vad AI kan göra för bevattningen och vad som behövs först.",
 "og_title": "AI i lantbruket, utan hype",
 "og_desc": "Vad AI faktiskt kan göra på gården, och varför sensordata kommer först.",
 "h1": ("AI i lantbruket,", "utan hype."),
-"h1_plain": "AI i lantbruket: vad det kan göra och vad som behövs först",
+"h1_plain": "AI i lantbruket: verktyg, exempel och risker",
 "crumb": "AI i lantbruket",
 "lead": "AI och digitalt lantbruk nämns i nästan varje framtidsspaning. Men vad kan det faktiskt göra på en gård idag, och vad behövs innan det fungerar? Här är en jordnära genomgång.",
 "img": "vete", "caption": "AI kan inte bättre än datan den har lärt sig av.",
-"published": PUB, "modified": PUB,
-"about": ["AI i lantbruket", "digitalt lantbruk", "precisionsodling", "smart farming"],
+"published": PUB, "modified": "2026-12-23",
+"about": ["AI i lantbruket", "AI i jordbruket", "AI-verktyg för lantbrukare", "precisionsodling"],
 "sections": [
 ("vad-ar", "Vad menas med AI i lantbruket?", """
 <p>AI, artificiell intelligens, är i lantbrukssammanhang oftast maskininlärning: datorprogram som hittar mönster i stora mängder data och använder dem för att göra prognoser eller känna igen saker. Det kan vara att uppskatta skörden, att hitta ogräs i en bild eller att förutsäga när ett fält blir för torrt.</p>
-<p>AI är en del av det som kallas digitalt lantbruk, smart farming eller lantbruk 4.0. Dit hör också GPS-styrning, sensorer, satellitbilder och appar för planering.</p>"""),
+<p>AI är en del av det som kallas <a class="ul" href="../smart-lantbruk/">smart lantbruk</a>, digitalt lantbruk eller smart farming. Dit hör också GPS-styrning, sensorer, satellitbilder och <a class="ul" href="../app-lantbruk/">appar</a> för planering.</p>"""),
 ("idag", "Där AI används på gårdar idag", """
 <ul class="dots">
-<li><b>Precisionsodling.</b> Satellit- och drönarbilder analyseras för att ta fram styrfiler för gödsling och sprutning, så att varje del av fältet får det den behöver.</li>
+<li><b><a class="ul" href="../precisionsodling/">Precisionsodling</a>.</b> Satellit- och drönarbilder analyseras för att ta fram styrfiler för gödsling och sprutning, så att varje del av fältet får det den behöver.</li>
 <li><b>Bildigenkänning.</b> Kameror på redskap eller robotar som känner igen ogräs och sprutar eller hackar bara där det behövs.</li>
 <li><b>Djurhållning.</b> Mjölkrobotar och sensorer som upptäcker brunst, sjukdom eller förändrat beteende hos djuren.</li>
 <li><b>Prognoser.</b> Modeller som förutsäger skörd, sjukdomstryck eller hur fort marken torkar, utifrån väder och tidigare säsonger.</li>
 </ul>"""),
+("verktyg", "Svenska AI-verktyg för lantbrukare", """
+<dl>
+<dt>Agda</dt><dd>En svensk AI-assistent från GreenAdvisor. Du ställer frågor på vanlig svenska om odling, ekonomi och maskiner, och kan koppla in egna dokument som avräkningar. Gratis att börja använda.</dd>
+<dt>FarmToolbox.ai</dt><dd>En samling små webbverktyg byggda av en svensk lantbrukare, där vissa delar använder AI, till exempel för att analysera hur effektivt ett fält går att köra.</dd>
+<dt>Allmänna assistenter som ChatGPT, Claude och Gemini</dt><dd>Bra på att förklara, skriva, räkna och sammanfatta dokument. De känner inte till din gård om du inte berättar, och kan ha fel om svenska regler.</dd>
+</dl>
+<p class="src">Källor: <a class="ul" href="https://liu.se/forskning/kunskapsnav-for-jordbrukets-digitalisering/omvarld-och-kunskap/en-digitala-radgivare-for-svenska-lantbrukare" rel="noopener">Linköpings universitet om Agda</a> · <a class="ul" href="https://liu.se/forskning/kunskapsnav-for-jordbrukets-digitalisering/omvarld-och-kunskap/digital-verktygslada-for-smartare-lantbruk" rel="noopener">Linköpings universitet om FarmToolbox.ai</a>.</p>"""),
+("prova", "Fem saker att prova redan i dag", """
+<ul class="dots">
+<li><b>Sammanfatta villkor.</b> Klistra in texten om ett stöd och be om en checklista. Kontrollera den mot originalet.</li>
+<li><b>Förstå en manual.</b> Fråga vad en felkod betyder och vilken sida det står på.</li>
+<li><b>Räkna om.</b> Givor, doser per hektar och utsädesmängd. Be om uträkningen, inte bara svaret.</li>
+<li><b>Jämför offerter.</b> Be om en tabell med vad som ingår och vad som saknas.</li>
+<li><b>Planera veckan.</b> Beskriv fält, väder och maskiner och be om ett förslag att utgå från.</li>
+</ul>
+<p>Lita aldrig på AI för preparatdoser, karenstider eller stödregler utan att läsa etiketten eller myndighetens sida.</p>"""),
 ("bevattning", "AI och bevattning", """
 <p>Bevattning är ett område där prognoser kan göra stor nytta. Om en modell vet hur fort just ditt fält brukar torka vid en viss temperatur och vind, kan den föreslå när nästa giva behövs flera dagar i förväg. Kombinerat med hur mycket vatten som finns kvar i <a class="ul" href="../bevattningsdamm/">bevattningsdammen</a> går det att planera hela säsongen.</p>
 <p>Men en sådan modell behöver data att lära sig av: markfukt, väder och bevattning från samma fält under flera säsonger. Utan mätningarna finns inget att räkna på.</p>"""),
@@ -258,8 +274,9 @@ SIDOR = [
 "faq": [
 ("Vad är AI i lantbruket?", "Oftast maskininlärning: program som hittar mönster i data från sensorer, bilder och väder för att göra prognoser eller känna igen ogräs, sjukdomar och djurbeteende."),
 ("Vad är skillnaden mellan precisionsodling och AI?", "Precisionsodling betyder att anpassa insatserna efter variationer inom fältet. AI är ett av verktygen som kan användas för det, till exempel för att tolka satellitbilder."),
+("Vilka AI-verktyg finns för svenska lantbrukare?", "Till exempel AI-assistenten Agda och verktygslådan FarmToolbox.ai. Allmänna assistenter som ChatGPT, Claude och Gemini fungerar också, men kan ha fel om svenska regler."),
 ("Kan AI hjälpa till med bevattning?", "Ja, främst med prognoser för när marken blir för torr. Men det kräver mätdata från fältet under flera säsonger. Börja med markfuktsensorer och koll på vattenkällan."),
 ],
-"more": ["iot-lantbruk", "sensorstyrd-bevattning", "markfuktsensor"],
+"more": ["smart-lantbruk", "app-lantbruk", "precisionsodling"],
 },
 ]

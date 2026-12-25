@@ -1,0 +1,20 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Konststudio</title>
+<style>body{margin:0;background:#69a644;font:12px system-ui;color:#fff}#out{display:flex;flex-wrap:wrap;gap:16px;padding:16px;align-items:flex-end}figure{margin:0;text-align:center}canvas{image-rendering:pixelated;display:block}</style></head>
+<body><div id="out"></div>
+<script type="module">
+// Contact sheet for art. studio.html?m=vehicles&scale=4&f=tractor   (m = module in ../js/gfx, f = name filter)
+const q = new URLSearchParams(location.search);
+const mod = await import(`../js/gfx/${q.get('m') || 'demo'}.js`);
+const scale = +(q.get('scale') || 4);
+const { drawSprite, makeCanvas } = await import('../js/gfx/px.js');
+if (q.get('bg')) document.body.style.background = '#' + q.get('bg');
+// every art module exports catalog(): [{ name, sprite }]
+for (const { name, sprite } of await mod.catalog()) {
+  if (q.get('f') && !name.includes(q.get('f'))) continue;
+  const pad = 6, c = makeCanvas(sprite.img.width + pad * 2, sprite.img.height + pad * 2);
+  drawSprite(c.getContext('2d'), sprite, sprite.ox + pad, sprite.oy + pad);
+  c.style.width = c.width * scale + 'px';
+  const f = document.createElement('figure'); f.append(c, name); document.getElementById('out').append(f);
+}
+document.body.dataset.done = '1';
+</script></body></html>

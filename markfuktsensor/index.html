@@ -7,6 +7,7 @@
 <meta name="description" content="Allt om markfuktsensorer för bevattning: kapacitiva givare, tensiometrar och TDR. Var och hur djupt de ska sitta, och hur du sätter gränsen för bevattning.">
 <link rel="canonical" href="https://limna.se/markfuktsensor/">
 <link rel="alternate" hreflang="sv" href="https://limna.se/markfuktsensor/">
+<link rel="alternate" hreflang="en" href="https://limna.se/en/soil-moisture-sensors/">
 <link rel="alternate" hreflang="x-default" href="https://limna.se/markfuktsensor/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#F2EFE7">
@@ -192,7 +193,7 @@ h1 .soft{color:var(--muted)}
 
 .more{padding-block:clamp(48px,7vw,96px)}
 .more h2{grid-column:1 / 13;font-size:15px;font-weight:400;color:var(--muted);letter-spacing:.02em;margin-bottom:12px}
-.more ul{grid-column:1 / 13;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(12px,2vw,28px)}
+.more ul{grid-column:1 / 13;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px clamp(12px,2vw,28px)}
 .more li{border-top:1px solid var(--line)}
 .more a{display:block;padding:18px 0 4px;text-decoration:none}
 .more a b{display:block;font-weight:400;font-size:clamp(24px,2.3vw,32px);line-height:1.1;letter-spacing:-.02em}
@@ -230,6 +231,7 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){
   .ln>span,.rise{transition:none!important;transform:none!important;opacity:1!important}
 }
+.top .r{display:flex;gap:clamp(18px,2.4vw,32px);align-items:center}
 
 .body dl.faq dt{font-size:clamp(20px,1.7vw,24px);line-height:1.25;letter-spacing:-.01em}
 .body .src{font-size:15px;color:var(--muted);margin-top:22px;max-width:34em}
@@ -240,6 +242,16 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
 .hub b{font-weight:400;font-size:clamp(26px,2.6vw,40px);letter-spacing:-.025em;line-height:1.1}
 .hub span.d{color:var(--ink-2)}
 .hub .arrow{font-size:20px}
+.hub h2{grid-column:1 / 13;font-size:15px;font-weight:400;color:var(--muted);letter-spacing:.02em;margin:clamp(36px,5vw,72px) 0 12px;scroll-margin-top:24px}
+.hub h2:first-child{margin-top:0}
+.body .av{font-size:15px;color:var(--muted);margin:0 0 28px}
+.tabell{overflow-x:auto;margin-top:24px}
+.tabell table{border-collapse:collapse;width:100%;font-size:17px;line-height:1.4;font-variant-numeric:tabular-nums}
+.tabell th{text-align:left;font-weight:400;font-size:15px;color:var(--muted);padding:0 16px 10px 0}
+.tabell td{border-top:1px solid var(--line);padding:12px 16px 12px 0;vertical-align:top}
+.tabell tr:last-child td{border-bottom:1px solid var(--line)}
+.tabell + p{margin-top:24px}
+.body .calc-ut p{margin:0}
 .hub a:hover .arrow{transform:translateX(6px)}
 .hub a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em}
 .calc{display:grid;gap:0;max-width:34em;margin-top:8px}
@@ -255,12 +267,13 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
 @media (max-width:560px){.calc label{grid-template-columns:1fr 7em 2em}}
 @media (max-width:560px){h1{font-size:clamp(34px,11vw,52px)}}
 @media (max-width:900px){.hub a{grid-template-columns:1fr auto}.hub span.d{grid-column:1 / 2}}
+.top .r{display:flex;gap:clamp(18px,2.4vw,32px);align-items:center}
 </style>
 </head>
 <body>
 <header class="wrap top">
   <a class="mark" href="../" aria-label="Limna, till startsidan"><i class="ic" aria-hidden="true"></i><i class="wm" aria-hidden="true"></i></a>
-  <a class="ul" href="../guider/">Alla guider</a>
+  <div class="r"><a class="ul" href="../guider/">Alla guider</a><a class="ul" href="../en/soil-moisture-sensors/" hreflang="en" lang="en">English</a></div>
 </header>
 
 <main>
@@ -276,6 +289,7 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
     <div class="wrap grid art">
       <nav class="toc" aria-label="Innehåll"><h2>På den här sidan</h2><ol><li><a href="#vad-mater">Vad mäter en markfuktsensor?</a></li><li><a href="#typer">Vanliga typer av markfuktsensorer</a></li><li><a href="#placering">Var ska sensorn sitta?</a></li><li><a href="#gransvarde">När ska du börja bevattna?</a></li><li><a href="#data">Från sensor till mobilen</a></li><li><a href="#fragor">Vanliga frågor</a></li></ol></nav>
       <div class="body">
+      <p class="av">Skriven av Limna-teamet på LTH. Uppdaterad 9 december 2026.</p>
       <section id="vad-mater" aria-labelledby="h-vad-mater"><h2 id="h-vad-mater">Vad mäter en markfuktsensor?</h2>
 
 <p>Markfuktsensorer, även kallade fuktgivare eller jordfuktighetssensorer, mäter antingen <b>hur mycket vatten</b> som finns i jorden eller <b>hur hårt jorden håller fast vattnet</b>. Det första anges som volymprocent vatten. Det andra kallas vattenpotential eller marktension och anges i kilopascal (kPa) eller centibar.</p>
@@ -314,7 +328,7 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
 
   <section class="wrap grid more" aria-labelledby="h-more">
     <h2 id="h-more">Läs mer</h2>
-    <ul><li><a href="../sensorstyrd-bevattning/"><b>Sensorstyrd bevattning</b><span>Bevattna efter mätvärden från fält och damm, inte efter schema</span></a></li><li><a href="../iot-lantbruk/"><b>IoT i lantbruket</b><span>Uppkopplade sensorer på gården och vad du ska tänka på</span></a></li><li><a href="../nar-ska-man-bevattna/"><b>När ska man bevattna?</b><span>Bevattningsbehov, givor i millimeter och vad det kostar i dammen</span></a></li></ul>
+    <ul><li><a href="../sensorstyrd-bevattning/"><b>Sensorstyrd bevattning</b><span>Bevattna efter mätvärden från fält och damm, inte efter schema</span></a></li><li><a href="../iot-lantbruk/"><b>IoT i lantbruket</b><span>Uppkopplade sensorer på gården och vad du ska tänka på</span></a></li><li><a href="../nar-ska-man-bevattna/"><b>När ska man bevattna?</b><span>Bevattningsbehov, givor i millimeter och vad det kostar i dammen</span></a></li><li><a href="../kartor-lantbruk/"><b>Kartor för lantbrukare</b><span>Jordart, lerhalt, markfukt och grundvatten, gratis</span></a></li><li><a href="../smart-bevattning/"><b>Smart bevattning</b><span>Markfuktsensorer, väder och data i lantbruket</span></a></li><li><a href="../bevattning-potatis/"><b>Bevattning av potatis</b><span>Hur mycket, när i säsongen och varför jämn fukt är viktigast</span></a></li></ul>
   </section>
 
   <section class="wrap grid end" aria-labelledby="h-end">
@@ -332,11 +346,16 @@ footer{padding:18px 0 22px;border-top:1px solid var(--line)}
     <nav aria-label="Sidfot">
       <a class="ul" href="../">Startsidan</a>
       <a class="ul" href="../guider/">Guider</a>
+      <a class="ul" href="../smart-lantbruk/">Smart lantbruk</a>
+      <a class="ul" href="../ai-lantbruk/">AI i lantbruket</a>
+      <a class="ul" href="../app-lantbruk/">Appar</a>
+      <a class="ul" href="../smart-bevattning/">Smart bevattning</a>
       <a class="ul" href="../app/">Demo-app</a>
       <a class="ul" href="../dagbok/">Dagboken</a>
       <a class="ul" href="https://www.linkedin.com/company/limnaa" target="_blank" rel="noopener">LinkedIn</a>
       <a class="ul" href="../integritet.html">Integritetspolicy</a>
       <a class="ul" href="../villkor.html">Användarvillkor</a>
+      <a class="ul" href="../en/" hreflang="en" lang="en">English</a>
     </nav>
     <span>© 2026 Limna</span>
   </div>
