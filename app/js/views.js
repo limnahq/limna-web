@@ -503,10 +503,9 @@ function placeCard(s, w, ui) {
       : `${esc(w.name)} ligger ${fmt0(w.place.distanceM)} m från kanten av <b>${esc(f.name)}</b>, det närmaste fältet.`;
   const intro = `<p class="card__line">${text}</p>
     ${f ? `<p><a class="btn btn--ghost" href="#/aker/${f.id}">Visa ${esc(f.name)} ${icon('chevron')}</a></p>` : ''}`;
-  if (s.fields.length && Array.isArray(w.location) && s.config.farm.location) {
-    return farmMap(s, { ...ui, mapSelected: w.kind === 'pond' ? 'pond' : w.id }, { title: 'Var den ligger', intro, info: false });
-  }
-  return `<section class="card card--span"><header class="card__head"><h2>${icon('map')}Var den ligger</h2></header>${intro}</section>`;
+  const map = Array.isArray(w.location)
+    ? farmMap(s, { ...ui, mapSelected: w.kind === 'pond' ? 'pond' : w.id }, { title: 'Var den ligger', intro, info: false }) : '';
+  return map || `<section class="card card--span"><header class="card__head"><h2>${icon('map')}Var den ligger</h2></header>${intro}</section>`;
 }
 
 function wellSection(w) {

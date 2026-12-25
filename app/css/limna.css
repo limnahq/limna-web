@@ -740,9 +740,6 @@ details.behind--card summary { min-height: 30px; }
 }
 .farmmap svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .farmmap svg:active { cursor: grabbing; }
-.map-road { fill: none; stroke: #b9ad8d; stroke-width: 7; stroke-linecap: round; }
-.map-track { fill: none; stroke: #a89f80; stroke-width: 4; stroke-linecap: round; }
-.map-track--thin { stroke-width: 2.500; stroke: #8f8a66; opacity: 0.8; stroke-linejoin: round; }
 .map-field, .map-pond { cursor: pointer; outline: none; }
 .map-edge { fill: none; stroke: rgba(255, 255, 255, 0.45); stroke-width: 1.200; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .map-field:hover .map-edge, .map-pond:hover .map-edge { stroke: #fff; stroke-width: 2; }
@@ -1081,7 +1078,7 @@ span.ob-mapbtn, .ob-mapbtn:disabled { color: var(--ink-2); font-weight: 500; poi
 .is-embedded .acctbtn{display:none}
 .is-embedded .view{transition:opacity .26s ease}
 .is-embedded .view.is-leaving{opacity:0}
-.is-embedded :is(.mapcard .seg, .farmmap__tools, .farmmap__scale, .farmmap__note, .mapinfo--empty, .mapinfo .muted){display:none}
-.is-embedded .farmmap{height:330px;aspect-ratio:auto}
-.is-embedded .map-lbl__name{font-size:10.5px}
-.is-embedded .map-lbl__val{font-size:9.5px}
+.is-embedded :is(.farmmap__tools, .farmmap__scale, .mapinfo--empty, .mapinfo .muted){display:none}
+.is-embedded .farmmap{height:330px}
+.is-embedded .mapcard:has(.mapinfo--empty) .farmmap{height:510px}
+.is-embedded .farmmap__note{font-size:11px;right:6px;bottom:6px}

@@ -9,6 +9,7 @@ import { chooseSoil } from './soil.js';
 import { M3_PER_MM_HA } from './calc.js';
 import { clearCharts, mountCharts } from './charts.js';
 import { mountMap } from './map.js';
+import { phoneFarm } from './showcase.js';
 import { weatherState, refreshWeather, dailySummary, placeName, refreshPlace } from './weather.js';
 import { apiState, startBuoy, syncLog, pushChanges, setApiUrl, setApiKey, fetchBlocks, login, register, verifyEmail, resendVerify, logout, account, fetchFarm, saveFarm,
   acceptTerms, changePassword, forgotPassword, resetPassword, exportAccount, deleteAccount, refreshAccount } from './api.js';
@@ -716,8 +717,7 @@ async function connect() {
 // --- The phone on limna.se's front page ----------------------------------------
 // Nobody can tap in there, so it shows what the app does by itself: the fields and how dry
 // they are, the advice for one of them, tonight's plan and the water that is left. Once
-// through each time it comes into view, then it rests on the map. The drawn map, because the
-// satellite pictures would send every visitor's address to Esri.
+// through each time it comes into view, then it rests on the map.
 function showcase() {
   const pick = lastSnapshot.fields.find((f) => f.status === 'bad') ?? lastSnapshot.fields[0];
   const steps = [['aker', null], ['aker', pick.id], ['oversikt', null], ['vatten', null], ['aker', pick.id]];
@@ -746,7 +746,7 @@ function showcase() {
   }, { threshold: 0.4 }).observe(document.getElementById('nav'));
 }
 
-if (EMBEDDED) ui.mapView = 'drawn';
+if (EMBEDDED) state.config = phoneFarm(state.config);
 render({ keepScroll: false });
 if (EMBEDDED) showcase();
 connect();

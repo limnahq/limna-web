@@ -9,7 +9,7 @@ const SHELL = [
   './', 'index.html', 'css/limna.css', 'icon.svg', 'manifest.webmanifest',
   'js/app.js', 'js/views.js', 'js/model.js', 'js/calc.js', 'js/sim.js', 'js/crops.js',
   'js/defaults.js', 'js/store.js', 'js/charts.js', 'js/map.js', 'js/weather.js', 'js/api.js', 'js/icons.js', 'js/util.js',
-  'js/onboard.js', 'js/patch.js', 'js/soil.js', 'js/edge.js', 'js/water.js', 'js/waterart.js',
+  'js/onboard.js', 'js/patch.js', 'js/soil.js', 'js/edge.js', 'js/water.js', 'js/waterart.js', 'js/showcase.js',
   '../fonts/albert-latin.woff2', '../fonts/albert-latin-ext.woff2', '../img/limna-ikon.png', '../img/limna-ord.png',
 ];
 
