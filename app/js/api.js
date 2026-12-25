@@ -13,6 +13,8 @@
 // simulated readings and everything kept in this browser. The old shared key
 // still works for us and is sent the same way when there is no login.
 
+import { EMBEDDED } from './util.js';
+
 const URL_KEY = 'limna.api.url';
 const KEY_KEY = 'limna.api.key';
 const SESSION_KEY = 'limna.api.session';   // { token, email, farmId, buoys }
@@ -45,6 +47,7 @@ let lastTry = 0;
 let queue = Promise.resolve();           // writes go out one at a time, in order
 
 function readUrl() {
+  if (EMBEDDED) return ''; // the phone on the front page: no server, no login, only the made-up farm
   try {
     const saved = localStorage.getItem(URL_KEY);
     if (saved !== null) return saved;
@@ -56,6 +59,7 @@ function readUrl() {
 }
 
 function readKey() {
+  if (EMBEDDED) return '';
   try {
     return localStorage.getItem(KEY_KEY) || '';
   } catch {
@@ -64,6 +68,7 @@ function readKey() {
 }
 
 function readSession() {
+  if (EMBEDDED) return null;
   try {
     const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
     return s && typeof s.token === 'string' && typeof s.farmId === 'string' ? s : null;

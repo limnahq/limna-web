@@ -1074,3 +1074,14 @@ span.ob-mapbtn, .ob-mapbtn:disabled { color: var(--ink-2); font-weight: 500; poi
 .watertile--warn .wart__water { fill: #4f978d; }
 .watertile--bad .wart__water { fill: #6aa79e; }
 .grid .mapcard { grid-column: 1 / -1; margin-bottom: 0; }
+
+/* inside the phone on the front page: no scrollbar, no login, and a soft change between the views */
+.is-embedded{scrollbar-width:none}
+.is-embedded::-webkit-scrollbar{display:none}
+.is-embedded .acctbtn{display:none}
+.is-embedded .view{transition:opacity .26s ease}
+.is-embedded .view.is-leaving{opacity:0}
+.is-embedded :is(.mapcard .seg, .farmmap__tools, .farmmap__scale, .farmmap__note, .mapinfo--empty, .mapinfo .muted){display:none}
+.is-embedded .farmmap{height:330px;aspect-ratio:auto}
+.is-embedded .map-lbl__name{font-size:10.5px}
+.is-embedded .map-lbl__val{font-size:9.5px}

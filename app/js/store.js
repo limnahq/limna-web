@@ -3,6 +3,7 @@
 
 import { DEFAULT_CONFIG, DEFAULT_DEMO, SCENARIOS } from './defaults.js';
 import { normalizeSoil } from './soil.js';
+import { EMBEDDED } from './util.js';
 
 const KEY = 'limna.demo.v1';
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -20,6 +21,7 @@ export function freshState() {
 }
 
 export function loadState() {
+  if (EMBEDDED) return freshState(); // the phone on the front page always shows the made-up farm
   try {
     return fromSaved(JSON.parse(localStorage.getItem(KEY) || 'null'));
   } catch {
@@ -59,6 +61,7 @@ export function fromSaved(saved) {
 }
 
 export function saveState(state) {
+  if (EMBEDDED) return;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {

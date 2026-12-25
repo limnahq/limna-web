@@ -2,7 +2,7 @@
 // Network first, so a new version always wins when there is a connection;
 // the cached copy is only used when the network does not answer.
 
-const CACHE = 'limna-v19';
+const CACHE = 'limna-v20';
 // Satellite tiles are not kept here: Esri's World Imagery layer is not licensed for offline
 // copies. The browser's normal cache still follows Esri's own headers.
 const SHELL = [

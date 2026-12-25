@@ -12,15 +12,13 @@
 // parseSmhi() and dailySummary() are pure, so they can be tested without a network.
 
 import { et0Hargreaves } from './sim.js';
+import { EMBEDDED } from './util.js';
 
 const API = 'https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point';
 const CACHE_KEY = 'limna.weather.v1';
 const MAX_AGE_MS = 30 * 60000; // SMHI updates the forecast about once an hour
 const TZ = 'Europe/Stockholm';
 const HOUR = 3600000;
-// Shown inside the phone on limna.se's front page: the visitor has not opened the app,
-// so nothing is kept in their browser (lagen om elektronisk kommunikation 9 kap. 28 §).
-const EMBEDDED = typeof window !== 'undefined' && (() => { try { return window.self !== window.top; } catch { return true; } })();
 
 // SMHI's weather symbols, 1–27.
 export const SYMBOLS = [
