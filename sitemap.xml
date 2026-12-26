@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://limna.se/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/"/>
@@ -25,7 +25,7 @@
   </url>
   <url>
     <loc>https://limna.se/ai-lantbruk/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/ai-lantbruk/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/ai-in-agriculture/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/ai-lantbruk/"/>
@@ -280,7 +280,7 @@
   </url>
   <url>
     <loc>https://limna.se/en/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/"/>
@@ -303,7 +303,7 @@
   </url>
   <url>
     <loc>https://limna.se/en/ai-in-agriculture/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <xhtml:link rel="alternate" hreflang="sv" href="https://limna.se/ai-lantbruk/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://limna.se/en/ai-in-agriculture/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://limna.se/ai-lantbruk/"/>
