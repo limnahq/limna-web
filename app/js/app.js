@@ -204,12 +204,12 @@ function onSettingChange(input) {
   if (soilPick) state.config.fields[+soilPick[1]].soil = chooseSoil(state.config.fields[+soilPick[1]].soil, value);
   else setPath(state.config, path, value);
 
-  // Keep the pond geometry possible, and give a new crop its usual yield.
+  // Keep the pond geometry possible, and give a new crop its usual yield and sowing date.
   const pond = state.config.pond;
   if (pond.aMax < pond.a0) pond.aMax = pond.a0;
   if (pond.hMin >= pond.depth) pond.hMin = Math.max(0, Math.round((pond.depth - 0.1) * 100) / 100);
   const crop = path.match(/^fields\.(\d+)\.crop$/);
-  if (crop) state.config.fields[+crop[1]].yieldTHa = CROPS[value].yieldTHa;
+  if (crop) Object.assign(state.config.fields[+crop[1]], { yieldTHa: CROPS[value].yieldTHa, sowDate: onboard.seasonDate(value) });
   commit({ inPlace: true });
 }
 

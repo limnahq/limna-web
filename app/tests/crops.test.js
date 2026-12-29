@@ -1,14 +1,15 @@
-import { CROPS, CROP_GROUPS, cropChoice } from '../js/crops.js';
+import { CROPS, CROP_GROUPS, cropChoice, tonOf } from '../js/crops.js';
 import { DEFAULT_CONFIG, DEFAULT_DEMO, SCENARIOS } from '../js/defaults.js';
 import { buildSnapshot } from '../js/model.js';
 import { fromSaved } from '../js/store.js';
 import * as views from '../js/views.js';
+import { seasonDate } from '../js/onboard.js';
 
 const TODAY = '2026-12-23';
 const NOW = Date.parse('2026-12-23T12:00:00+01:00');
 const ok = (cond, what) => { if (!cond) throw new Error(what); };
 const farm = (fields) => fromSaved({ config: { ...structuredClone(DEFAULT_CONFIG), fields } }).config;
-const field = (crop, i = 0) => ({ id: `x${i}`, name: `Skifte ${i}`, areaHa: 2, crop, sowDate: '2026-05-01', soil: 'mo', yieldTHa: CROPS[crop].yieldTHa });
+const field = (crop, i = 0) => ({ id: `x${i}`, name: `Skifte ${i}`, areaHa: 2, crop, sowDate: seasonDate(crop), soil: 'mo', yieldTHa: CROPS[crop].yieldTHa });
 
 export const every_crop_can_be_picked_once = () => {
   const picked = CROP_GROUPS.flatMap((g) => g.crops);
@@ -37,4 +38,19 @@ export const every_crop_works_on_every_page = () => {
       ...s.fields.map((f) => views.fieldDetail(s, f.id))];
     for (const html of pages) ok(!/undefined|NaN|\[object/.test(html), `${scenario}: ${html.match(/.{60}(undefined|NaN|\[object).{20}/s)?.[0]}`);
   }
+};
+
+export const every_crop_grows_from_its_usual_sowing_date = () => {
+  // The app plays on 8 July. Only new potatoes are dug by then; everything else is still growing.
+  const s = buildSnapshot(farm(Object.keys(CROPS).map(field)), [], DEFAULT_DEMO, TODAY, NOW);
+  for (const f of s.fields) {
+    ok(f.kc > 0 && f.raw > 0 && f.valueKr > 0, `${f.cropId}: kc ${f.kc}, raw ${f.raw}, value ${f.valueKr}`);
+    ok(f.stage.index > 0 && (f.stage.index < 4 || f.cropId === 'farskpotatis'), `${f.cropId} is at ${f.stage.name}`);
+  }
+};
+
+export const fodder_is_counted_in_dry_matter = () => {
+  ok(tonOf('slattervall') === 'ton ts' && tonOf('potatis') === 'ton', 'wrong unit');
+  const s = buildSnapshot(farm([field('slattervall')]), [], DEFAULT_DEMO, TODAY, NOW);
+  ok(/ton ts\/ha × [\d\s]+ kr\/ton ts/.test(views.economy(s, {})), 'the economy page does not say ts');
 };
