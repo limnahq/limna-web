@@ -8,6 +8,11 @@
 // seasonEtc: typical crop water use over a whole season, mm. Used to put a
 //            short dry spell in proportion to the season when estimating yield loss.
 // yieldTHa / priceKrT: example yield and price, overridden per field and by the price source.
+// choice:  what the crop is called where it is picked, when that differs from its name.
+//
+// lok, morotter and hostraps: from FAO-56 and Swedish and Danish sources, partly our own estimates.
+// seasonEtc is their kc times ET0 in Skåne, median of 2000-2026.
+// The keys are saved in people's farms: never rename or remove one.
 
 export const CROPS = {
   potatis: {
@@ -23,18 +28,43 @@ export const CROPS = {
     rootMax: 1.5, p: 0.55, ky: 1.05, seasonEtc: 480, yieldTHa: 7.5, priceKrT: 2200, irrigated: false,
   },
   raps: {
-    name: 'Raps (vårsådd)', kc: [0.35, 1.1, 0.35], stages: [25, 35, 45, 25],
+    name: 'Raps (vårsådd)', choice: 'Vårraps', kc: [0.35, 1.1, 0.35], stages: [25, 35, 45, 25],
     rootMax: 1.0, p: 0.6, ky: 1.0, seasonEtc: 400, yieldTHa: 2.5, priceKrT: 5200, irrigated: false,
   },
   sockerbetor: {
     name: 'Sockerbetor', kc: [0.35, 1.2, 0.7], stages: [50, 40, 50, 40],
-    rootMax: 1.0, p: 0.55, ky: 1.0, seasonEtc: 550, yieldTHa: 70, priceKrT: 480, irrigated: true,
+    rootMax: 1.0, p: 0.55, ky: 1.0, seasonEtc: 550, yieldTHa: 70, priceKrT: 327, irrigated: true, // price: the contract for 2027
   },
   gronsaker: {
-    name: 'Grönsaker (morot)', kc: [0.7, 1.05, 0.95], stages: [30, 40, 60, 20],
+    name: 'Grönsaker (morot)', choice: 'Andra, räknas som morot', kc: [0.7, 1.05, 0.95], stages: [30, 40, 60, 20],
     rootMax: 0.5, p: 0.35, ky: 1.0, seasonEtc: 400, yieldTHa: 55, priceKrT: 3200, irrigated: true,
   },
+  // Sown in August. The source counts from 1 April with 10 days left of the first stage, here from sowing on 8 August.
+  // Yield: normal yield in Skåne, price from Länsstyrelsen's 2026 calculations.
+  hostraps: {
+    name: 'Höstraps', kc: [0.7, 1.1, 0.35], stages: [246, 25, 50, 25],
+    rootMax: 0.9, p: 0.55, ky: 0.95, seasonEtc: 320, yieldTHa: 3.4, priceKrT: 5000, irrigated: false,
+  },
+  // Yield: what a large farm can sell. Price: mean of what growers were paid in 2017 and 2018, the latest found
+  // Old, so the farmer's own price matters more here.
+  lok: {
+    name: 'Lök', kc: [0.7, 1.05, 0.75], stages: [15, 30, 60, 35],
+    rootMax: 0.4, p: 0.3, ky: 1.1, seasonEtc: 430, yieldTHa: 48, priceKrT: 2650, irrigated: true,
+  },
+  morotter: {
+    name: 'Morötter', kc: [0.7, 1.05, 0.95], stages: [25, 35, 55, 25],
+    rootMax: 0.6, p: 0.35, ky: 0.82, seasonEtc: 410, yieldTHa: 56, priceKrT: 6330, irrigated: true,
+  },
 };
+
+/** The crops in the order and the groups they are picked from. */
+export const CROP_GROUPS = [
+  { name: 'Potatis och betor', crops: ['potatis', 'sockerbetor'] },
+  { name: 'Grönsaker', crops: ['lok', 'morotter', 'gronsaker'] },
+  { name: 'Spannmål', crops: ['hostvete', 'varkorn'] },
+  { name: 'Oljeväxter', crops: ['hostraps', 'raps'] },
+];
+export const cropChoice = (id) => CROPS[id].choice ?? CROPS[id].name;
 
 export const STAGE_NAMES = ['Etablering', 'Tillväxt', 'Full utveckling', 'Mognad', 'Skördemogen'];
 

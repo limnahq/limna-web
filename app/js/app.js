@@ -2,7 +2,7 @@
 // from one snapshot each time something changes.
 
 import { buildSnapshot } from './model.js';
-import { loadState, saveState, freshState, fromSaved } from './store.js';
+import { loadState, saveState, saveFailed, freshState, fromSaved } from './store.js';
 import { realToday, toSeason } from './defaults.js';
 import { CROPS } from './crops.js';
 import { chooseSoil } from './soil.js';
@@ -74,13 +74,18 @@ function renderShell(snapshot, route, setHtml) {
       ${icon(n.icon)}<span>${n.route === 'konto' && !account() ? 'Logga in' : n.label}</span>${n.route === 'larm' && alarmCount ? `<span class="badge">${alarmCount}</span>` : ''}
     </a>`).join('')}`);
 
-  // Quiet when all is well: the line only shows when the buoy has gone silent.
+  // Quiet when all is well: the line only shows when something is wrong. What was not saved comes first.
   const line = document.getElementById('statusline');
   line.className = `statusline${latest.silent ? ' statusline--warn' : ''}`;
   line.hidden = !latest.silent;
   line.innerHTML = latest.silent
     ? `${icon('nosignal')}<span><b>Bojen är tyst sedan ${clock(latest.t)}.</b> Appen visar senast kända värden.</span>`
     : '';
+  if (saveFailed) {
+    line.className = 'statusline statusline--warn';
+    line.hidden = false;
+    line.innerHTML = `${icon('warn')}<span><b>Det du ändrade är inte sparat.</b> Webbläsaren har inte plats eller tillåter det inte. Det försvinner när du stänger appen, så skriv upp det.</span>`;
+  }
 }
 
 let lastSnapshot = null;

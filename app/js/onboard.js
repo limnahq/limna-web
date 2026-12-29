@@ -9,10 +9,12 @@
 //
 // The draft is kept in the browser while the guide is open, so a reload or a
 // phone call does not lose it. Saving replaces the demo farm's farm, fields and
-// pond; pump, prices and alarm limits stay as they were.
+// pond. Prices and alarm limits stay as they were; the pump goes back to the start values
+// when the farm is a new one, because the guide does not ask about it.
 
-import { CROPS, SOILS } from './crops.js';
-import { DEMO_DATE } from './defaults.js';
+import { CROPS, CROP_GROUPS, SOILS, cropChoice } from './crops.js';
+import { DEFAULT_CONFIG, DEMO_DATE } from './defaults.js';
+import { sameFarm } from './store.js';
 import { PHOTO, projector, photoBackdrop } from './map.js';
 import { SOURCES, SGU_CREDIT, soilFromSgu, mergeSoil, chooseSoil, unknownSoil, normalizeSoil } from './soil.js';
 import { icon } from './icons.js';
@@ -31,9 +33,10 @@ const STEPS = [
 const RADIUS = { plats: 400, falt: 900, damm: 700 };
 const BLOCK_RADIUS = 900;
 const SEASON_YEAR = Number(DEMO_DATE.slice(0, 4));
-// Usual sowing in southern Sweden, month-day. Höstvete is sown the autumn before.
+// Usual sowing in southern Sweden, month-day. Höstvete and höstraps are sown the autumn before.
 const SOW_DEFAULT = {
   potatis: '05-01', varkorn: '04-15', hostvete: '09-15', raps: '04-20', sockerbetor: '04-10', gronsaker: '05-10',
+  lok: '04-10', morotter: '05-10', hostraps: '08-08',
 };
 
 let ctx = null;   // { render, state, save, fetchBlocks }
@@ -364,6 +367,7 @@ function go(delta) {
 function save() {
   const state = ctx.state();
   const c = state.config;
+  const before = { farm: c.farm, fields: c.fields };
   const fields = ob.fields.map((f) => {
     const id = `f-${f.key}`.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
     return {
@@ -395,6 +399,7 @@ function save() {
     buoyId: ob.pond.buoyId.trim() || c.pond.buoyId,
     table: null,
   };
+  if (!sameFarm(before, c)) c.pump = { ...DEFAULT_CONFIG.pump };
   const ids = new Set(fields.map((f) => f.id));
   state.log = state.log.filter((e) => ids.has(e.fieldId));
   ctx.save();
@@ -613,7 +618,8 @@ function cropStep() {
       <label class="fld"><span class="fld__label">Namn</span>
         <span class="fld__in"><input type="text" data-ob="field.${i}.name" value="${esc(f.name)}"></span></label>
       <div class="fld"><span class="fld__label">Gröda</span>
-        <div class="ob-chips">${Object.entries(CROPS).map(([id, c]) => `<button type="button" class="ob-chip" data-action="ob-crop" data-index="${i}" data-value="${id}" aria-pressed="${f.crop === id}">${esc(c.name)}</button>`).join('')}</div></div>
+        <div class="form">${CROP_GROUPS.map((g) => `<div class="fld"><span class="fld__hint">${g.name}</span>
+        <div class="ob-chips" role="group" aria-label="${g.name}">${g.crops.map((id) => `<button type="button" class="ob-chip" data-action="ob-crop" data-index="${i}" data-value="${id}" aria-pressed="${f.crop === id}">${esc(cropChoice(id))}</button>`).join('')}</div></div>`).join('')}</div></div>
       ${f.crop ? `
       <label class="fld"><span class="fld__label">Sådatum</span>
         <span class="fld__in"><input type="date" data-ob="field.${i}.sowDate" value="${esc(f.sowDate)}"></span>
@@ -693,7 +699,7 @@ function doneStep() {
       <button type="button" class="linkbtn" data-action="ob-goto" data-step="3">Ändra jordart</button></div>
   </section>
   <section class="card card--demo">
-    <p class="card__line">När du sparar ersätter din gård demogården i appen. Väder och råd räknas på dina fält. Markfukten och dammens nivå är simulerade tills givarna och bojen sitter ute. Demogården kan du ta tillbaka under Mitt konto, Demoläge.</p>
+    <p class="card__line">När du sparar ersätter din gård demogården i appen. Väder och råd räknas på dina fält. Markfukten och dammens nivå är simulerade tills givarna och bojen sitter ute. Är gården ny börjar pumpen om med appens startvärden: ställ in din under Mitt konto, Pump och priser. Demogården kan du ta tillbaka under Mitt konto, Demoläge.</p>
   </section>`;
 }
 

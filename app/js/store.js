@@ -60,11 +60,23 @@ export function fromSaved(saved) {
   return state;
 }
 
+/** True when the last save did not go through: the app must say so, or an irrigation is lost without a word. */
+export let saveFailed = false;
+
 export function saveState(state) {
   if (EMBEDDED) return;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
+    saveFailed = false;
   } catch {
     // The app still works for this visit.
+    saveFailed = true;
   }
+}
+
+/** Whether a farm put in with the guide is the one that was there before. The demo farm never is. */
+export function sameFarm(before, after) {
+  if (isDemoFarm(before)) return false;
+  const ids = new Set(before.fields.map((f) => f.id));
+  return Boolean(near(before.farm.location, after.farm.location)) || after.fields.some((f) => ids.has(f.id));
 }

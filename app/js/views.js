@@ -1,7 +1,7 @@
 // The screens. Each function takes a snapshot (see model.js) and returns HTML.
 // Nothing is calculated here: the views only choose words and layout.
 
-import { CROPS, SOILS } from './crops.js';
+import { CROPS, CROP_GROUPS, SOILS, cropChoice } from './crops.js';
 import { SCENARIOS } from './defaults.js';
 import { icon, weatherIcon } from './icons.js';
 import { chartSlot } from './charts.js';
@@ -997,6 +997,12 @@ const select = (label, path, value, options) => `<label class="fld">
     .map(([v, name]) => `<option value="${v}"${v === value ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select></span>
 </label>`;
 
+const cropSelect = (path, value) => `<label class="fld">
+  <span class="fld__label">Gröda</span>
+  <span class="fld__in"><select data-path="${path}">${CROP_GROUPS.map((g) => `<optgroup label="${g.name}">${g.crops
+    .map((id) => `<option value="${id}"${id === value ? ' selected' : ''}>${esc(cropChoice(id))}</option>`).join('')}</optgroup>`).join('')}</select></span>
+</label>`;
+
 function apiPill(api) {
   if (api.status === 'online') return pill('ok', 'Ansluten');
   if (api.status === 'off') return '<span class="tag">Av</span>';
@@ -1156,7 +1162,6 @@ const fold = (title, body, extra = '') => `<details class="card fold">
 
 export function settings(s, demo, api = { status: 'off', url: '' }, login = { busy: false, message: '' }) {
   const c = s.config;
-  const cropOptions = Object.entries(CROPS).map(([id, crop]) => [id, crop.name]);
   const soilOptions = Object.entries(SOILS).map(([id, soil]) => [id, soil.name]);
 
   const demoBody = `
@@ -1214,7 +1219,7 @@ export function settings(s, demo, api = { status: 'off', url: '' }, login = { bu
         <div class="form">
           ${text('Namn', `fields.${i}.name`, f.name)}
           ${num('Areal', `fields.${i}.areaHa`, f.areaHa, 'ha')}
-          ${select('Gröda', `fields.${i}.crop`, f.crop, cropOptions)}
+          ${cropSelect(`fields.${i}.crop`, f.crop)}
           ${text('Sådatum', `fields.${i}.sowDate`, f.sowDate, 'date')}
           ${select('Jordart', `fields.${i}.soil`, f.soil.class, soilOptions)}
           <p class="hint">${esc(soilText(f.soil))}.${f.soil.source === 'default' ? ' Välj rätt jordart när du vet.' : ''}</p>

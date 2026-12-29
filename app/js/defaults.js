@@ -100,7 +100,7 @@ export const SCENARIOS = {
     forecastWind: [3, 4, 3, 5, 4, 6, 5, 4],
     doFactor: 0.86,
     inflowScale: 1,
-    dryness: { gronsaker: 1.12, potatis: 0.88, sockerbetor: 0.3, varkorn: 0.45, hostvete: 0.45, raps: 0.45 },
+    dryness: { gronsaker: 1.12, potatis: 0.88, sockerbetor: 0.3, varkorn: 0.45, hostvete: 0.45, raps: 0.45, hostraps: 0.45, lok: 1.12, morotter: 1.12 },
   },
   regn: {
     name: 'Regn på väg',
@@ -112,7 +112,7 @@ export const SCENARIOS = {
     forecastWind: [5, 9, 7, 4, 3, 3, 4, 4],
     doFactor: 0.88,
     inflowScale: 1,
-    dryness: { gronsaker: 1.04, potatis: 0.92, sockerbetor: 0.6, varkorn: 0.5, hostvete: 0.5, raps: 0.5 },
+    dryness: { gronsaker: 1.04, potatis: 0.92, sockerbetor: 0.6, varkorn: 0.5, hostvete: 0.5, raps: 0.5, hostraps: 0.5, lok: 1.04, morotter: 1.04 },
   },
   brist: {
     name: 'Vattenbrist',
@@ -124,7 +124,7 @@ export const SCENARIOS = {
     forecastWind: [3, 3, 4, 4, 5, 6, 4, 4],
     doFactor: 0.5,
     inflowScale: 0.3,
-    dryness: { gronsaker: 1.25, potatis: 1.15, sockerbetor: 1.02, varkorn: 0.97, hostvete: 0.97, raps: 0.97 },
+    dryness: { gronsaker: 1.25, potatis: 1.15, sockerbetor: 1.02, varkorn: 0.97, hostvete: 0.97, raps: 0.97, hostraps: 0.97, lok: 1.25, morotter: 1.25 },
   },
   lugnt: {
     name: 'Allt lugnt',
@@ -136,7 +136,7 @@ export const SCENARIOS = {
     forecastWind: [4, 5, 3, 6, 4, 3, 4, 4],
     doFactor: 0.9,
     inflowScale: 1.6,
-    dryness: { gronsaker: 0.12, potatis: 0.2, sockerbetor: 0.25, varkorn: 0.2, hostvete: 0.2, raps: 0.2 },
+    dryness: { gronsaker: 0.12, potatis: 0.2, sockerbetor: 0.25, varkorn: 0.2, hostvete: 0.2, raps: 0.2, hostraps: 0.2, lok: 0.12, morotter: 0.12 },
   },
 };
 
