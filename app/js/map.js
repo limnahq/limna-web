@@ -421,18 +421,24 @@ export function mountMap(root, onSelect, onView) {
   const height = box.clientHeight;
   if (!width || !height) return;
 
-  // The widest view: the farm, grown to the shape of the box.
-  const grow = Math.max((width / height) / (ww / wh), 1);
-  const base = { w: ww * grow, h: (ww * grow * height) / width };
-  if (base.h < wh) {
-    base.h = wh;
-    base.w = (wh * width) / height;
-  }
-  base.x = wx + ww / 2 - base.w / 2;
-  base.y = wy + wh / 2 - base.h / 2;
+  // On phones and tablets the buttons and the photo's source would cover fields, so the farm is
+  // fitted between them.
+  const narrow = width < 840 && box.closest('.mapcard');
+  const covered = (sel) => (narrow && box.querySelector(sel)?.offsetHeight) || 0;
+  const tools = covered('.farmmap__tools');
+  const note = covered('.farmmap__note');
+  const top = tools ? tools + 8 : 0;
+  const bottom = tools ? note + 8 : 0;   // no buttons: the still in the front page's phone
+
+  // The first view: the whole farm, in metres per pixel, grown to the shape of the box.
+  const scale = Math.max(ww / width, wh / (height - top - bottom));
+  const home = { cx: wx + ww / 2, cy: wy + wh / 2 + ((bottom - top) / 2) * scale };
+  const base = { w: width * scale, h: height * scale };
+  base.x = home.cx - base.w / 2;
+  base.y = home.cy - base.h / 2;
 
   if (view.key !== box.dataset.key) {
-    Object.assign(view, { key: box.dataset.key, zoom: 1, cx: wx + ww / 2, cy: wy + wh / 2 });
+    Object.assign(view, { key: box.dataset.key, zoom: 1, ...home });
   }
 
   // A satellite map can be zoomed out to all of Sweden and panned anywhere; tiles
@@ -474,7 +480,7 @@ export function mountMap(root, onSelect, onView) {
       el.classList.toggle('is-compact', fitPx < Number(el.dataset.name) + 12);
       el.classList.toggle('is-hidden', fitPx < 38);
     }
-    const metres = SCALE_STEPS.find((m) => m / k >= 56) || SCALE_STEPS.at(-1);
+    const metres = SCALE_STEPS.find((m) => m / k >= (narrow ? 36 : 56)) || SCALE_STEPS.at(-1);
     scaleBar.style.width = `${Math.round(metres / k)}px`;
     scaleText.textContent = metres >= 1000 ? `${metres / 1000} km` : `${metres} m`;
   };
@@ -555,7 +561,7 @@ export function mountMap(root, onSelect, onView) {
   box.querySelectorAll('[data-map-zoom]').forEach((button) => {
     button.onclick = () => {
       if (button.dataset.mapZoom === 'reset') {
-        Object.assign(view, { zoom: 1, cx: wx + ww / 2, cy: wy + wh / 2 });
+        Object.assign(view, { zoom: 1, ...home });
         apply();
       } else {
         const step = free ? 2 : 1.6;
