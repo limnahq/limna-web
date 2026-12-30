@@ -81,6 +81,7 @@ PAR = [
     ('data-src="film/introfilm-svenska.mp4"', 'data-src="film/introfilm-engelska.mp4"'),
     ('<button class="f-close" type="button" autofocus>Stäng</button>', '<button class="f-close" type="button" autofocus>Close</button>'),
     ('Delar av filmen är gjorda med AI, bland annat berättarrösten. Fälten, dammen och siffrorna under säsongen är påhittade exempel. <span>Traktorer: ”Aankomst van tractors” (1932), Polygoon Hollands Nieuws / Beeld en Geluid, via Open Beelden. ”Beet labor film 1” (1924), Great Western Sugar, via Wikimedia Commons. ”Video Codec Test tractor”, via Wikimedia Commons, CC0. Skåne: innehåller modifierade Copernicus Sentinel-data 2017 och 2018. Fältbilder: Canterbury, Nya Zeeland, från ', 'Parts of the film were made with AI, including the narration. The fields, the pond and the figures for the season are made-up examples. <span>Tractors: “Aankomst van tractors” (1932), Polygoon Hollands Nieuws / Beeld en Geluid, via Open Beelden. “Beet labor film 1” (1924), Great Western Sugar, via Wikimedia Commons. “Video Codec Test tractor”, via Wikimedia Commons, CC0. Skåne: contains modified Copernicus Sentinel data 2017 and 2018. Field images: Canterbury, New Zealand, sourced from '),
+    ('<a href="film/">Filmen på egen sida</a>', '<a href="film/">The film on its own page</a>'),
     ('</a>, licensgivare Environment Canterbury, <a href="https://creativecommons.org/licenses/by/4.0/deed.sv"', '</a>, licensor Environment Canterbury, <a href="https://creativecommons.org/licenses/by/4.0/"'),
     ('CC BY 4.0</a>, färgjusterade.', 'CC BY 4.0</a>, colour-adjusted.'),
     ('<section class="filmdel" id="film" aria-label="Filmen om Limna"', '<section class="filmdel" id="film" aria-label="The film about Limna"'),
@@ -94,6 +95,7 @@ PAR = [
     ('aria-label="Spelet Sista droppen"', 'aria-label="The game Sista droppen"'),
     ('>Öppna på egen sida</a><button type="button" autofocus>Stäng</button>', '>Open on its own page</a><button type="button" autofocus>Close</button>'),
     ('style="align-self:flex-start">Spela Sista droppen</a>', 'style="align-self:flex-start">Play Sista droppen (in Swedish)</a>'),
+    ('<a class="ul" href="film/">Filmen</a>', '<a class="ul" href="film/">The film</a>'),
     ('<a class="ul" href="spel/">Spelet</a>', '<a class="ul" href="spel/">The game (Swedish)</a>'),
 
     # ------------------------------------------------------------ app
@@ -440,6 +442,8 @@ JURIDIK = {"integritet.html": "privacy.html", "villkor.html": "terms.html"}
 def peka(u):
     if u in JURIDIK:
         return JURIDIK[u]
+    if u == "film/":  # filmens sida finns på engelska (en/film/), filmfilerna ligger kvar i film/
+        return u
     if u.startswith(INTE):
         return u
     m = re.match(r"([\w-]+)/(.*)$", u)
