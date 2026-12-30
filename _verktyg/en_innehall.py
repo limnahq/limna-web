@@ -60,7 +60,7 @@ SIDOR = [
 {
 "slug": "markfuktsensor",
 "title": "Soil moisture sensors: types, placement and thresholds | Limna",
-"desc": "Soil moisture sensors for irrigation: capacitive probes, tensiometers and TDR. Where and how deep they should go, and how to set the threshold for irrigating.",
+"desc": "Soil moisture sensors for irrigation: capacitive probes, tensiometers and TDR. Where and how deep they go, and how to set the threshold for irrigating.",
 "og_title": "Soil moisture sensors for irrigation",
 "og_desc": "Which types there are, where they should go and how to read the values.",
 "h1": ("The soil moisture sensor,", "and what it tells you."),
@@ -108,7 +108,7 @@ SIDOR = [
 {
 "slug": "nar-ska-man-bevattna",
 "title": "When should you irrigate? Water needs and applications in mm | Limna",
-"desc": "How to work out irrigation needs: millimetres, cubic metres and hectares, how large an application should be and how many applications the pond is good for. With worked examples.",
+"desc": "How to work out irrigation needs in millimetres, cubic metres and hectares, how large an application should be and how long the pond lasts. With examples.",
 "og_title": "When should you irrigate?",
 "og_desc": "Irrigation needs, applications in millimetres and what they cost in the pond. With worked examples.",
 "h1": ("When should", "you irrigate?"),
