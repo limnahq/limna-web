@@ -40,7 +40,7 @@ SV = dict(
     knapp="Var med",
     fot="Ett projekt på LTH", fotlabel="Sidfot",
     lankar=[("../", "Startsidan"), ("../guider/", "Guider"), ("../app/", "Demo-app"), ("../spel/", "Spelet"), ("../dagbok/", "Dagboken"),
-            ("https://www.linkedin.com/company/limnaa", "LinkedIn"), ("../integritet.html", "Integritetspolicy"), ("../villkor.html", "Användarvillkor")],
+            ("https://www.linkedin.com/company/limnaa", "LinkedIn"), ("https://www.youtube.com/@limnase", "YouTube"), ("../integritet.html", "Integritetspolicy"), ("../villkor.html", "Användarvillkor")],
 )
 EN = dict(
     lang="en", locale="en_GB", inlang="en-GB", adress="en/film/", upp="../", hem="en/", rot="../../",
@@ -65,7 +65,7 @@ EN = dict(
     knapp="Get involved",
     fot="A project at LTH, Lund University", fotlabel="Footer",
     lankar=[("../", "Home"), ("../guides/", "Guides"), ("../../app/", "Demo app (Swedish)"), ("../../spel/", "The game (Swedish)"), ("../../dagbok/", "Diary (Swedish)"),
-            ("https://www.linkedin.com/company/limnaa", "LinkedIn"), ("../privacy.html", "Privacy policy"), ("../terms.html", "Terms of use")],
+            ("https://www.linkedin.com/company/limnaa", "LinkedIn"), ("https://www.youtube.com/@limnase", "YouTube"), ("../privacy.html", "Privacy policy"), ("../terms.html", "Terms of use")],
 )
 
 
