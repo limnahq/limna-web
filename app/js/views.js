@@ -1,7 +1,7 @@
 // The screens. Each function takes a snapshot (see model.js) and returns HTML.
 // Nothing is calculated here: the views only choose words and layout.
 
-import { CROPS, SOILS } from './crops.js';
+import { CROPS, CROP_GROUPS, SOILS, cropChoice, tonOf } from './crops.js';
 import { SCENARIOS } from './defaults.js';
 import { icon, weatherIcon } from './icons.js';
 import { chartSlot } from './charts.js';
@@ -701,7 +701,7 @@ export function fieldDetail(s, id) {
       ${facts([
         ['Gröda', esc(f.cropName)],
         ['Utvecklingsstadium', `${f.stage.name}, dag ${fmt0(f.stage.day)} av ${fmt0(f.stage.seasonDays)}`],
-        ['Sådd', dateShort(f.sowDate)],
+        [CROPS[f.cropId].perennial ? 'Räknas från' : 'Sådd', dateShort(f.sowDate)],
         ['Jordart', `${esc(f.soilText)}${f.soilOther ? `<br><span class="muted">Annan källa: ${esc(f.soilOther.text)}</span>` : ''}`],
         ['Areal', `${fmt1(f.areaHa)} ha`],
       ])}
@@ -897,7 +897,7 @@ export function economy(s, ui) {
   const points = crop ? crop.history.map((h) => ({ x: localMidnight(h.date), y: h.price })) : [];
   const priceChart = crop ? chartSlot('price', {
     height: 210,
-    unit: 'kr/ton',
+    unit: `kr/${tonOf(crop.cropId)}`,
     digits: 0,
     label: `Pris för ${crop.cropName} det senaste året. Nu ${fmt0(crop.current)} kronor per ton.`,
     series: [{ name: crop.cropName, color: TEAL, points }],
@@ -922,7 +922,7 @@ export function economy(s, ui) {
     ${e.perField.map((f) => `<section class="card">
       <header class="card__head"><h2>${esc(f.name)}</h2><span class="muted">${esc(f.cropName)}</span></header>
       <p class="big">${fmtKr(f.valueKr)}</p>
-      <p class="hint">${fmt1(f.areaHa)} ha × ${fmt1(f.yieldTHa)} ton/ha × ${fmt0(f.priceKrT)} kr/ton</p>
+      <p class="hint">${fmt1(f.areaHa)} ha × ${fmt1(f.yieldTHa)} ${tonOf(f.cropId)}/ha × ${fmt0(f.priceKrT)} kr/${tonOf(f.cropId)}</p>
       ${facts([
         ['I riskzonen utan vatten', f.riskKr >= 50 ? `<b class="risk">${fmtKr(f.riskKr)}</b>` : 'Inget'],
         ['Planerad bevattning', f.plannedM3 > 0 ? `${fmt0(f.plannedMm)} mm, ${fmtKr(f.costKr)}` : 'Ingen'],
@@ -935,7 +935,7 @@ export function economy(s, ui) {
     <section class="card card--span">
       <header class="card__head card__head--wrap"><h2>Prishistorik</h2>
         ${crop ? seg('priceCrop', crop.cropId, e.prices.map((c) => [c.cropId, c.cropName.split(' ')[0]])) : ''}</header>
-      ${crop ? `<p class="card__line">${esc(crop.cropName)} nu: <b>${fmt0(crop.current)} kr/ton</b></p>${priceChart}` : '<p class="muted">Inga grödor inlagda.</p>'}
+      ${crop ? `<p class="card__line">${esc(crop.cropName)} nu: <b>${fmt0(crop.current)} kr/${tonOf(crop.cropId)}</b></p>${priceChart}` : '<p class="muted">Inga grödor inlagda.</p>'}
     </section>
 
     <section class="card card--span">
@@ -995,6 +995,14 @@ const select = (label, path, value, options) => `<label class="fld">
   <span class="fld__label">${label}</span>
   <span class="fld__in"><select data-path="${path}">${options
     .map(([v, name]) => `<option value="${v}"${v === value ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select></span>
+</label>`;
+
+/** The crop list, in groups. `attr` says what the choice is saved as. */
+export const cropSelect = (attr, value) => `<label class="fld">
+  <span class="fld__label">Gröda</span>
+  <span class="fld__in"><select ${attr}>${value ? '' : '<option value="" disabled selected>Välj gröda</option>'}${CROP_GROUPS.map((g) => `<optgroup label="${g.name}">${g.crops
+    .map((id) => `<option value="${id}"${id === value ? ' selected' : ''}>${esc(cropChoice(id))}</option>`).join('')}</optgroup>`).join('')}</select></span>
+  ${CROPS[value]?.note ? `<span class="fld__hint">${CROPS[value].note}</span>` : ''}
 </label>`;
 
 function apiPill(api) {
@@ -1156,7 +1164,6 @@ const fold = (title, body, extra = '') => `<details class="card fold">
 
 export function settings(s, demo, api = { status: 'off', url: '' }, login = { busy: false, message: '' }) {
   const c = s.config;
-  const cropOptions = Object.entries(CROPS).map(([id, crop]) => [id, crop.name]);
   const soilOptions = Object.entries(SOILS).map(([id, soil]) => [id, soil.name]);
 
   const demoBody = `
@@ -1214,11 +1221,11 @@ export function settings(s, demo, api = { status: 'off', url: '' }, login = { bu
         <div class="form">
           ${text('Namn', `fields.${i}.name`, f.name)}
           ${num('Areal', `fields.${i}.areaHa`, f.areaHa, 'ha')}
-          ${select('Gröda', `fields.${i}.crop`, f.crop, cropOptions)}
-          ${text('Sådatum', `fields.${i}.sowDate`, f.sowDate, 'date')}
+          ${cropSelect(`data-path="fields.${i}.crop"`, f.crop)}
+          ${text(CROPS[f.crop].perennial ? 'Räknas från' : 'Sådatum', `fields.${i}.sowDate`, f.sowDate, 'date')}
           ${select('Jordart', `fields.${i}.soil`, f.soil.class, soilOptions)}
           <p class="hint">${esc(soilText(f.soil))}.${f.soil.source === 'default' ? ' Välj rätt jordart när du vet.' : ''}</p>
-          ${num('Förväntad skörd', `fields.${i}.yieldTHa`, f.yieldTHa, 'ton/ha')}
+          ${num('Förväntad skörd', `fields.${i}.yieldTHa`, f.yieldTHa, `${tonOf(f.crop)}/ha`, CROPS[f.crop].dryMatter ? 'Torrsubstans (ts), hela säsongen.' : '')}
           ${text('Markfuktgivare', `fields.${i}.sensorId`, f.sensorId || '')}
         </div>
         <button type="button" class="btn btn--ghost btn--danger" data-action="remove-field" data-index="${i}">${icon('trash')}Ta bort fältet</button>

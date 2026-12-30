@@ -645,6 +645,7 @@ function buildEconomy(fields, plan, config, sim) {
     return {
       fieldId: f.id,
       name: f.name,
+      cropId: f.cropId,
       cropName: f.cropName,
       areaHa: f.areaHa,
       yieldTHa: f.yieldTHa,

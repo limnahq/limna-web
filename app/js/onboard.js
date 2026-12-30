@@ -9,13 +9,16 @@
 //
 // The draft is kept in the browser while the guide is open, so a reload or a
 // phone call does not lose it. Saving replaces the demo farm's farm, fields and
-// pond; pump, prices and alarm limits stay as they were.
+// pond. Prices and alarm limits stay as they were; the pump goes back to the start values
+// when the farm is a new one, because the guide does not ask about it.
 
-import { CROPS, SOILS } from './crops.js';
-import { DEMO_DATE } from './defaults.js';
+import { CROPS, SOILS, tonOf } from './crops.js';
+import { DEFAULT_CONFIG, DEMO_DATE } from './defaults.js';
+import { sameFarm } from './store.js';
 import { PHOTO, projector, photoBackdrop } from './map.js';
 import { SOURCES, SGU_CREDIT, soilFromSgu, mergeSoil, chooseSoil, unknownSoil, normalizeSoil } from './soil.js';
 import { icon } from './icons.js';
+import { cropSelect } from './views.js';
 import { fmt0, fmt1, parseNum, numText, escapeHtml as esc } from './util.js';
 
 const DRAFT_KEY = 'limna.onboard.v1';
@@ -31,10 +34,16 @@ const STEPS = [
 const RADIUS = { plats: 400, falt: 900, damm: 700 };
 const BLOCK_RADIUS = 900;
 const SEASON_YEAR = Number(DEMO_DATE.slice(0, 4));
-// Usual sowing in southern Sweden, month-day. Höstvete is sown the autumn before.
+// Usual sowing in southern Sweden, month-day. From August on it is the autumn before.
+// The perennials count from 1 April.
 const SOW_DEFAULT = {
   potatis: '05-01', varkorn: '04-15', hostvete: '09-15', raps: '04-20', sockerbetor: '04-10', gronsaker: '05-10',
+  lok: '04-10', morotter: '05-10', hostraps: '08-08',
+  starkelsepotatis: '04-25', farskpotatis: '04-01', jordgubbar: '04-01', vitkal: '05-11', blomkal: '05-11', sallat: '05-16', rodbetor: '05-10',
+  slattervall: '04-01', betesvall: '04-01', majs: '05-01', havre: '04-14', hostkorn: '09-15', varvete: '04-14', rag: '09-20', ragvete: '09-20',
+  oljelin: '04-20', arter: '04-14', konservarter: '05-05', akerbonor: '04-10', frovall: '04-01',
 };
+const SOW_VERB = { potatis: 'sätts', starkelsepotatis: 'sätts', farskpotatis: 'sätts', vitkal: 'planteras', blomkal: 'planteras', sallat: 'planteras' };
 
 let ctx = null;   // { render, state, save, fetchBlocks }
 let ob = null;
@@ -364,6 +373,7 @@ function go(delta) {
 function save() {
   const state = ctx.state();
   const c = state.config;
+  const before = { farm: c.farm, fields: c.fields };
   const fields = ob.fields.map((f) => {
     const id = `f-${f.key}`.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
     return {
@@ -395,6 +405,7 @@ function save() {
     buoyId: ob.pond.buoyId.trim() || c.pond.buoyId,
     table: null,
   };
+  if (!sameFarm(before, c)) c.pump = { ...DEFAULT_CONFIG.pump };
   const ids = new Set(fields.map((f) => f.id));
   state.log = state.log.filter((e) => ids.has(e.fieldId));
   ctx.save();
@@ -403,8 +414,8 @@ function save() {
   location.hash = '#/aker';
 }
 
-/** A sowing date in the demo season's frame (see defaults.js). Höstvete counts from the autumn before. */
-function seasonDate(crop, monthDay = SOW_DEFAULT[crop] || '05-01') {
+/** A sowing date in the demo season's frame (see defaults.js). Autumn sowing counts from the autumn before. */
+export function seasonDate(crop, monthDay = SOW_DEFAULT[crop] || '05-01') {
   const autumn = Number(monthDay.slice(0, 2)) >= 8;
   return `${SEASON_YEAR - (autumn ? 1 : 0)}-${monthDay}`;
 }
@@ -447,13 +458,6 @@ export function onAction(el) {
     ob.blocks.for = '';
     loadBlocks();
     changed();
-  } else if (a === 'ob-crop') {
-    const f = ob.fields[i];
-    const crop = el.dataset.value;
-    f.crop = crop;
-    f.yieldTHa = CROPS[crop].yieldTHa;
-    f.sowDate = seasonDate(crop);
-    changed();
   } else if (a === 'ob-soil') {
     const f = ob.fields[i];
     f.soil = el.dataset.value === 'okand' ? unknownSoil(f.soil) : chooseSoil(f.soil, el.dataset.value);
@@ -491,6 +495,13 @@ export function onInput(el) {
   else if (what === 'field') {
     const f = ob.fields[Number(index)];
     if (!f) return;
+    if (prop === 'crop') {
+      f.crop = el.value;
+      f.yieldTHa = CROPS[f.crop].yieldTHa;
+      f.sowDate = seasonDate(f.crop);
+      changed();
+      return;
+    }
     if (prop === 'sowDate') {
       // Only month and day count: the demo plays every year as the same season.
       if (/^\d{4}-\d{2}-\d{2}$/.test(el.value)) f.sowDate = seasonDate(f.crop, el.value.slice(5));
@@ -612,14 +623,14 @@ function cropStep() {
     <div class="form">
       <label class="fld"><span class="fld__label">Namn</span>
         <span class="fld__in"><input type="text" data-ob="field.${i}.name" value="${esc(f.name)}"></span></label>
-      <div class="fld"><span class="fld__label">Gröda</span>
-        <div class="ob-chips">${Object.entries(CROPS).map(([id, c]) => `<button type="button" class="ob-chip" data-action="ob-crop" data-index="${i}" data-value="${id}" aria-pressed="${f.crop === id}">${esc(c.name)}</button>`).join('')}</div></div>
+      ${cropSelect(`data-ob="field.${i}.crop"`, f.crop)}
       ${f.crop ? `
-      <label class="fld"><span class="fld__label">Sådatum</span>
+      <label class="fld"><span class="fld__label">${CROPS[f.crop].perennial ? 'Räknas från' : 'Sådatum'}</span>
         <span class="fld__in"><input type="date" data-ob="field.${i}.sowDate" value="${esc(f.sowDate)}"></span>
-        <span class="fld__hint">Dag och månad räknas. ${CROPS[f.crop].name} sås ofta ${sowWord(f.crop)}.</span></label>
+        <span class="fld__hint">${CROPS[f.crop].perennial ? 'Flerårig: säsongen räknas från 1 april.' : `Dag och månad räknas. ${CROPS[f.crop].name} ${SOW_VERB[f.crop] ?? 'sås'} ofta ${sowWord(f.crop)}.`}</span></label>
       <label class="fld"><span class="fld__label">Förväntad skörd</span>
-        <span class="fld__in"><input type="text" inputmode="decimal" autocomplete="off" data-ob="field.${i}.yieldTHa" value="${esc(numText(f.yieldTHa))}"><em>ton/ha</em></span></label>` : ''}
+        <span class="fld__in"><input type="text" inputmode="decimal" autocomplete="off" data-ob="field.${i}.yieldTHa" value="${esc(numText(f.yieldTHa))}"><em>${tonOf(f.crop)}/ha</em></span>
+        ${CROPS[f.crop].dryMatter ? '<span class="fld__hint">Torrsubstans (ts), hela säsongen.</span>' : ''}</label>` : ''}
       <label class="fld"><span class="fld__label">Areal</span>
         <span class="fld__in"><input type="text" inputmode="decimal" autocomplete="off" data-ob="field.${i}.areaHa" value="${esc(numText(f.areaHa))}"><em>ha</em></span>
         ${f.source === 'block' ? `<span class="fld__hint">Hela blocket är ${fmt1(f.blockAreaHa)} ha. Odlar du bara en del av det, skriv den delen.</span>` : ''}</label>
@@ -693,7 +704,7 @@ function doneStep() {
       <button type="button" class="linkbtn" data-action="ob-goto" data-step="3">Ändra jordart</button></div>
   </section>
   <section class="card card--demo">
-    <p class="card__line">När du sparar ersätter din gård demogården i appen. Väder och råd räknas på dina fält. Markfukten och dammens nivå är simulerade tills givarna och bojen sitter ute. Demogården kan du ta tillbaka under Mitt konto, Demoläge.</p>
+    <p class="card__line">När du sparar ersätter din gård demogården i appen. Väder och råd räknas på dina fält. Markfukten och dammens nivå är simulerade tills givarna och bojen sitter ute. Är gården ny börjar pumpen om med appens startvärden: ställ in din under Mitt konto, Pump och priser. Demogården kan du ta tillbaka under Mitt konto, Demoläge.</p>
   </section>`;
 }
 

@@ -2,7 +2,7 @@
 // from one snapshot each time something changes.
 
 import { buildSnapshot } from './model.js';
-import { loadState, saveState, freshState, fromSaved } from './store.js';
+import { loadState, saveState, saveFailed, freshState, fromSaved } from './store.js';
 import { realToday, toSeason } from './defaults.js';
 import { CROPS } from './crops.js';
 import { chooseSoil } from './soil.js';
@@ -74,13 +74,18 @@ function renderShell(snapshot, route, setHtml) {
       ${icon(n.icon)}<span>${n.route === 'konto' && !account() ? 'Logga in' : n.label}</span>${n.route === 'larm' && alarmCount ? `<span class="badge">${alarmCount}</span>` : ''}
     </a>`).join('')}`);
 
-  // Quiet when all is well: the line only shows when the buoy has gone silent.
+  // Quiet when all is well: the line only shows when something is wrong. What was not saved comes first.
   const line = document.getElementById('statusline');
   line.className = `statusline${latest.silent ? ' statusline--warn' : ''}`;
   line.hidden = !latest.silent;
   line.innerHTML = latest.silent
     ? `${icon('nosignal')}<span><b>Bojen är tyst sedan ${clock(latest.t)}.</b> Appen visar senast kända värden.</span>`
     : '';
+  if (saveFailed) {
+    line.className = 'statusline statusline--warn';
+    line.hidden = false;
+    line.innerHTML = `${icon('warn')}<span><b>Det du ändrade är inte sparat.</b> Webbläsaren har inte plats eller tillåter det inte. Det försvinner när du stänger appen, så skriv upp det.</span>`;
+  }
 }
 
 let lastSnapshot = null;
@@ -199,12 +204,12 @@ function onSettingChange(input) {
   if (soilPick) state.config.fields[+soilPick[1]].soil = chooseSoil(state.config.fields[+soilPick[1]].soil, value);
   else setPath(state.config, path, value);
 
-  // Keep the pond geometry possible, and give a new crop its usual yield.
+  // Keep the pond geometry possible, and give a new crop its usual yield and sowing date.
   const pond = state.config.pond;
   if (pond.aMax < pond.a0) pond.aMax = pond.a0;
   if (pond.hMin >= pond.depth) pond.hMin = Math.max(0, Math.round((pond.depth - 0.1) * 100) / 100);
   const crop = path.match(/^fields\.(\d+)\.crop$/);
-  if (crop) state.config.fields[+crop[1]].yieldTHa = CROPS[value].yieldTHa;
+  if (crop) Object.assign(state.config.fields[+crop[1]], { yieldTHa: CROPS[value].yieldTHa, sowDate: onboard.seasonDate(value) });
   commit({ inPlace: true });
 }
 
