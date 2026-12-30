@@ -30,6 +30,9 @@ export function loadState() {
   }
 }
 
+/** What is answered per field for Limna-hjärnan (hjarna.js). It belongs to the field with that crop, and goes when the crop is changed. */
+export const HJARNA_FIELD_KEYS = ['sowDateReal', 'rapeSeason', 'cutDates', 'noCut', 'harvestReal', 'harvestWaitH'];
+
 /** A saved state (from this browser or the server) with everything a later version added. */
 export function fromSaved(saved) {
   const state = freshState();
@@ -49,6 +52,8 @@ export function fromSaved(saved) {
       // the demo farm, where they belong; a farm put in with the guide has none until the guide asks.
       if (Array.isArray(saved.config.wells)) state.config.wells = saved.config.wells;
       else if (!isDemoFarm(saved.config)) state.config.wells = [];
+      // What the farmer has entered for Limna-hjärnan (hjarna.js). Only there if the test has been on.
+      if (saved.config.hjarna) state.config.hjarna = saved.config.hjarna;
       state.log = Array.isArray(saved.log) ? saved.log : [];
       state.demo = { ...state.demo, ...saved.demo };
       if (!SCENARIOS[state.demo.scenario]) state.demo.scenario = DEFAULT_DEMO.scenario;
