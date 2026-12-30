@@ -289,7 +289,7 @@ def head(p, ld, L="sv", nav=None):
 
 ORG = {"@type": "Organization", "@id": SITE + "#organisation", "name": "Limna", "url": SITE,
        "logo": SITE + "img/limna-logo.png", "email": "info@limna.se",
-       "sameAs": ["https://www.linkedin.com/company/limnaa"]}
+       "sameAs": ["https://www.linkedin.com/company/limnaa", "https://www.youtube.com/@limnase"]}
 
 
 def crumbs_ld(items):
@@ -335,6 +335,7 @@ SLUT = """
       <a class="ul" href="../app/">Demo-app</a>
       <a class="ul" href="../dagbok/">Dagboken</a>
       <a class="ul" href="https://www.linkedin.com/company/limnaa" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="ul" href="https://www.youtube.com/@limnase" target="_blank" rel="noopener">YouTube</a>
       <a class="ul" href="../integritet.html">Integritetspolicy</a>
       <a class="ul" href="../villkor.html">Användarvillkor</a>
       <a class="ul" href="../en/" hreflang="en" lang="en">English</a>
@@ -366,6 +367,7 @@ SLUT_EN = """
       <a class="ul" href="../smart-irrigation/">Smart irrigation</a>
       <a class="ul" href="../../app/">Demo app (Swedish)</a>
       <a class="ul" href="https://www.linkedin.com/company/limnaa" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="ul" href="https://www.youtube.com/@limnase" target="_blank" rel="noopener">YouTube</a>
       <a class="ul" href="../privacy.html">Privacy policy</a>
       <a class="ul" href="../terms.html">Terms of use</a>
       <a class="ul" href="../../" hreflang="sv" lang="sv">Svenska</a>
