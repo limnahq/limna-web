@@ -89,7 +89,7 @@ SIDOR3 = [
 {
 "slug": "app-lantbruk",
 "title": "Apps for farmers in Sweden: free and paid | Limna",
-"desc": "Which app suits your farm? Apps and programs for crop planning, satellite images, weather, irrigation and AI used on Swedish farms, with prices and what is free.",
+"desc": "Which app suits your farm? Apps for crop planning, satellite images, weather, irrigation and AI used on Swedish farms, with prices and what is free.",
 "og_title": "Apps for farmers",
 "og_desc": "Crop planning, satellite images, weather, irrigation and AI. What is free and what costs.",
 "h1": ("Apps for", "farmers."),
@@ -209,7 +209,7 @@ SIDOR3 = [
 {
 "slug": "precisionsodling",
 "title": "Precision agriculture: how it works and the Swedish payment | Limna",
-"desc": "Precision agriculture in practice: soil mapping, prescription files, satellite images and precision irrigation. Plus conditions and amounts for the Swedish payment for precision agriculture.",
+"desc": "Precision agriculture in practice: soil mapping, prescription files, satellite images and precision irrigation, plus the Swedish precision farming payment.",
 "og_title": "Precision agriculture",
 "og_desc": "The technology, the payment and where to start. With amounts and conditions for 2026.",
 "h1": ("Precision agriculture,", "from map to field."),
@@ -264,7 +264,7 @@ SIDOR3 = [
 {
 "slug": "stod-bevattning",
 "title": "Grants for irrigation and irrigation ponds in Sweden | Limna",
-"desc": "Which grants are there for irrigation in Swedish agriculture? An investment grant for irrigation ponds of 40 percent, what doesn't qualify and how to apply.",
+"desc": "Which grants are there for irrigation in Swedish agriculture? A 40 percent investment grant for irrigation ponds, what doesn't qualify and how to apply.",
 "og_title": "Grants for irrigation in Sweden",
 "og_desc": "What you can get a grant for, how much and in what order to do it.",
 "h1": ("Grants for", "irrigation."),
@@ -387,7 +387,7 @@ SIDOR3 = [
 {
 "slug": "kartor-lantbruk",
 "title": "Maps for farmers in Sweden: soil type, clay, soil moisture | Limna",
-"desc": "Free maps for Swedish agriculture: soil type map, clay content map, soil moisture, groundwater levels and satellite images. Where to find them and what they are good for.",
+"desc": "Free maps for Swedish farms: soil type, clay content, soil moisture, groundwater levels and satellite images. Where to find them and what they are for.",
 "og_title": "Free maps for farmers",
 "og_desc": "Soil type, clay content, soil moisture, groundwater and satellite images in one place.",
 "h1": ("Free maps", "for farmers."),
@@ -494,7 +494,7 @@ SIDOR3 = [
 {
 "slug": "mata-vattenniva",
 "title": "Measuring water level in a pond, well or tank: methods | Limna",
-"desc": "How to measure the water level in a pond, dug well, borehole or tank. Plumb line, gauge post, pressure sensor, ultrasound and radar, and how to convert to litres.",
+"desc": "How to measure the water level in a pond, well, borehole or tank. Plumb line, gauge post, pressure sensor, ultrasound and radar, and converting to litres.",
 "og_title": "Measuring water level in a pond, well and tank",
 "og_desc": "From a string with a weight to a pressure sensor, and how to turn the level into litres.",
 "h1": ("Measuring water level", "in ponds and wells."),

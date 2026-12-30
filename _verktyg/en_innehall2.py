@@ -82,7 +82,7 @@ SIDOR2 = [
 {
 "slug": "vattenkvalitet-bevattningsvatten",
 "title": "Irrigation water: quality, E. coli and sampling | Limna",
-"desc": "What applies to irrigation water quality in Sweden? Guideline values for E. coli, how often to sample, the risks with pond water and the last days before harvest.",
+"desc": "Irrigation water quality in Sweden: guideline values for E. coli, how often to sample, the risks of pond water and the last days before harvest.",
 "og_title": "Irrigation water quality",
 "og_desc": "Guideline values for E. coli, sampling and the risks with water from ponds and streams.",
 "h1": ("Irrigation water,", "and how clean it is."),
@@ -218,7 +218,7 @@ SIDOR2 = [
 {
 "slug": "bevattning-potatis",
 "title": "Irrigating potatoes: when, how much and why evenly | Limna",
-"desc": "How to irrigate potatoes: water needs in different parts of Sweden, when irrigation does most good, the size of the application and the link to scab and cracking.",
+"desc": "How to irrigate potatoes: water needs across Sweden, when irrigation does most good, the size of the application and the link to scab and cracking.",
 "og_title": "Irrigating potatoes",
 "og_desc": "How much, when in the season and why even soil moisture matters more than large applications.",
 "h1": ("Irrigating", "potatoes."),
@@ -275,7 +275,7 @@ SIDOR2 = [
 {
 "slug": "torka-lantbruk",
 "title": "Drought and water shortage on the farm: preparing irrigation | Limna",
-"desc": "Dry summers and abstraction bans are getting more common. How to prepare the farm: plan the water, prioritise fields, follow the county board and build a water store.",
+"desc": "Dry summers and abstraction bans are getting more common. How to prepare: plan the water, prioritise fields, follow the county board, build a water store.",
 "og_title": "Drought and water shortage on the farm",
 "og_desc": "How to prepare your irrigation for a dry summer.",
 "h1": ("Drought and", "water shortage on the farm."),
@@ -326,7 +326,7 @@ SIDOR2 = [
 {
 "slug": "egenkontroll-vattenuttag",
 "title": "Self-monitoring of water abstraction for irrigation | Limna",
-"desc": "In Sweden everyone who takes water for irrigation must self-monitor, even without a permit. How to measure and keep records of volumes, levels, flows and groundwater.",
+"desc": "Everyone in Sweden who takes water for irrigation must self-monitor, even without a permit. How to measure and record volumes, levels and groundwater.",
 "og_title": "Self-monitoring of water abstraction for irrigation",
 "og_desc": "What to measure and keep when you take water for irrigation.",
 "h1": ("Self-monitoring", "of water abstraction."),
@@ -467,7 +467,7 @@ SIDOR2 += [
 {
 "slug": "bevattningskalkylator",
 "title": "Irrigation calculator: how many applications will the pond give? | Limna",
-"desc": "Work out how many irrigations your pond is good for. Enter area, depth, hectares and application in mm, and get cubic metres per application and how much the level drops.",
+"desc": "How many irrigations is your pond good for? Enter area, depth, hectares and application in mm to get cubic metres per application and the level drop.",
 "og_title": "How many applications will the pond give?",
 "og_desc": "A simple calculator for the irrigation pond: cubic metres, millimetres and hectares.",
 "h1": ("How long will", "the pond last?"),
@@ -509,7 +509,7 @@ SIDOR2 += [
 {
 "slug": "bevattning-gronsaker",
 "title": "Irrigating field vegetables: onion, carrot, cabbage and cucumber | Limna",
-"desc": "Irrigating vegetables in open fields: applications in millimetres for onion, carrot, cabbage, broccoli and cucumber, when the water is needed most and what uneven irrigation does.",
+"desc": "Irrigating field vegetables: applications in mm for onion, carrot, cabbage, broccoli and cucumber, when water matters most and what uneven irrigation does.",
 "og_title": "Irrigating field vegetables",
 "og_desc": "Applications and sensitive periods for onion, carrot, cabbage, broccoli and cucumber.",
 "h1": ("Irrigating", "field vegetables."),
@@ -553,7 +553,7 @@ SIDOR2 += [
 SIDOR2 += [{
 "slug": "iot-lantbruk",
 "title": "IoT in agriculture: connected sensors on the farm | Limna",
-"desc": "IoT in agriculture: weather stations, soil moisture sensors, level measurement in ponds and tanks, and alarms. What to think about regarding coverage, batteries and data.",
+"desc": "IoT in agriculture: weather stations, soil moisture sensors, level measurement in ponds and tanks, and alarms. Plus coverage, batteries and data.",
 "og_title": "IoT in agriculture",
 "og_desc": "Connected sensors on the farm: what they do and what to think about.",
 "h1": ("IoT in agriculture,", "without the hassle."),

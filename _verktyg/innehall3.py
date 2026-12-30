@@ -211,7 +211,7 @@ SIDOR3 = [
 {
 "slug": "precisionsodling",
 "title": "Precisionsodling: så fungerar det och stödet | Limna",
-"desc": "Precisionsodling i praktiken: markkartering, styrfiler, satellitbilder och precisionsbevattning. Plus villkor och belopp för stödet till precisionsjordbruk.",
+"desc": "Precisionsodling i praktiken: markkartering, styrfiler, satellitbilder och precisionsbevattning. Plus villkor och belopp för stöd till precisionsjordbruk.",
 "og_title": "Precisionsodling och precisionsjordbruk",
 "og_desc": "Tekniken, stödet och var du börjar. Med belopp och villkor för 2026.",
 "h1": ("Precisionsodling,", "från karta till fält."),

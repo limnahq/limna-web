@@ -164,8 +164,8 @@ PAR = [
     ('document.getElementById("logFeat").href = "dagbok/#d-" + pic.datum;', 'document.getElementById("logFeat").href = "../dagbok/#d-" + pic.datum;'),
     ('mb.textContent = open ? "Stäng" : "Meny";', 'mb.textContent = open ? "Close" : "Menu";'),
     # ------------------------------------------------------------ texten från december 2026
-    ('Limna bygger beslutsstöd för bevattning: mätning av vattenkälla och markfukt, och en veckoplan som visar vilka fält som ska vattnas och när. Ett projekt från LTH.',
-     'Limna is building decision support for irrigation: measuring the water source and soil moisture, and a weekly plan showing which fields to irrigate and when. A project from LTH, Lund University.'),
+    ('Limna bygger beslutsstöd för bevattning: mätning av vattenkälla och markfukt, och en veckoplan som visar vilka fält som ska vattnas och när.',
+     'Limna builds decision support for irrigation: measuring the water source and soil moisture, and a weekly plan for which fields to irrigate and when.'),
     ('Rätt fält, rätt dag. Limna hjälper lantbrukare att lägga vattnet där det gör mest nytta. Ett projekt från LTH.',
      'The right field, the right day. Limna helps farmers put their water where it does the most good. A project from LTH, Lund University.'),
     ('Limna utvecklar ett beslutsstöd för bevattning, som väger ihop vattenkällan, markfukten, vädret och grödorna till en plan för veckan. Ett studentprojekt på LTH, Lunds tekniska högskola.',

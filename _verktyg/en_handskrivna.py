@@ -7,7 +7,7 @@ SIDOR_HAND = [
 {
 "slug": "smart-bevattning",
 "title": "Smart irrigation with soil moisture sensors | Limna",
-"desc": "Smart irrigation on the farm: soil moisture sensors, weather forecasts and the water in the pond. Irrigate just enough, save water and electricity, and plan the season by data.",
+"desc": "Smart irrigation: soil moisture sensors, weather forecasts and the water in the pond. Irrigate just enough, save water and power, plan the season by data.",
 "og_title": "Smart irrigation with soil moisture sensors",
 "og_desc": "Irrigate by readings instead of gut feeling. Soil moisture, weather and the pond.",
 "h1": ("Smart irrigation,", "without the guesswork."),
@@ -102,7 +102,7 @@ SIDOR_HAND = [
 {
 "slug": "matboj",
 "title": "Monitoring buoy for water level and water quality | Limna",
-"desc": "What is a monitoring buoy and what does it measure? Sensors for water level, oxygen, temperature, turbidity and conductivity, and why a buoy suits an irrigation pond.",
+"desc": "What is a monitoring buoy? Sensors for water level, oxygen, temperature, turbidity and conductivity, and why a buoy suits an irrigation pond.",
 "og_title": "Monitoring buoy for water level and quality",
 "og_desc": "A floating measuring station for the pond. What it measures and how it works.",
 "h1": ("A monitoring buoy", "for the pond."),
