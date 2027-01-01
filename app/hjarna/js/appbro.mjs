@@ -20,6 +20,8 @@ export const RAPS = { spring: "vårraps", winter: "höstraps" };
 export const JORD = { sand: "sand", mo: "mo", lattlera: "lättlera", mellanlera: "mellanlera", styvlera: "styv lera", mull: "mulljord" };
 /** Appens exempelvärden i defaults.js. Guiden frågar inte efter dem, så samma tal på en riktig gård betyder troligen att ingen har svarat. */
 export const EXEMPELPUMP = { flowM3h: 100, maxHoursPerNight: 12, maxDoseMm: 30 };
+/** Största delen av ett fält i hektar, som max_hektar_per_block i konstanter.json. Större fält delas lika. */
+export const STORSTA_DEL = 8;
 /** Varningar som är lika varje kväll tills gården har svarat. De andra gäller just i kväll. */
 export const GARDSVARNINGAR = ["gard", "pris_saknas", "flode_saknas", "damm_okand", "granser_okanda", "granser_orimliga"];
 
@@ -98,11 +100,11 @@ function ettFalt(f, extra, ar, antaget, saknas) {
     anta("startdatum", vaxer ? `vi räknar med att ${vaxer} börjar växa den 1 april.` : "vi räknar med det vanliga datumet för grödan, för appens sådatum går inte att använda.");
     saknas.push({ kod: "startdatum", falt: f.id, prio: 3, text: vaxer ? `${f.name}: när började ${vaxer} växa i våras?` : `${f.name}: vilken dag såddes eller sattes det?` });
   }
-  // Datum från ett annat år säger inget om i år. En tom lista betyder att vallen inte slås
+  // Datum från ett annat år säger inget om i år. En tom lista betyder att vallen inte slås, men har inget eget år. Den gäller bara när noCut är årets år
   let slatter = null;
   if (groda === "slåttervall") {
-    const givna = extra.slatter?.[f.id] ?? f.cutDates ?? null, iAr = givna?.filter((d) => String(d).startsWith(ar));
-    slatter = givna && (iAr.length || !givna.length) ? iAr : null;
+    const givna = extra.slatter?.[f.id] ?? f.cutDates ?? null, iAr = givna?.filter((d) => String(d).startsWith(ar)), slasInte = givna && !givna.length && String(extra.noCut?.[f.id] ?? f.noCut ?? "") === ar;
+    slatter = iAr?.length || slasInte ? iAr : null;
     if (!slatter) {
       anta("slatter", "vi vet inte när vallen slås, så vi räknar med vanliga dagar. Tre dagar före till två dagar efter får den inget vatten.");
       saknas.push({ kod: "slatter", falt: f.id, prio: 3, text: `${f.name}: vilka dagar slår ni vallen i år?` });
@@ -114,6 +116,21 @@ function ettFalt(f, extra, ar, antaget, saknas) {
     saknas.push({ kod: "varde", falt: f.id, prio: 8, text: `${f.name}: vad är skörden värd per hektar, efter kostnader?` });
   }
   return { falt: { namn: f.name, groda, jordart, hektar: f.areaHa, startdatum, vardePerHektar, ...(slatter && { slatter }) } };
+}
+
+/** Fältet på hjärnans språk, som falt i gard.mjs, eller null när hjärnan inte kan det. Till kanselvalet() i kansel.mjs. */
+export const faltTillHjarnan = (f, datum, extra = {}) => ettFalt(f, extra, datum.slice(0, 4), [], []).falt ?? null;
+
+/** Gårdens mätningar. En mätning gäller hela fältet, eller en del av det när part finns. fel och fast följer med när de är kända, annars räknar lage.mjs med sina egna. */
+function matningarna(givna, idTill, hektar, antaget) {
+  return givna.filter((x) => idTill.has(x.fieldId)).flatMap((x) => {
+    const { part = null } = x, delar = Math.ceil(hektar.get(x.fieldId) / STORSTA_DEL - 1e-9);
+    if (part !== null && !(/^b[1-9]\d*$/.test(part) && Number(part.slice(1)) <= delar)) {
+      antaget.push({ kod: "matning_del", falt: x.fieldId, text: `Mätningen ${x.date} gäller en del av ett fält som inte finns längre, så den är inte med.` });
+      return [];
+    }
+    return [{ id: idTill.get(x.fieldId) + (part ?? ""), datum: x.date, mm: x.mm, ...(!saknad(x.fel) && { fel: x.fel }), ...(!saknad(x.fast) && { fast: x.fast }) }];
+  });
 }
 
 /** Maskinen ur appens pump. */
@@ -173,7 +190,7 @@ function dygnen({ log, kvall, vader, loggFran, idTill }, antaget, saknas) {
  *   state   { config, log } som i appens store.js
  *   kvall   "ÅÅÅÅ-MM-DD", dagens riktiga datum
  *   extra   det appen inte har i dag, allt frivilligt: { vader: [{ date, et0, rain, source: "measured" | "forecast", preliminar }] från vadret() i vader.mjs, nivaer: [{ date, level }] (dammens riktiga nivå i meter),
- *           volym1april (m3 som pumpen når), loggFran (första dagen loggen fördes), granser (som i KVALLSRAD.md, men block har appens id), kommandeForbud, matningar: [{ fieldId, date, mm }], startdatum: { [fältets id]: datum }, vardePerHektar: { … }, rapeSeason: { [fältets id]: "winter" | "spring" }, slatter: { [fältets id]: [alla dagar vallen slås i år] } }
+ *           volym1april (m3 som pumpen når), loggFran (första dagen loggen fördes), granser (som i KVALLSRAD.md, men block har appens id), kommandeForbud, matningar: [{ fieldId, date, mm, part, fel, fast }] (part = "b1" när den gäller en del av fältet, fel och fast som i lage.mjs), startdatum: { [fältets id]: datum }, vardePerHektar: { … }, rapeSeason: { [fältets id]: "winter" | "spring" }, slatter: { [fältets id]: [alla dagar vallen slås i år] }, noCut: { [fältets id]: "2027" } (året då en tom lista gäller) }
  * Ger { anrop, kanInte, antaget, saknas, oanvant, falt }. anrop är allt till kvallsrad() utom underlag och lage, eller null när inget fält går att räkna.
  */
 export function appTillHjarnan({ state, kvall, extra = {} }) {
@@ -204,7 +221,7 @@ export function appTillHjarnan({ state, kvall, extra = {} }) {
   if (botten > 0) antaget.push({ kod: "damm_min", falt: null, text: `Pumpen når ner till ${String(pond.hMin).replace(".", ",")} m över botten. Guiden frågar inte om det.` });
   if (["forbud", "tillstand", "uttag_max_dygn_m3", "uttag_max_ar_m3", "dammen_fylls_fran", "damm_min_m3"].some((k) => saknad(givna[k]))) saknas.push({ kod: "granser", falt: null, prio: 6, text: "Hur fylls dammen, finns tillstånd, hur mycket får tas ut, och är det bevattningsförbud?" });
 
-  const matningar = (extra.matningar ?? []).filter((x) => idTill.has(x.fieldId)).map((x) => ({ id: idTill.get(x.fieldId), datum: x.date, mm: x.mm }));
+  const matningar = matningarna(extra.matningar ?? [], idTill, new Map(ids.map((x) => [x.id, x.areaHa])), antaget);
   return klart({ gard: { falt, maskin, damm: { volymM3: volym1april } }, datum: kvall, dygn, matningar, dammen: [...perDag].sort().map(([datum, niva]) => ({ datum, m3: m3(niva) })), granser, kommandeForbud: extra.kommandeForbud ?? [] });
 }
 

@@ -1,11 +1,12 @@
 {
  "om": "Skapad av _verktyg/hjarna.py. Ändra inte för hand.",
- "commit": "c0fc07d7cc5f769cba1440e5ea9a9626688b5c43",
- "datum": "2026-12-30",
+ "commit": "7cdee9173a478fd7384967235f8fd9c117a90a27",
+ "datum": "2027-01-01",
  "filer": [
   "modeller/v7_alla.json",
   "data/konstanter.json",
   "data/framat.json",
+  "data/kansel.json",
   "js/appbro_arbetare.mjs",
   "js/appbro.mjs",
   "js/kvallsrad.mjs",
@@ -19,6 +20,7 @@
   "js/rimligt.mjs",
   "js/sakerhet.mjs",
   "js/vader.mjs",
+  "js/kansel.mjs",
   "js/provsida/sasong.mjs"
  ]
 }

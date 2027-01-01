@@ -29,6 +29,9 @@ export const GRANSER = { uttag_max_dygn_m3: [10, 10000], uttag_max_ar_m3: [100, 
 export const KARENS_MINST = 12; // timmar. Under det är det troligen dygn
 export const REGN3_HOGST = 150;
 export const FRAGA_DYGN = 7; // högst en fråga om en mätning på så många dygn, det enda som är provat (K19)
+/** Här ber rådet aldrig om spade: felet är för stort eller okänt. Ur be_inte_aktivt_pa i research/kansel_mm.json (F34), och testet håller dem lika. */
+export const INGEN_SPADE = ["sand", "mulljord", "jordgubbar"];
+export const ingenSpade = ({ jordart, groda }) => INGEN_SPADE.includes(jordart) || INGEN_SPADE.includes(groda);
 
 const ENHET = { hektar: "hektar", givaMm: "mm", antal: "maskiner", flodeM3h: "m³ per timme", timmarPerNatt: "timmar", hektarPerNatt: "hektar", kostnadPerHektar: "kronor per hektar", vardePerHektar: "kronor per hektar", volymM3: "m³", verkningsgrad: "som en andel, till exempel 0,85" };
 /** Talet på svenska, med mellanrum mellan tusental. */

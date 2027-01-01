@@ -8,7 +8,8 @@
 //   config.hjarna   { egen: [{ datum, klockan, mm, fran? }]   the rain gauge, all rain since it was last emptied
 //                     rattat: [{ datum, et0 }]                evaporation, only from a farm with a weather station
 //                     nivaer: [{ date, level }]               the pond's level, m
-//                     matningar: [{ fieldId, date, mm }]      measured soil, mm of water missing
+//                     matningar: [{ fieldId, date, mm }]      the soil, mm of water missing. Also part ("b1") when it is for one part of a
+//                                                             divided field, and fel, fast and kansel (the answers) when it is estimated by feel
 //                     loggFran                                first day every irrigation has been entered
 //                     granser: { tillstand, uttag_max_ar_m3, uttag_max_dygn_m3 }
 //                     forbud: { fran, till? } }               a ban, without an end until further notice
@@ -17,6 +18,8 @@
 //
 // Nothing is made up: rain that is not entered is unknown, and Limna-hjärnan says so.
 
+import { faltTillHjarnan, STORSTA_DEL } from '../hjarna/js/appbro.mjs';
+import { kanselTillMm, kanselvalet } from '../hjarna/js/kansel.mjs';
 import { vadret } from '../hjarna/js/vader.mjs';
 import { realToday } from './defaults.js';
 import { icon } from './icons.js';
@@ -32,6 +35,10 @@ const MAX_CUTS = 6;              // the most Limna-hjärnan takes for one year
 const STARTS_GROWING = ['hostvete', 'hostraps', 'hostkorn', 'rag', 'ragvete', 'jordgubbar', 'slattervall', 'betesvall', 'frovall'];
 const START_WORD = { potatis: 'sattes', starkelsepotatis: 'sattes', farskpotatis: 'sattes', vitkal: 'planterades', blomkal: 'planterades', sallat: 'planterades', lok: 'såddes eller sattes', gronsaker: 'såddes eller sattes' };
 const startWord = (crop) => (STARTS_GROWING.includes(crop) ? 'började växa i våras' : START_WORD[crop] ?? 'såddes');
+// What the feel of the soil is turned into mm with. Fetched before the first page is drawn, so the form never changes under a finger.
+const FEEL = await Promise.all(['konstanter', 'kansel'].map(async (f) => (await fetch(new URL(`hjarna/data/${f}.json`, ROOT))).json()))
+  .then(([konstanter, kansel]) => ({ konstanter, kansel }))
+  .catch(() => null);            // no connection: the other ways to answer are still there
 const NOT_HARVESTED_ONCE = ['slattervall', 'betesvall'];   // the cuts are asked for on their own
 
 let app = null;       // { render, state, save }
@@ -376,11 +383,11 @@ const blankDraft = () => ({
   day: realToday(),
   rain: { datum: realToday(), klockan: clockNow(), mm: '', fran: '', et0: '', error: '' },
   level: { date: realToday(), level: '', error: '' },
-  soil: { date: realToday(), field: '', mm: '', error: '', ...Object.fromEntries(LAYERS.flatMap(([k]) => [[`full${k}`, ''], [`now${k}`, ''], [`dens${k}`, '']])) },
+  soil: { date: realToday(), field: '', way: 'feel', mm: '', error: '', ...Object.fromEntries(LAYERS.flatMap(([k]) => [[`full${k}`, ''], [`now${k}`, ''], [`dens${k}`, '']])) },
 });
 /** The forms, started again on a new day unless something is half filled in. */
 function forms() {
-  if (!draft || (draft.day !== realToday() && !draft.rain.mm && !draft.level.level && !draft.soil.mm)) draft = blankDraft();
+  if (!draft || (draft.day !== realToday() && !draft.rain.mm && !draft.level.level && !draft.soil.mm && !picksOf(draft.soil).length)) draft = blankDraft();
   return draft;
 }
 
@@ -459,12 +466,64 @@ export function missingFromSamples(d) {
   return sum === null ? null : Math.max(Math.round(sum), 0);
 }
 
+// A field over 8 hectares is counted in parts, and Limna-hjärnan can ask about one of them. In the form "f3" is the whole field and "f3|b1" its first part.
+const partCount = (f) => Math.ceil(f.areaHa / STORSTA_DEL - 1e-9);
+const keyOf = (fieldId, part) => (part ? `${fieldId}|${part}` : fieldId);
+const choicesOf = (f) => [[f.id, f.name], ...(partCount(f) > 1 ? Array.from({ length: partCount(f) }, (_, i) => [keyOf(f.id, `b${i + 1}`), `${f.name} (${i + 1} av ${partCount(f)})`]) : [])];
+const PLACES = FEEL?.kansel.platser ?? 0;
+const pickKey = (place, layer) => `feel${place}${layer}`;
+const picksOf = (d) => Object.keys(d).filter((k) => /^feel\d/.test(k) && d[k]);
+const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** What to feel for in this field on this day, as kanselvalet() in kansel.mjs gives it. null when it can't be said. */
+export function feelFor(field, date) {
+  if (!FEEL || !field || !isDate(date)) return null;
+  const falt = faltTillHjarnan(fieldForYear(field, date.slice(0, 4)), date);
+  return falt ? kanselvalet({ ...FEEL, falt, datum: date }) : { visa: false, skal: 'fel' };
+}
+
+/** The answers in the form as { mm, fel, fast, kansel }, or null until every one is given. */
+export function missingFromFeel(d, valet) {
+  if (!valet?.visa) return null;
+  const kansel = Array.from({ length: PLACES }, (_, p) => valet.skikt.map((_, l) => d[pickKey(p, l)] ?? ''));
+  if (kansel.flat().some((x) => !x)) return null;
+  return { ...kanselTillMm({ kansel: FEEL.kansel, valet, platser: kansel }), kansel };
+}
+
+const NO_FEEL = {
+  gar_inte: 'På mulljord och för jordgubbar går det inte att räkna om känslan till millimeter. Skriv in ett värde här om du har mätt.',
+  ingen_groda: 'Ingen gröda växer på fältet den dagen, så det finns inget att känna efter.',
+  fel: 'Limna-hjärnan kan inte räkna på fältet än. Kontrollera jorden och grödan under Mitt konto.',
+};
+
+function feelPart(d, valet) {
+  if (!valet) return '<p class="hint">Välj fält och datum först. Då visas hur djupt du ska gräva och vad du ska känna efter.</p>';
+  if (!valet.visa) return `<p class="hint">${NO_FEEL[valet.skal]}</p>`;
+  const { skikt, val } = valet;
+  const two = skikt.length > 1;
+  const got = missingFromFeel(d, valet);
+  const describe = ({ kod, text }) => (text.startsWith(capital(kod)) ? `<b>${esc(capital(kod))}</b>${esc(text.slice(kod.length))}` : `<b>${esc(capital(kod))}.</b> ${esc(text)}`);
+  const pick = (p, l) => `<label class="fld"><span class="fld__label">Plats ${p + 1}, ${skikt[l].kann} cm ner</span><span class="fld__in"><select data-hj-draft="soil.${pickKey(p, l)}"><option value="">Välj</option>${val
+    .map(({ kod }) => `<option value="${esc(kod)}"${d[pickKey(p, l)] === kod ? ' selected' : ''}>${esc(capital(kod))}</option>`).join('')}</select></span></label>`;
+  return `<p class="card__line">Gräv på tre platser, minst 40 meter isär. Ta en näve jord ${skikt[0].kann} cm ner${two ? ` och en ${skikt[1].kann} cm ner. Blanda dem inte` : ''}.</p>
+    <p class="card__line">Krama jorden hårt till en boll i handen. Tryck sedan ut den mellan tumme och pekfinger. Välj det som stämmer bäst:</p>
+    <ul class="today__why">${val.map((x) => `<li>${describe(x)}</li>`).join('')}</ul>
+    ${valet.osakert ? '<p class="hint">På sand är känslan extra osäker, så hjärnan ber aldrig om det här. Du får svara ändå.</p>' : ''}
+    <div class="form">${Array.from({ length: PLACES }, (_, p) => skikt.map((_, l) => pick(p, l)).join('')).join('')}</div>
+    <p class="card__line" role="status">${got ? `<b>Uppskattat: ungefär ${fmt0(got.mm)} mm vatten fattas</b> ner till rötternas djup, ${fmt0(valet.rotdjupM * 100)} cm. Hjärnan vet att det är en uppskattning.` : `Svara för alla tre platserna${two ? ' och båda djupen' : ''}, så räknar appen ut hur mycket vatten som fattas.`}</p>`;
+}
+
 function soilCard(v, fields) {
   const d = forms().soil;
   const wanted = v?.measure;
   const list = (entered().matningar ?? []).filter((x) => fields.some((f) => f.id === x.fieldId));
-  const name = (id) => fields.find((f) => f.id === id).name;
-  const picked = d.field || wanted?.fieldId || '';
+  const choices = fields.flatMap(choicesOf);
+  const name = (x) => choices.find(([k]) => k === keyOf(x.fieldId, x.part))?.[1] ?? `${fields.find((f) => f.id === x.fieldId).name}, en del`;
+  const picked = pickedField(d, wanted, choices);
+  const valet = feelFor(fields.find((f) => f.id === picked.split('|')[0]), d.date);
+  const cannot = !FEEL || valet?.skal === 'gar_inte';   // nothing to choose between
+  const feel = d.way === 'feel' && !cannot;
+  const way = (value, label) => `<button type="button" class="seg__btn" data-action="hj-way" data-way="${value}" aria-pressed="${feel === (value === 'feel')}">${label}</button>`;
   const sample = LAYERS.some(([k]) => d[`full${k}`] || d[`now${k}`] || d[`dens${k}`]);
   return `<section class="card logform">
     <header class="card__head"><h2>${icon('field')}Mätning i marken</h2></header>
@@ -472,8 +531,11 @@ function soilCard(v, fields) {
     <p class="card__line">Hjärnan behöver veta hur många millimeter vatten som fattas ner till rötternas djup, jämfört med när marken är full. Mät före nattens vattning.</p>
     <form data-form="hj-soil" novalidate>
       <div class="form">
-        <label class="fld"><span class="fld__label">Fält</span><span class="fld__in"><select data-hj-draft="soil.field"><option value="">Välj fält</option>${fields.map((f) => `<option value="${esc(f.id)}"${f.id === picked ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select></span></label>
+        <label class="fld"><span class="fld__label">Fält</span><span class="fld__in"><select data-hj-draft="soil.field"><option value="">Välj fält</option>${choices.map(([k, label]) => `<option value="${esc(k)}"${k === picked ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select></span></label>
         ${input('Datum', `type="date" data-hj-draft="soil.date" value="${esc(d.date)}" max="${realToday()}"`)}
+      </div>
+      ${cannot ? '' : `<div class="seg" role="group" aria-label="Hur vet du det?">${way('feel', 'Känt på jorden')}${way('mm', 'Mätt eller vägt')}</div>`}
+      ${feel ? feelPart(d, valet) : `${cannot && FEEL ? `<p class="hint">${NO_FEEL.gar_inte}</p>` : ''}<div class="form">
         ${input('Vatten som fattas', `${number} data-hj-draft="soil.mm" value="${esc(d.mm)}"`, { unit: 'mm', hint: '0 betyder att marken är full. Tar du flera prov skriver du medelvärdet.' })}
       </div>
       <details class="behind"${sample ? ' open' : ''}><summary>Räkna ut det från vägda jordprov</summary>
@@ -483,13 +545,20 @@ function soilCard(v, fields) {
           ${input('Vattenhalt nu', `${number} data-hj-draft="soil.now${k}" value="${esc(d[`now${k}`])}"`, { unit: 'vikt-%' })}
           ${input('Jordens täthet', `${number} data-hj-draft="soil.dens${k}" value="${esc(d[`dens${k}`])}"`, { unit: 'g/cm³' })}
         </div>`).join('')}
-      </details>
-      <p class="hint">Har du bara känt på jorden kan du inte svara här än. Vi har inget prövat sätt att räkna om det till millimeter.</p>
+      </details>`}
       ${errorLine(d.error)}
-      <div class="logform__actions"><button type="submit" class="btn btn--primary">${icon('check')}Spara mätningen</button></div>
+      <div class="logform__actions"><button type="submit" class="btn btn--primary">${icon('check')}${feel ? 'Spara svaret' : 'Spara mätningen'}</button></div>
     </form>
-    ${listOf('Det du har skrivit in', list.slice().reverse().map((x) => entry('soil', x.date, `${esc(name(x.fieldId))}, ${numText(x.mm)} mm fattas`, x.fieldId)))}
+    <p class="card__line"><b>Att tänka på:</b> Finns det en backe i fältet som gulnar först? Rinner vattnet av ytan när ni vattnar? Hjärnan räknar inte med det, så titta till de ställena själv.</p>
+    ${listOf('Det du har skrivit in', list.slice().reverse().map((x) => entry('soil', x.date, `${esc(name(x))}, ${x.kansel ? 'uppskattat ' : ''}${numText(x.mm)} mm fattas`, keyOf(x.fieldId, x.part))))}
   </section>`;
+}
+
+/** The field in the form: the one that was chosen, otherwise the one Limna-hjärnan asks about. */
+function pickedField(d, wanted, choices) {
+  const key = d.field || (wanted ? keyOf(wanted.fieldId, wanted.part) : '');
+  const has = (k) => choices.some(([x]) => x === k);
+  return has(key) ? key : has(key.split('|')[0]) ? key.split('|')[0] : '';   // an undivided field has no part to choose
 }
 
 /** The cuts of a ley: one box per date and an empty one for the next. */
@@ -575,6 +644,10 @@ function onClick(ev) {
   const el = ev.target.closest('[data-action^="hj-"]');
   if (!el || !on()) return;
   const action = el.dataset.action;
+  if (action === 'hj-way') {
+    Object.assign(forms().soil, { way: el.dataset.way, error: '' });
+    return app.render();
+  }
   if (action === 'hj-done') {
     unanswered(mem.visa?.tonight).forEach(toLog);
   } else if (action === 'hj-yes' || action === 'hj-no') {
@@ -586,17 +659,19 @@ function onClick(ev) {
     const h = store();
     const { kind, date, field } = el.dataset;
     if (kind === 'level') h.nivaer = h.nivaer.filter((x) => x.date !== date);
-    else if (kind === 'soil') h.matningar = h.matningar.filter((x) => x.date !== date || x.fieldId !== field);
+    else if (kind === 'soil') h.matningar = h.matningar.filter((x) => x.date !== date || keyOf(x.fieldId, x.part) !== field);
     else for (const k of ['egen', 'rattat']) h[k] = (h[k] ?? []).filter((x) => x.datum !== date);
   }
-  app.save();
+  return app.save();
 }
 
 function onInput(ev) {
   const path = ev.target.dataset?.hjDraft;
   if (!path) return;
   const [form, key] = path.split('.');
-  forms()[form][key] = ev.target.value;
+  const d = forms()[form];
+  if (path === 'soil.field') for (const k of picksOf(d)) delete d[k];   // another soil has other answers
+  d[key] = ev.target.value;
   if (form === 'soil' && /^(full|now|dens)/.test(key)) {
     const mm = missingFromSamples(draft.soil);
     if (mm === null) return;
@@ -653,9 +728,23 @@ function saveLevel(d) {
 }
 
 function saveSoil(d) {
-  const mm = parseNum(d.mm);
   if (!d.field) return 'Välj fältet du mätte.';
   if (!isDate(d.date) || d.date > realToday()) return 'Ange dagen då du mätte.';
+  const [fieldId, part] = d.field.split('|');
+  const keep = (row) => {
+    // One answer per day for the same soil: the whole field takes the place of its parts, and the other way round.
+    const h = store();
+    h.matningar = [...(h.matningar ?? []).filter((x) => x.fieldId !== fieldId || x.date !== d.date || (part && x.part && x.part !== part)),
+      { fieldId, ...(part ? { part } : {}), date: d.date, ...row }].sort((a, b) => (a.date < b.date ? -1 : 1));
+    return '';
+  };
+  const valet = feelFor(app.state().config.fields.find((f) => f.id === fieldId), d.date);
+  if (d.way === 'feel' && FEEL && valet?.skal !== 'gar_inte') {
+    if (!valet.visa) return NO_FEEL[valet.skal];
+    const got = missingFromFeel(d, valet);
+    return got ? keep(got) : `Svara för alla tre platserna${valet.skikt.length > 1 ? ' och båda djupen' : ''}.`;
+  }
+  const mm = parseNum(d.mm);
   for (const [k, depth] of LAYERS) {
     const raw = [d[`full${k}`], d[`now${k}`], d[`dens${k}`]];
     if (raw.every((x) => !x.trim())) continue;
@@ -664,15 +753,19 @@ function saveSoil(d) {
     if (dens < 1 || dens > 1.9) return 'Jordens täthet brukar vara 1,0 till 1,9 g/cm³. Kontrollera vikterna.';
   }
   if (!Number.isFinite(mm) || mm < 0) return 'Ange hur många millimeter vatten som fattas. Skriv 0 om marken var full.';
-  const h = store();
-  h.matningar = [...(h.matningar ?? []).filter((x) => x.fieldId !== d.field || x.date !== d.date), { fieldId: d.field, date: d.date, mm }]
-    .sort((a, b) => (a.date < b.date ? -1 : 1));
-  return '';
+  return keep({ mm });
+}
+
+/** The soil form follows the field, the day and the answers. The page is updated in place, and that leaves the boxes as they were, so they are set here. */
+function showSoilForm() {
+  app.render({ inPlace: true });
+  for (const el of document.querySelectorAll('select[data-hj-draft^="soil.feel"]')) el.value = draft.soil[el.dataset.hjDraft.slice(5)] ?? '';
 }
 
 /** The questions that are answered once, under Mitt konto. An empty answer is no answer. */
 function onChange(ev) {
   const el = ev.target;
+  if (/^soil\.(field|date|feel)/.test(el.dataset?.hjDraft ?? '')) return showSoilForm();
   const path = el.dataset?.hj;
   if (!path) return;
   const [what, a, b] = path.split('.');

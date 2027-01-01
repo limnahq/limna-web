@@ -8,7 +8,7 @@ import { framover, radMedGranser } from "./granser.mjs";
 import { forklara } from "./forklara.mjs";
 import { jamfor, kollaPlanen } from "./jamfor.mjs";
 import { borLasaAvDammen, borjaForlopp, forberedFramat, forGarden, forklaraFramat, framat, medJord, nastaForlopp, raknasDagar } from "./framat.mjs";
-import { DAMM, dagText, FRAGA_DYGN, GRANSER, KARENS_MINST, langstaLuckan, LUCKA, MATNING, REGN3_HOGST, sammaForm, STOPP, talText, VADER, VATTNAT } from "./rimligt.mjs";
+import { DAMM, dagText, FRAGA_DYGN, GRANSER, ingenSpade, KARENS_MINST, langstaLuckan, LUCKA, MATNING, REGN3_HOGST, sammaForm, STOPP, talText, VADER, VATTNAT } from "./rimligt.mjs";
 
 export const FORMAT = 1;
 export const SATT = ["framat", "framat_bada", "v4"]; // "v4" är hjärnans vanliga råd, utan att räkna framåt. Namnet är kvar för att det står i gamla loggar, och säger inte vilken hjärna det är. "framat_bada" spelar också den fasta planen
@@ -245,7 +245,7 @@ function rakna(allt) {
   const stopp = vaxer.filter((i) => block[i].far[t] && langstaLuckan(utanRegn, kant[i], t) > LUCKA.hogst);
   if (stopp.length) {
     // Saknas bara et0 är felet mycket mindre (T27: 24 kr/ha för 14 dygn mot 156), och då räcker varningen
-    throw new Fel("vader_lucka", `Vi ger inget råd i kväll, för regnet har saknats ${Math.max(...stopp.map((i) => langstaLuckan(utanRegn, kant[i], t)))} dygn i rad. Fyll i det, eller gräv och mät på ${ord([...new Set(stopp.map((i) => block[i].namn))])}.`);
+    throw new Fel("vader_lucka", `Vi ger inget råd i kväll, för regnet har saknats ${Math.max(...stopp.map((i) => langstaLuckan(utanRegn, kant[i], t)))} dygn i rad. Fyll i det${stopp.some((i) => ingenSpade(block[i])) ? "" : `, eller gräv och mät på ${ord([...new Set(stopp.map((i) => block[i].namn))])}`}.`);
   }
   const lucka = Math.max(0, ...vaxer.map((i) => langstaLuckan(utanVader, kant[i], t))), nyss = [...utanVader].filter((d) => d >= t - LUCKA.senaste).length;
   if (lucka >= LUCKA.varna) varna("vader_saknas", `Vädret har saknats ${lucka} dygn i rad. Där räknade vi med det som är vanligt, så rådet är osäkrare. Fyll i det om ni kan.`);
@@ -302,7 +302,10 @@ function rakna(allt) {
 
   // Vi ber om högst en mätning på sju dygn, och inte heller om någon nyss har mätt. Räknas samma kväll om kommer samma fråga, tills fältet är mätt
   const lange = (d) => saknad(d) || t - d >= FRAGA_DYGN;
-  const farFraga = (i) => (fragad?.dag === t ? fragad.block === i && matt !== t : lange(fragad?.dag) && lange(matt));
+  const iTur = (i) => (fragad?.dag === t ? fragad.block === i && matt !== t : lange(fragad?.dag) && lange(matt));
+  // På sand, mulljord och för jordgubbar säger vi bara att rådet är osäkert (F34). Frågan räknas ändå som ställd, så att de andra fälten inte får fler frågor än det som är provat
+  let tyst = null;
+  const farFraga = (i) => { if (!iTur(i)) return false; if (!ingenSpade(block[i])) return true; tyst = i; return false; };
 
   // Rådet. Går det inte att räkna framåt gäller hjärnans vanliga råd, och svaret säger varför
   let svar = null, orden = null, f = null, raknat = { satt: "v4", varfor: satt === "v4" ? "Valt i inställningarna." : null };
@@ -324,6 +327,7 @@ function rakna(allt) {
     } catch (e) {
       if (e?.constructor !== Error) throw e; // ett fel i koden ska synas
       svar = null;
+      tyst = null;
       raknat = { satt: "v4", varfor: e.message };
       varna("framat_gick_inte", `Vi kunde inte räkna framåt i kväll. ${e.message}`);
     }
@@ -335,7 +339,8 @@ function rakna(allt) {
     svar = del("rad_fel", () => radMedGranser(h1, l, granser));
     orden = del("rad_fel", () => forklara(h1, l, granser, { fel: l.fel, farFraga }));
   }
-  if (orden.mat !== null) nytt.fragad = { dag: t, block: orden.mat };
+  const fragan = orden.mat ?? tyst;
+  if (fragan !== null) nytt.fragad = { dag: t, block: fragan };
   if (!dammOlast && borLasaAvDammen(h, lage, svar.anvandbart)) varna("las_av_dammen", "Läs av dammen: vattnet börjar ta slut, och vi vet inte säkert hur mycket som är kvar.");
   if (svar.okant.length) varna("granser_okanda", "Det finns gränser vi inte känner till. Att rådet inte stoppas betyder inte att vattnet får tas.");
   for (const x of svar.stoppa) varna("stoppa_vattningen", `Stoppa vattningen av ${x.namn}: ${x.skal[0].text}`);

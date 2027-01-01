@@ -1,0 +1,139 @@
+{
+ "om": "Skapad av hjarna/data/kansel.py ur hjarna/research/kansel_mm.json. Ändra inte för hand.",
+ "platser": 3,
+ "skikt_m": [
+  [
+   0,
+   0.3
+  ],
+  [
+   0.3,
+   0.6
+  ]
+ ],
+ "lasfel": 0.2,
+ "platsfel_mm_per_m": 20.0,
+ "fast_andel": 0.5,
+ "visa_inte_for": [
+  "mulljord",
+  "jordgubbar"
+ ],
+ "jordar": {
+  "sand": "sand",
+  "mo": "mo",
+  "mjäla": "lätt",
+  "lättlera": "lätt",
+  "mellanlera": "lera",
+  "styv lera": "lera"
+ },
+ "val": {
+  "sand": [
+   {
+    "kod": "torr",
+    "text": "Torr. Kornen är lösa och rinner isär när du öppnar handen.",
+    "andel_kvar": 0.125
+   },
+   {
+    "kod": "lite fuktig",
+    "text": "Lite fuktig. En mycket svag boll med fingermärken. Lösa korn fastnar på fingrarna.",
+    "andel_kvar": 0.375
+   },
+   {
+    "kod": "fuktig",
+    "text": "Fuktig och mörkare. Svag boll. Lite ojämn väta på fingrarna.",
+    "andel_kvar": 0.625
+   },
+   {
+    "kod": "blöt",
+    "text": "Blöt. Svag boll. Tydlig väta på fingrarna. Går inte att trycka ut till ett band.",
+    "andel_kvar": 0.875
+   },
+   {
+    "kod": "full",
+    "text": "Bollen lämnar ett vått avtryck i handen.",
+    "andel_kvar": 1
+   }
+  ],
+  "mo": [
+   {
+    "kod": "torr",
+    "text": "Torr. Mycket svag boll, kornen faller lätt av.",
+    "andel_kvar": 0.125
+   },
+   {
+    "kod": "lite fuktig",
+    "text": "Lite fuktig och mörkare. Svag boll med fingermärken. Ingen väta på fingrarna.",
+    "andel_kvar": 0.375
+   },
+   {
+    "kod": "fuktig",
+    "text": "Fuktig. Boll med tydliga fingermärken. Mycket lite väta på fingrarna. Blir inte hal.",
+    "andel_kvar": 0.625
+   },
+   {
+    "kod": "blöt",
+    "text": "Blöt. Bollen lämnar ett vått avtryck. Går att trycka ut till ett svagt band.",
+    "andel_kvar": 0.875
+   },
+   {
+    "kod": "full",
+    "text": "Mjuk boll. Vatten syns en kort stund på ytan när du kramar eller skakar.",
+    "andel_kvar": 1
+   }
+  ],
+  "lätt": [
+   {
+    "kod": "torr",
+    "text": "Torr. Klumparna smulas när du trycker.",
+    "andel_kvar": 0.125
+   },
+   {
+    "kod": "lite fuktig",
+    "text": "Lite fuktig. Svag boll med skrovlig yta. Ingen väta på fingrarna.",
+    "andel_kvar": 0.375
+   },
+   {
+    "kod": "fuktig",
+    "text": "Fuktig och mörkare. Mjuk, formbar boll. Går att trycka ut till ett svagt band mellan tumme och pekfinger.",
+    "andel_kvar": 0.625
+   },
+   {
+    "kod": "blöt",
+    "text": "Blöt. Boll med tydliga fingermärken. Går att trycka ut till ett band. Jord och väta på fingrarna.",
+    "andel_kvar": 0.875
+   },
+   {
+    "kod": "full",
+    "text": "Mjuk boll. Vatten syns en kort stund på ytan. Tjockt lager på fingrarna.",
+    "andel_kvar": 1
+   }
+  ],
+  "lera": [
+   {
+    "kod": "torr",
+    "text": "Torr. Hårda klumpar som är svåra att smula.",
+    "andel_kvar": 0.125
+   },
+   {
+    "kod": "lite fuktig",
+    "text": "Lite fuktig. Svag boll. Klumparna plattas till när du trycker. Ingen väta på fingrarna.",
+    "andel_kvar": 0.375
+   },
+   {
+    "kod": "fuktig",
+    "text": "Fuktig. Slät boll med fingermärken. Går att trycka ut till ett band. Lite väta på fingrarna.",
+    "andel_kvar": 0.625
+   },
+   {
+    "kod": "blöt",
+    "text": "Blöt. Går lätt att trycka ut till ett band. Mycket jord och väta på fingrarna.",
+    "andel_kvar": 0.875
+   },
+   {
+    "kod": "full",
+    "text": "Mjuk boll, hal och klibbig. Vatten syns på ytan när du kramar eller skakar.",
+    "andel_kvar": 1
+   }
+  ]
+ }
+}
