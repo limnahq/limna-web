@@ -1,0 +1,26 @@
+{
+ "om": "Skapad av _verktyg/hjarna.py. Ändra inte för hand.",
+ "commit": "7cdee9173a478fd7384967235f8fd9c117a90a27",
+ "datum": "2027-01-01",
+ "filer": [
+  "modeller/v7_alla.json",
+  "data/konstanter.json",
+  "data/framat.json",
+  "data/kansel.json",
+  "js/appbro_arbetare.mjs",
+  "js/appbro.mjs",
+  "js/kvallsrad.mjs",
+  "js/lage.mjs",
+  "js/gard.mjs",
+  "js/hjarna.mjs",
+  "js/granser.mjs",
+  "js/forklara.mjs",
+  "js/jamfor.mjs",
+  "js/framat.mjs",
+  "js/rimligt.mjs",
+  "js/sakerhet.mjs",
+  "js/vader.mjs",
+  "js/kansel.mjs",
+  "js/provsida/sasong.mjs"
+ ]
+}

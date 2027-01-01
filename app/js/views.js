@@ -81,7 +81,8 @@ export function overview(s, farmDays = null) {
 
   // A dry-field alarm says the same as the answer when that field is watered tonight: show it once.
   const planned = new Set(passes.map((t) => `dry-${t.fieldId}`));
-  const shown = s.alarms.filter((a) => !planned.has(a.id));
+  // Limna-hjärnan (test) does not use the simulated moisture those alarms come from.
+  const shown = s.alarms.filter((a) => !planned.has(a.id) && !(s.hjarna && a.id.startsWith('dry-')));
   const alarms = shown.length ? `<ul class="alarms">${shown.map(alarmRow).join('')}</ul>` : '';
 
   // Tonight as a timeline: when each field starts, and when the pump is done.
@@ -129,7 +130,7 @@ export function overview(s, farmDays = null) {
     ${glanceRow('#/vader', 'ok', 'Väder', farmDays?.length ? `${weatherGlance(farmDays, s.today)}, vid gården` : `Demo: ${weatherGlance(s.weather.forecast, s.today)}`)}
   </ul>`;
 
-  return `<div class="home">${alarms}${answer}${glance}</div>`;
+  return `<div class="home">${alarms}${s.hjarna ? s.hjarna.answer : answer}${glance}</div>`;
 }
 
 const worst = (list) => (list.includes('bad') ? 'bad' : list.includes('warn') ? 'warn' : 'ok');
@@ -599,7 +600,7 @@ export function fields(s, ui) {
     <p class="big">${pct1(f.theta)} <small>% markfukt</small></p>
     ${moistureBar(f)}
     <div class="mbar__legend"><span>Vissnar ${pct1(f.thetaWp)} %</span><span>Torrgräns ${pct1(f.thetaDry)} %</span><span>Full ${pct1(f.thetaFc)} %</span></div>
-    <p class="card__line"><b>${daysOkText(f)}</b> utan regn eller bevattning.</p>
+    ${s.hjarna ? '<p class="hint">Markfukten är simulerad. Limna-hjärnan använder den inte.</p>' : `<p class="card__line"><b>${daysOkText(f)}</b> utan regn eller bevattning.</p>`}
     <p class="advice advice--${f.advice.kind}">${esc(f.advice.title)} ${icon('chevron', 'icon--end')}</p>
   </a>`).join('')}</div>
   ${s.fields.length ? '' : '<p class="muted">Inga fält är inlagda.</p>'}
@@ -686,9 +687,9 @@ export function fieldDetail(s, id) {
       <p class="big">${pct1(f.theta)} <small>% markfukt</small></p>
       ${moistureBar(f)}
       <div class="mbar__legend"><span>Vissnar ${pct1(f.thetaWp)} %</span><span>Torrgräns ${pct1(f.thetaDry)} %</span><span>Full ${pct1(f.thetaFc)} %</span></div>
-      <p class="card__line"><b>${daysOkText(f)}</b> utan regn eller bevattning.</p>
+      ${s.hjarna ? '<p class="hint">Markfukten är simulerad. Limna-hjärnan använder den inte.</p>' : `<p class="card__line"><b>${daysOkText(f)}</b> utan regn eller bevattning.</p>`}
       ${adviceBox(f)}
-      ${numbersBehind(f, s)}
+      ${s.hjarna ? '' : numbersBehind(f, s)}
     </section>
 
     <section class="card card--span">
@@ -866,6 +867,8 @@ export function plan(s, ui = {}) {
     <p class="hint">Bevattning från i dag dras från dammen och läggs till markfukten direkt. Tidigare dagar syns redan i mätvärdena och används för dammens vattenbalans.</p>
   </details>` : '';
 
+  if (s.hjarna) return `<div class="stack">${s.hjarna.answer}${logForm(s, ui.log)}${s.hjarna.forms}${done}</div>`;
+
   return `<div class="stack">
     ${summary}
     ${shortage}
@@ -911,10 +914,10 @@ export function economy(s, ui) {
       <div class="kpis">
         <div><span>Grödornas värde nu</span><b>${fmtKr(e.totalValueKr)}</b></div>
         <div class="${e.totalRiskKr >= 500 ? 'kpi--risk' : ''}"><span>I riskzonen, sju dygn utan vatten</span><b>${fmtKr(e.totalRiskKr)}</b></div>
-        <div><span>Planerad bevattning kostar</span><b>${fmtKr(e.totalCostKr)}</b></div>
-        <div><span>Planen räddar</span><b>${fmtKr(e.totalSavedKr)}</b></div>
+        ${s.hjarna ? '' : `<div><span>Planerad bevattning kostar</span><b>${fmtKr(e.totalCostKr)}</b></div>
+        <div><span>Planen räddar</span><b>${fmtKr(e.totalSavedKr)}</b></div>`}
       </div>
-      ${e.totalCostKr > 0 && e.totalSavedKr > 0
+      ${s.hjarna ? '' : e.totalCostKr > 0 && e.totalSavedKr > 0
         ? `<p class="card__line">Varje krona i pumpkostnad räddar ungefär <b>${fmt0(e.totalSavedKr / e.totalCostKr)} kr</b> i skörd den här veckan.</p>`
         : '<p class="card__line">Ingen bevattning är planerad den här veckan.</p>'}
     </section>
@@ -925,9 +928,9 @@ export function economy(s, ui) {
       <p class="hint">${fmt1(f.areaHa)} ha × ${fmt1(f.yieldTHa)} ${tonOf(f.cropId)}/ha × ${fmt0(f.priceKrT)} kr/${tonOf(f.cropId)}</p>
       ${facts([
         ['I riskzonen utan vatten', f.riskKr >= 50 ? `<b class="risk">${fmtKr(f.riskKr)}</b>` : 'Inget'],
-        ['Planerad bevattning', f.plannedM3 > 0 ? `${fmt0(f.plannedMm)} mm, ${fmtKr(f.costKr)}` : 'Ingen'],
+        ...(s.hjarna ? [] : [['Planerad bevattning', f.plannedM3 > 0 ? `${fmt0(f.plannedMm)} mm, ${fmtKr(f.costKr)}` : 'Ingen'],
         ['Bevattningen räddar', f.plannedM3 > 0 ? fmtKr(f.savedKr) : '–'],
-        ['Tillbaka per satsad krona', f.returnPerKr ? `${fmt0(f.returnPerKr)} kr` : '–'],
+        ['Tillbaka per satsad krona', f.returnPerKr ? `${fmt0(f.returnPerKr)} kr` : '–']]),
         ['Kostnad per mm på fältet', fmtKr(f.costPerMmKr)],
       ])}
     </section>`).join('')}
@@ -1254,6 +1257,12 @@ export function settings(s, demo, api = { status: 'off', url: '' }, login = { bu
       </div>
       <p class="hint">Gränserna ställs in per gård. Ändringar sparas direkt.</p>`)}
 
+    <h2 class="stack__title">Test: Limna-hjärnan</h2>
+    <section class="card">
+      <label class="check"><input type="checkbox" data-demo="hjarna"${demo.hjarna ? ' checked' : ''}><span><b>Visa råd från Limna-hjärnan</b> Hjärnan är Limnas egen modell, som har övat på vattning i en simulator och räknar på ditt regn och din damm. Den är inte provad på någon riktig gård. Rådet visas i stället för appens eget.</span></label>
+      ${s.hjarna ? s.hjarna.settings : ''}
+    </section>
+
     <h2 class="stack__title">Övrigt</h2>
     ${fold('Demoläge', demoBody, '<span class="tag">Simulerad data</span>')}
     ${fold('Server, för utvecklare', serverBody, apiPill(api))}
@@ -1280,17 +1289,17 @@ function dayWord(iso, today) {
  * What the forecast means for watering, in the same rules the advice uses.
  * days = [{ date, tMin, tMax, rain, wind, et0 }], today first.
  */
-function weatherNotes(days, today) {
+function weatherNotes(days, today, hjarna) {
   const notes = [];
   const soon = days.slice(0, 3);
   const hold = soon.find((d) => d.rain > RAIN_HOLD_MM);
   const wet = days.slice(0, 5).find((d) => d.rain > EFFECTIVE_RAIN_MIN_MM);
   if (hold) {
     notes.push({ icon: 'rain', title: `${fmt0(hold.rain)} mm regn ${dayWord(hold.date, today)}`,
-      text: `Mer än ${fmt0(RAIN_HOLD_MM)} mm. Vänta med att vattna och se vad som kommer.` });
+      text: hjarna ? 'Limna-hjärnan räknar inte med prognosen.' : `Mer än ${fmt0(RAIN_HOLD_MM)} mm. Vänta med att vattna och se vad som kommer.` });
   } else if (wet) {
     notes.push({ icon: 'rain', title: `Regn ${dayWord(wet.date, today)}, ${fmt0(wet.rain)} mm`,
-      text: 'Det når rötterna och räknas med i råden.' });
+      text: hjarna ? 'Det når rötterna. Limna-hjärnan räknar inte med prognosen.' : 'Det når rötterna och räknas med i råden.' });
   } else {
     notes.push({ icon: 'sun', title: 'Inget regn att räkna med de närmaste fem dygnen',
       text: `Regn under ${fmt0(EFFECTIVE_RAIN_MIN_MM)} mm på ett dygn når inte ner till rötterna.` });
@@ -1355,7 +1364,7 @@ export function weather(s, ui, wx, now, days, place = null) {
     const days = s.weather.forecast;
     return `${head}<div class="stack wxstack">
       <p class="wxnote">${icon('clock')}<span>Simulerat sommarväder för de kommande ${days.length} dygnen, så att demon fungerar även på vintern. Det är det här vädret som råden i demon bygger på.</span></p>
-      <section class="card"><header class="card__head"><h2>För bevattningen</h2></header>${noteList(weatherNotes(days, s.today))}</section>
+      <section class="card"><header class="card__head"><h2>För bevattningen</h2></header>${noteList(weatherNotes(days, s.today, s.hjarna))}</section>
       <section class="card"><header class="card__head"><h2>Sju dygn</h2></header>${dayList(days, s.today, { probability: false })}</section>
     </div>`;
   }
@@ -1409,7 +1418,7 @@ export function weather(s, ui, wx, now, days, place = null) {
   return `${head}<div class="stack wxstack">
     ${status}
     ${nowCard}
-    <section class="card"><header class="card__head"><h2>För bevattningen</h2></header>${noteList(weatherNotes(days, today))}</section>
+    <section class="card"><header class="card__head"><h2>För bevattningen</h2></header>${noteList(weatherNotes(days, today, s.hjarna))}</section>
     <section class="card"><header class="card__head"><h2>Kommande dygnet</h2></header>${hourStrip(f.points, now)}</section>
     <section class="card"><header class="card__head"><h2>${days.length} dygn</h2></header>${dayList(days, today, { probability: true })}
       <p class="hint">Procenten är risken för regn. Mängden är ett medelvärde, så det kan bli mer eller mindre.</p></section>

@@ -2,7 +2,7 @@
 // from one snapshot each time something changes.
 
 import { buildSnapshot } from './model.js';
-import { loadState, saveState, saveFailed, freshState, fromSaved } from './store.js';
+import { loadState, saveState, saveFailed, freshState, fromSaved, HJARNA_FIELD_KEYS } from './store.js';
 import { realToday, toSeason } from './defaults.js';
 import { CROPS } from './crops.js';
 import { chooseSoil } from './soil.js';
@@ -81,17 +81,47 @@ function renderShell(snapshot, route, setHtml) {
   line.innerHTML = latest.silent
     ? `${icon('nosignal')}<span><b>Bojen är tyst sedan ${clock(latest.t)}.</b> Appen visar senast kända värden.</span>`
     : '';
-  if (saveFailed) {
+  const problem = saveFailed
+    ? '<b>Det du ändrade är inte sparat.</b> Webbläsaren har inte plats eller tillåter det inte. Det försvinner när du stänger appen, så skriv upp det.'
+    : hjarnaMissing && state.demo.hjarna ? '<b>Limna-hjärnan gick inte att hämta.</b> Nu visas appens eget råd. Öppna appen igen när du har nät.' : '';
+  if (problem) {
     line.className = 'statusline statusline--warn';
     line.hidden = false;
-    line.innerHTML = `${icon('warn')}<span><b>Det du ändrade är inte sparat.</b> Webbläsaren har inte plats eller tillåter det inte. Det försvinner när du stänger appen, så skriv upp det.</span>`;
+    line.innerHTML = `${icon('warn')}<span>${problem}</span>`;
   }
+}
+
+// --- Limna-hjärnan (test) ----------------------------------------------------
+// Everything about it is in hjarna.js, fetched only when the test is turned on under Mitt konto.
+
+let hjarna = null;
+let hjarnaMissing = false;
+let hjarnaLoading = false;
+
+async function loadHjarna() {
+  if (hjarnaLoading) return;
+  hjarnaLoading = true;
+  try {
+    const module = await import('./hjarna.js');
+    module.setupHjarna({ render, state: () => state, save: commit });
+    hjarna = module;
+    hjarnaMissing = false;
+  } catch {
+    hjarnaMissing = true;
+  }
+  hjarnaLoading = false;
+  render();
 }
 
 let lastSnapshot = null;
 
 /** `inPlace` keeps the page's elements and only updates what differs, see patch.js. */
 function render({ keepScroll = true, inPlace = false } = {}) {
+  const testOn = state.demo.hjarna && !EMBEDDED;
+  if (testOn && !hjarna && !hjarnaMissing) {
+    loadHjarna();   // draws the page when it is here, so the app's own advice never flashes by
+    return;
+  }
   const setHtml = inPlace ? patchHtml : (el, html) => { el.innerHTML = html; };
   const { route, param } = currentRoute();
   const snapshot = buildSnapshot(state.config, state.log, state.demo, realToday(), demoNow(), apiState().buoy);
@@ -99,6 +129,8 @@ function render({ keepScroll = true, inPlace = false } = {}) {
   if (!ui.priceCrop || !snapshot.economy.prices.some((p) => p.cropId === ui.priceCrop)) {
     ui.priceCrop = snapshot.economy.prices[0]?.cropId ?? null;
   }
+  if (testOn) hjarna?.applyHjarna(snapshot);
+  else hjarna?.stopHjarna();
 
   const view = document.getElementById('view');
   const scroll = window.scrollY;
@@ -209,7 +241,11 @@ function onSettingChange(input) {
   if (pond.aMax < pond.a0) pond.aMax = pond.a0;
   if (pond.hMin >= pond.depth) pond.hMin = Math.max(0, Math.round((pond.depth - 0.1) * 100) / 100);
   const crop = path.match(/^fields\.(\d+)\.crop$/);
-  if (crop) Object.assign(state.config.fields[+crop[1]], { yieldTHa: CROPS[value].yieldTHa, sowDate: onboard.seasonDate(value) });
+  if (crop) {
+    const field = state.config.fields[+crop[1]];
+    Object.assign(field, { yieldTHa: CROPS[value].yieldTHa, sowDate: onboard.seasonDate(value) });
+    for (const k of HJARNA_FIELD_KEYS) delete field[k];
+  }
   commit({ inPlace: true });
 }
 
@@ -299,7 +335,7 @@ document.addEventListener('click', (ev) => {
   if (action === 'log-open') {
     // Start with the fields the plan wanted tonight ticked, if any.
     const tonight = lastSnapshot?.plan.tonight.passes.map((p) => p.fieldId) ?? [];
-    ui.log = { fields: [...new Set(tonight)], date: realToday(), mm: '', error: '' };
+    ui.log = { fields: [...new Set(tonight)], date: lastSnapshot?.hjarna?.evening ?? realToday(), mm: '', error: '' };
     render();
     document.querySelector('.logform')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } else if (action === 'log-cancel') {

@@ -14,7 +14,7 @@
 
 import { CROPS, SOILS, tonOf } from './crops.js';
 import { DEFAULT_CONFIG, DEMO_DATE } from './defaults.js';
-import { sameFarm } from './store.js';
+import { sameFarm, HJARNA_FIELD_KEYS } from './store.js';
 import { PHOTO, projector, photoBackdrop } from './map.js';
 import { SOURCES, SGU_CREDIT, soilFromSgu, mergeSoil, chooseSoil, unknownSoil, normalizeSoil } from './soil.js';
 import { icon } from './icons.js';
@@ -405,7 +405,16 @@ function save() {
     buoyId: ob.pond.buoyId.trim() || c.pond.buoyId,
     table: null,
   };
-  if (!sameFarm(before, c)) c.pump = { ...DEFAULT_CONFIG.pump };
+  if (sameFarm(before, c)) {
+    // The same field with the same crop keeps what was answered for Limna-hjärnan.
+    for (const f of fields) {
+      const old = before.fields.find((x) => x.id === f.id && x.crop === f.crop);
+      for (const k of HJARNA_FIELD_KEYS) if (old?.[k] !== undefined) f[k] = old[k];
+    }
+  } else {
+    c.pump = { ...DEFAULT_CONFIG.pump };
+    delete c.hjarna;
+  }
   const ids = new Set(fields.map((f) => f.id));
   state.log = state.log.filter((e) => ids.has(e.fieldId));
   ctx.save();

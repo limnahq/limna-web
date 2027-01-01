@@ -217,7 +217,7 @@ export function farmMap(s, ui, { title = 'Fälten på kartan', intro = '', info 
       <span class="farmmap__note">${still ? 'LINZ, CC BY 4.0' : PHOTO.credit}</span>
     </div>
     <ul class="maplegend">
-      <li><i class="dot dot--bad" aria-hidden="true"></i>Vattna nu</li>
+      <li><i class="dot dot--bad" aria-hidden="true"></i>${s.hjarna ? 'Torrt' : 'Vattna nu'}</li>
       <li><i class="dot dot--warn" aria-hidden="true"></i>Snart</li>
       <li><i class="dot dot--good" aria-hidden="true"></i>Bra</li>
     </ul>
